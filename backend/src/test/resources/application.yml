@@ -6,6 +6,30 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+  data:
+    web:
+      pageable:
+        one-indexed-parameters: true
+        max-page-size: 100
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 app:
   cors:
     allowed-origins: http://localhost:5173
+  jwt:
+    secret:
+    access-token-minutes: 15
+    refresh-token-days: 7
+  upload:
+    base-dir: ./target/test-uploads
+  seed:
+    admin-email: admin@example.com
+    # Mật khẩu chỉ dùng cho cơ sở dữ liệu H2 trong bộ nhớ khi chạy test
+    admin-password: test-admin-password
+    sample-data: false

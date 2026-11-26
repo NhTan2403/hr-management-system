@@ -1,6 +1,23 @@
 # Database
 
-MySQL, 1 bảng. Hibernate tự tạo bảng (`ddl-auto: update`).
+MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Hibernate tự tạo và cập nhật bảng (`ddl-auto: update`).
+Sửa file này mỗi khi đổi cấu trúc bảng.
+
+## Sơ đồ quan hệ
+
+```
+companies 1 ──── N users N ──── M roles N ──── M permissions
+                   │  │      (user_role)   (permission_role)
+                   1  1
+                   │  │
+                   N  N
+      refresh_tokens  leave_requests (user_id: người gửi, reviewed_by: người duyệt)
+
+employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đăng nhập)
+```
+
+- `users` là **tài khoản đăng nhập**; `employees` là **hồ sơ nhân viên** do bộ phận nhân sự quản lý. Hai bảng độc lập: không phải nhân viên nào cũng có tài khoản.
+- Mọi quan hệ đều nạp `LAZY`; danh sách nạp theo lô (`default_batch_fetch_size: 50`) để tránh N+1.
 
 ## employees
 
@@ -13,3 +30,104 @@ MySQL, 1 bảng. Hibernate tự tạo bảng (`ddl-auto: update`).
 | department | VARCHAR(100) | NOT NULL |
 | position | VARCHAR(100) | |
 | hire_date | DATE | |
+
+## users
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| name | VARCHAR(100) | NOT NULL | |
+| email | VARCHAR(255) | NOT NULL, UNIQUE | Lưu chữ thường, dùng để đăng nhập |
+| password | VARCHAR(255) | NOT NULL | Băm BCrypt, không bao giờ trả ra API |
+| age | INT | | |
+| address | VARCHAR(255) | | |
+| gender | VARCHAR(20) | | `MALE`, `FEMALE`, `OTHER` (lưu dạng chữ) |
+| avatar | VARCHAR(255) | | Đường dẫn ảnh `/uploads/avatars/...` |
+| company_id | BIGINT | FK → companies(id) | Có thể trống |
+| created_at, updated_at | DATETIME(6) | | Hibernate tự điền |
+
+## companies
+
+| Cột | Kiểu | Ràng buộc |
+|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT |
+| name | VARCHAR(255) | NOT NULL |
+| description | TEXT | |
+| address | VARCHAR(255) | |
+| logo | VARCHAR(255) | |
+| created_at, updated_at | DATETIME(6) | |
+
+Xóa công ty: ứng dụng đặt `users.company_id = NULL` trước rồi mới xóa.
+
+## roles
+
+| Cột | Kiểu | Ràng buộc |
+|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT |
+| name | VARCHAR(100) | NOT NULL, UNIQUE (chữ hoa) |
+| description | VARCHAR(255) | |
+| created_at, updated_at | DATETIME(6) | |
+
+## permissions
+
+| Cột | Kiểu | Ràng buộc |
+|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT |
+| name | VARCHAR(100) | NOT NULL |
+| api_path | VARCHAR(255) | NOT NULL |
+| method | VARCHAR(10) | NOT NULL |
+| module | VARCHAR(100) | NOT NULL |
+| created_at, updated_at | DATETIME(6) | |
+
+UNIQUE (`api_path`, `method`) — tên ràng buộc `uk_permissions_path_method`.
+
+## user_role, permission_role (bảng nối)
+
+| Bảng | Cột | Ràng buộc |
+|:---|:---|:---|
+| user_role | user_id, role_id | PK (user_id, role_id); FK → users, roles |
+| permission_role | role_id, permission_id | PK (role_id, permission_id); FK → roles, permissions |
+
+Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước rồi mới xóa bản ghi chính.
+
+## refresh_tokens
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| token_hash | VARCHAR(64) | NOT NULL, UNIQUE | SHA-256 của refresh token; không lưu token gốc |
+| user_id | BIGINT | NOT NULL, FK → users(id) | |
+| expires_at | DATETIME(6) | NOT NULL, INDEX | |
+| created_at | DATETIME(6) | NOT NULL | |
+
+- Mỗi lần đổi token (`/api/auth/refresh`) xóa dòng cũ và thêm dòng mới.
+- Đăng xuất xóa dòng tương ứng; đổi mật khẩu hoặc xóa người dùng xóa mọi dòng của người đó.
+- Công việc định kỳ 3 giờ sáng mỗi ngày xóa các dòng đã hết hạn.
+
+## leave_requests
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | NOT NULL, FK → users(id) | Người gửi đơn |
+| type | VARCHAR(20) | NOT NULL | `ANNUAL`, `SICK`, `UNPAID` |
+| start_date | DATE | NOT NULL | |
+| end_date | DATE | NOT NULL | ≥ `start_date`, tối đa 30 ngày |
+| reason | VARCHAR(500) | NOT NULL | |
+| status | VARCHAR(20) | NOT NULL | `PENDING` → `APPROVED` / `REJECTED` |
+| review_note | VARCHAR(255) | | Ghi chú của người duyệt |
+| reviewed_by | BIGINT | FK → users(id) | Người duyệt; trống khi còn chờ |
+| reviewed_at | DATETIME(6) | | |
+| created_at, updated_at | DATETIME(6) | | |
+
+- Một người không có hai đơn chờ / đã duyệt trùng khoảng ngày (ứng dụng kiểm tra trước khi lưu).
+- Xóa người dùng: ứng dụng xóa đơn của người đó và bỏ trống `reviewed_by` ở các đơn họ đã duyệt.
+
+## Dữ liệu khởi tạo
+
+`DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
+
+1. 29 quyền mặc định (thiếu quyền nào thêm quyền đó).
+2. 3 vai trò `SUPER_ADMIN`, `HR`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh). Riêng cơ sở dữ liệu nâng cấp từ 2.0.0: vai trò `HR` chưa có quyền `LEAVE` nào thì được cấp 3 quyền nghỉ phép.
+3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
+4. Nếu `SEED_SAMPLE_DATA=true`: 3 công ty và 6 nhân viên mẫu — chỉ thêm vào bảng đang trống.

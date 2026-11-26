@@ -1,14 +1,19 @@
 package vn.stu.mvp.employee;
 
-import java.util.List;
-import org.springframework.data.domain.Sort;
+import java.util.Set;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.stu.mvp.common.ConflictException;
 import vn.stu.mvp.common.NotFoundException;
+import vn.stu.mvp.common.PageResponse;
+import vn.stu.mvp.common.Sorts;
+import vn.stu.mvp.common.Texts;
 
 @Service
 public class EmployeeService {
+
+    private static final Set<String> SORTABLE = Set.of("id", "employeeCode", "fullName", "email", "department", "position", "hireDate");
 
     private final EmployeeRepository repository;
 
@@ -17,9 +22,8 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> findAll() {
-        return repository.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
-                .map(EmployeeResponse::from).toList();
+    public PageResponse<EmployeeResponse> findAll(String keyword, Pageable pageable) {
+        return PageResponse.from(repository.search(Texts.likePattern(keyword), Sorts.only(pageable, SORTABLE)).map(EmployeeResponse::from));
     }
 
     @Transactional(readOnly = true)
@@ -62,7 +66,7 @@ public class EmployeeService {
         employee.setFullName(request.fullName().trim());
         employee.setDepartment(request.department().trim());
         employee.setEmail(request.email().trim());
-        employee.setPosition(request.position());
+        employee.setPosition(Texts.trimToNull(request.position()));
         employee.setHireDate(request.hireDate());
     }
 }

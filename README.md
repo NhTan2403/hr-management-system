@@ -1,9 +1,26 @@
-# MVP — Hệ Thống Quản Lý Nhân Sự
+# Hệ Thống Quản Lý Nhân Sự
 
-Ứng dụng CRUD 1 bảng (`employees`) cho môn Phân tích thiết kế hệ thống.
+Ứng dụng quản lý nhân sự cho đồ án chuyên ngành (cùng chủ đề với đồ án Phân tích thiết kế hệ thống).
 
-- **Frontend**: React (Vite) + Tailwind CSS — thư mục `frontend/`
-- **Backend**: Java 17 + Spring Boot (REST API) — thư mục `backend/`
+## Hai giao diện
+
+- **Giao diện nhân viên** (`/`): trang chủ, gửi / rút đơn nghỉ phép và xem kết quả duyệt, danh bạ nhân viên, hồ sơ cá nhân.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR): tổng quan, quản lý nhân viên / công ty / người dùng / vai trò / quyền, duyệt nghỉ phép.
+
+Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
+
+## Chức năng
+
+- **Đăng nhập / đăng ký** bằng JWT; tự gia hạn phiên; hồ sơ cá nhân, đổi mật khẩu.
+- **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), quản trị viên / HR duyệt hoặc từ chối kèm ghi chú.
+- **Nhân viên, Công ty, Người dùng**: thêm, sửa, xóa, tìm kiếm, sắp xếp, phân trang; tải ảnh đại diện và logo.
+- **Vai trò và Quyền**: phân quyền động — quản trị viên gán quyền cho vai trò ngay trên giao diện, có hiệu lực tức thì.
+- **Tổng quan**: số liệu tổng và số nhân viên theo phòng ban.
+
+## Công nghệ
+
+- **Frontend**: React 19 (Vite) + Tailwind CSS 4 + React Router — thư mục `frontend/`
+- **Backend**: Java 17 + Spring Boot 4 + Spring Security (REST API) — thư mục `backend/`
 - **Database**: MySQL
 - **CI/CD**: GitHub Actions (`.github/workflows/deploy.yml`) — push lên `main` là tự deploy
 
@@ -23,7 +40,7 @@ Mỗi lần push lên `main`:
 2. Render (Auto-Deploy: After CI Checks Pass) chờ workflow trên chạy xanh rồi mới deploy backend; test hỏng thì không deploy. Nếu đặt secret `RENDER_DEPLOY_HOOK` thì workflow gọi thẳng Deploy Hook.
 3. Frontend được deploy lên Vercel (qua kết nối GitHub của Vercel; nếu đặt `VERCEL_TOKEN` thì workflow tự deploy bằng Vercel CLI).
 
-Tài liệu: [API contract](docs/API_CONTRACT.md) · [Database](docs/DATABASE.md)
+Tài liệu: [API contract](docs/API_CONTRACT.md) · [Database](docs/DATABASE.md) · [Danh sách trang](docs/PAGES.md) · [Tiến độ và quyết định](docs/PROGRESS.md)
 
 ## Chạy trên máy
 
@@ -35,7 +52,22 @@ cd backend && ./mvnw spring-boot:run  # API ở http://localhost:8080
 cd frontend && npm install && npm run dev   # Giao diện ở http://localhost:5173
 ```
 
-Chạy test backend: `cd backend && ./mvnw test`
+Chạy test backend: `cd backend && ./mvnw test` (dùng H2 trong bộ nhớ, không cần MySQL).
+
+Thử API bằng Swagger UI: http://localhost:8080/swagger-ui.html
+
+### Đăng nhập lần đầu
+
+Lần chạy đầu tiên, backend tự tạo 3 vai trò (`SUPER_ADMIN`, `HR`, `USER`), danh mục quyền và **một tài khoản quản trị**:
+
+- Email: `admin@example.com` (đổi bằng biến `ADMIN_EMAIL`).
+- Mật khẩu: lấy từ biến `ADMIN_PASSWORD`. Nếu không đặt, backend sinh mật khẩu tạm ngẫu nhiên và in **một lần** ra log, ở dòng bắt đầu bằng `Đã tạo tài khoản quản trị`. Đăng nhập xong hãy đổi mật khẩu ở trang Hồ sơ.
+
+Tài khoản chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (3 công ty, 6 nhân viên) để thử giao diện:
+
+```bash
+cd backend && SEED_SAMPLE_DATA=true ./mvnw spring-boot:run
+```
 
 ## Biến môi trường khi deploy
 
@@ -43,8 +75,14 @@ Chạy test backend: `cd backend && ./mvnw test`
 |:---|:---|:---|
 | Backend | `DB_URL` | `jdbc:mysql://<host>:<port>/<db>?createDatabaseIfNotExist=true&sslMode=VERIFY_IDENTITY` |
 | Backend | `DB_USER`, `DB_PASSWORD` | Tài khoản MySQL |
-| Backend | `FRONTEND_URL` | Địa chỉ frontend được phép gọi API (CORS) |
+| Backend | `FRONTEND_URL` | Địa chỉ frontend được phép gọi API (CORS), nhiều địa chỉ cách nhau bằng dấu phẩy |
+| Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (xem "Đăng nhập lần đầu") |
+| Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. Không đặt thì mỗi lần khởi động sinh khóa mới (vẫn dùng được với một máy chủ) |
+| Backend | `UPLOAD_DIR` | Thư mục lưu ảnh tải lên, mặc định `./uploads` |
+| Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu vào các bảng đang trống |
 | Frontend | `VITE_API_URL` | Địa chỉ backend |
+
+Lưu ý: gói miễn phí của Render không giữ ổ đĩa giữa các lần deploy, nên ảnh đã tải lên sẽ mất sau mỗi lần deploy hoặc khi dịch vụ khởi động lại.
 
 ## Secrets trên GitHub (Settings → Secrets and variables → Actions)
 

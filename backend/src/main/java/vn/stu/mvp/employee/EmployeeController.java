@@ -1,7 +1,9 @@
 package vn.stu.mvp.employee;
 
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,8 +12,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.stu.mvp.common.PageResponse;
 
 @RestController
 @RequestMapping("/api/employees")
@@ -24,8 +28,10 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public List<EmployeeResponse> findAll() {
-        return service.findAll();
+    public PageResponse<EmployeeResponse> findAll(
+            @RequestParam(required = false) String keyword,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.findAll(keyword, pageable);
     }
 
     @GetMapping("/{id}")
