@@ -22,9 +22,9 @@ spring:
         default_batch_fetch_size: 50
   flyway:
     # Cơ sở dữ liệu đã có bảng từ trước (tạo bằng ddl-auto=update) được đánh dấu là đã ở version 1,
-    # không chạy lại V1__init.sql và không đụng tới dữ liệu.
-    baseline-on-migrate: true
-    baseline-version: 1
+    # không chạy lại V1__init.sql và không đụng tới dữ liệu. Việc này do common/FlywayBaselineConfig làm,
+    # vì baseline-on-migrate của Flyway dùng lệnh CREATE TABLE ... SELECT mà TiDB không hỗ trợ.
+    baseline-on-migrate: false
   data:
     web:
       pageable:

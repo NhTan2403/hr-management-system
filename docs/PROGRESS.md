@@ -57,7 +57,7 @@ Mục tiêu: thiết kế cơ sở dữ liệu, 2 giao diện cho nhân viên v�
 
 ## Việc phải làm khi deploy
 
-Từ 2.1.0 lên 2.1.1: không cần làm gì thêm. Lần khởi động đầu Flyway thấy cơ sở dữ liệu đã có bảng nên tạo bảng `flyway_schema_history` và đánh dấu baseline version 1; dữ liệu giữ nguyên. Từ bản này, đổi cấu trúc bảng phải viết file migration mới (`V2__...sql`).
+Từ 2.1.0 lên 2.1.1 / 2.2.0: không cần làm gì thêm. Lần khởi động đầu, `common/FlywayBaselineConfig` thấy cơ sở dữ liệu đã có bảng nên tự tạo bảng `flyway_schema_history` và đánh dấu baseline version 1, rồi Flyway chạy V2, V3; dữ liệu giữ nguyên. (Không dùng `baseline-on-migrate` của Flyway vì nó tạo bảng bằng `CREATE TABLE ... SELECT`, TiDB không hỗ trợ — bản đầu tiên deploy lên host bị lỗi khởi động vì vậy.) Từ bản này, đổi cấu trúc bảng phải viết file migration mới (`V2__...sql`).
 
 Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng `leave_requests`; lần khởi động đầu tự thêm 3 quyền nghỉ phép và cấp cho vai trò HR. Đường dẫn trang quản trị đổi từ `/employees`… sang `/admin/employees`… (link cũ sẽ ra trang 404 của giao diện nhân viên).
 
@@ -89,3 +89,4 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-30 | Bỏ tự đăng ký, chỉ quản trị viên tạo tài khoản | Hệ thống nội bộ: trên host ai cũng đăng ký được thì xem được danh bạ, email nhân viên |
 | 2026-11-30 | Cờ `must_change_password` trong bảng `users`, frontend chặn bằng `RequireAuth` | Đơn giản, đủ cho tài khoản do quản trị viên cấp; chặn thêm ở backend để sau nếu cần |
 | 2026-11-30 | Vai trò `USER` chỉ giữ quyền giao diện nhân viên thật sự dùng | Quyền tối thiểu: nhân viên không xem được số liệu tổng quan, danh sách công ty qua API |
+| 2026-12-01 | Tự tạo bảng lịch sử Flyway + dòng baseline thay cho `baseline-on-migrate` | `baseline-on-migrate` dùng `CREATE TABLE ... SELECT`, TiDB báo "not implemented yet" nên backend không khởi động được trên host; đã tái hiện và kiểm tra bản sửa trên TiDB v8.5 |
