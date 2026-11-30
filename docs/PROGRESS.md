@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-11-26 — bản 2.1.0
+> Cập nhật lần cuối: 2026-11-30 — bản 2.1.1
 
 ## Đã xong
 
@@ -34,16 +34,23 @@ Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao d
 - [x] Đăng nhập xong tự vào đúng giao diện theo quyền; nhân viên vào `/admin` bị chặn 403
 - [x] 34 test tự động (thêm 5 test nghỉ phép)
 
+### Bản 2.1.1 — quản lý cấu trúc bảng bằng Flyway
+- [x] Thêm Flyway: `V1__init.sql` tạo đúng 9 bảng của bản 2.1.0 (sinh từ entity, chạy được trên MySQL 8 và TiDB)
+- [x] Hibernate chuyển từ `ddl-auto: update` sang `validate`: không còn tự sửa bảng, entity lệch bảng thì backend báo lỗi ngay khi khởi động
+- [x] Cơ sở dữ liệu cũ được baseline ở version 1 (không chạy lại V1, không mất dữ liệu)
+- [x] Test chạy Flyway trên H2 rồi kiểm tra entity khớp bảng; đã thử trên MySQL với cơ sở dữ liệu trống và cơ sở dữ liệu có sẵn dữ liệu
+
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
 - **Chưa giới hạn số lần đăng nhập sai** (chống dò mật khẩu).
 - **Chưa có "quên mật khẩu"** qua email; quản trị viên chưa đặt lại được mật khẩu cho người khác.
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
-- Bảng do Hibernate tự cập nhật (`ddl-auto: update`); chưa dùng công cụ migration (Flyway).
 - Nhân viên (`employees`) chưa liên kết với công ty và tài khoản người dùng.
 
 ## Việc phải làm khi deploy
+
+Từ 2.1.0 lên 2.1.1: không cần làm gì thêm. Lần khởi động đầu Flyway thấy cơ sở dữ liệu đã có bảng nên tạo bảng `flyway_schema_history` và đánh dấu baseline version 1; dữ liệu giữ nguyên. Từ bản này, đổi cấu trúc bảng phải viết file migration mới (`V2__...sql`).
 
 Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng `leave_requests`; lần khởi động đầu tự thêm 3 quyền nghỉ phép và cấp cho vai trò HR. Đường dẫn trang quản trị đổi từ `/employees`… sang `/admin/employees`… (link cũ sẽ ra trang 404 của giao diện nhân viên).
 
@@ -70,3 +77,5 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-26 | Tách 2 layout theo đường dẫn (`/` và `/admin`) thay vì một layout ẩn/hiện menu | Đề bài yêu cầu giao diện riêng cho user và admin; vẫn dùng chung component và phân quyền động |
 | 2026-11-26 | "Là quản trị" = có ít nhất một quyền quản lý, không cứng theo tên vai trò | Vai trò tự tạo (ví dụ "Trưởng phòng") được cấp quyền duyệt nghỉ cũng tự vào được `/admin` |
 | 2026-11-26 | API đơn của tôi đặt ở `/api/me/leaves` (chỉ cần đăng nhập), API duyệt ở `/api/leaves` (cần quyền) | Nhân viên nào cũng xin nghỉ được mà không cần cấp quyền; người dùng không thể xem đơn của người khác |
+| 2026-11-30 | Dùng Flyway, `ddl-auto: validate`, baseline version 1 cho cơ sở dữ liệu cũ | `update` không đổi tên / đổi kiểu cột được và không để lại lịch sử thay đổi; baseline giữ nguyên dữ liệu đang chạy trên host |
+| 2026-11-30 | Test dùng chung `V1__init.sql` với MySQL (H2 chế độ MySQL) thay vì `create-drop` | Test kiểm tra luôn file migration khớp với entity |

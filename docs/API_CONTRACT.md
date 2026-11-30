@@ -244,7 +244,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.1.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.1.1" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 

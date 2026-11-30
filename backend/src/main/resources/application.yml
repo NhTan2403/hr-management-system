@@ -12,12 +12,19 @@ spring:
     password: ${DB_PASSWORD:mvp}
   jpa:
     hibernate:
-      ddl-auto: update
+      # Cấu trúc bảng do Flyway quản lý (src/main/resources/db/migration).
+      # Hibernate chỉ kiểm tra entity khớp với bảng, không tự sửa bảng.
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
         # Nạp quan hệ LAZY theo lô để danh sách không sinh N+1 câu truy vấn
         default_batch_fetch_size: 50
+  flyway:
+    # Cơ sở dữ liệu đã có bảng từ trước (tạo bằng ddl-auto=update) được đánh dấu là đã ở version 1,
+    # không chạy lại V1__init.sql và không đụng tới dữ liệu.
+    baseline-on-migrate: true
+    baseline-version: 1
   data:
     web:
       pageable:

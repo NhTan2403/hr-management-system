@@ -21,7 +21,7 @@
 
 - **Frontend**: React 19 (Vite) + Tailwind CSS 4 + React Router — thư mục `frontend/`
 - **Backend**: Java 17 + Spring Boot 4 + Spring Security (REST API) — thư mục `backend/`
-- **Database**: MySQL
+- **Database**: MySQL, cấu trúc bảng quản lý bằng Flyway (`backend/src/main/resources/db/migration/`)
 - **CI/CD**: GitHub Actions (`.github/workflows/deploy.yml`) — push lên `main` là tự deploy
 
 ## Bản chạy trên host
@@ -53,6 +53,8 @@ cd frontend && npm install && npm run dev   # Giao diện ở http://localhost:5
 ```
 
 Chạy test backend: `cd backend && ./mvnw test` (dùng H2 trong bộ nhớ, không cần MySQL).
+
+Khi backend khởi động, Flyway tự tạo bảng (cơ sở dữ liệu trống) hoặc chạy các file migration mới. Đổi cấu trúc bảng: thêm file `V<số>__<mô_tả>.sql`, không sửa file đã chạy.
 
 Thử API bằng Swagger UI: http://localhost:8080/swagger-ui.html
 

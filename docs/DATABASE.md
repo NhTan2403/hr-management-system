@@ -1,7 +1,10 @@
 # Database
 
-MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Hibernate tự tạo và cập nhật bảng (`ddl-auto: update`).
-Sửa file này mỗi khi đổi cấu trúc bảng.
+MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do **Flyway** quản lý: mỗi thay đổi là một file `backend/src/main/resources/db/migration/V<số>__<mô_tả>.sql`, chạy tự động khi backend khởi động. Hibernate chỉ kiểm tra entity khớp với bảng (`ddl-auto: validate`), không tự sửa bảng.
+
+- `V1__init.sql`: 9 bảng của bản 2.1.0.
+- Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
+- Đổi bảng: thêm file `V2__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 
 ## Sơ đồ quan hệ
 
@@ -41,7 +44,7 @@ employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đ
 | password | VARCHAR(255) | NOT NULL | Băm BCrypt, không bao giờ trả ra API |
 | age | INT | | |
 | address | VARCHAR(255) | | |
-| gender | VARCHAR(20) | | `MALE`, `FEMALE`, `OTHER` (lưu dạng chữ) |
+| gender | ENUM('FEMALE','MALE','OTHER') | | |
 | avatar | VARCHAR(255) | | Đường dẫn ảnh `/uploads/avatars/...` |
 | company_id | BIGINT | FK → companies(id) | Có thể trống |
 | created_at, updated_at | DATETIME(6) | | Hibernate tự điền |
@@ -110,11 +113,11 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 |:---|:---|:---|:---|
 | id | BIGINT | PK, AUTO_INCREMENT | |
 | user_id | BIGINT | NOT NULL, FK → users(id) | Người gửi đơn |
-| type | VARCHAR(20) | NOT NULL | `ANNUAL`, `SICK`, `UNPAID` |
+| type | ENUM('ANNUAL','SICK','UNPAID') | NOT NULL | Phép năm, ốm, không lương |
 | start_date | DATE | NOT NULL | |
 | end_date | DATE | NOT NULL | ≥ `start_date`, tối đa 30 ngày |
 | reason | VARCHAR(500) | NOT NULL | |
-| status | VARCHAR(20) | NOT NULL | `PENDING` → `APPROVED` / `REJECTED` |
+| status | ENUM('APPROVED','PENDING','REJECTED') | NOT NULL | `PENDING` → `APPROVED` / `REJECTED` |
 | review_note | VARCHAR(255) | | Ghi chú của người duyệt |
 | reviewed_by | BIGINT | FK → users(id) | Người duyệt; trống khi còn chờ |
 | reviewed_at | DATETIME(6) | | |

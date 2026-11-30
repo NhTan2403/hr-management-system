@@ -5,7 +5,8 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      # Bảng tạo bằng Flyway (cùng V1__init.sql như MySQL), Hibernate chỉ kiểm tra khớp entity
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:
