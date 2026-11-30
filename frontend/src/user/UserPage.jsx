@@ -19,6 +19,7 @@ const COLUMNS = [
         <span>
           <span className="block font-medium">{row.name}</span>
           <span className="block text-xs text-slate-500">{row.email}</span>
+          {row.mustChangePassword && <span className="block text-xs text-amber-700">Chưa đổi mật khẩu tạm</span>}
         </span>
       </span>
     ),
@@ -64,7 +65,7 @@ function UserForm({ values, set, errors, editing }) {
           error={errors.email}
         />
         {!editing && (
-          <TextField label="Mật khẩu" type="password" required minLength={8} maxLength={72} autoComplete="new-password" hint="Ít nhất 8 ký tự." value={values.password} onChange={(v) => set('password', v)} error={errors.password} />
+          <TextField label="Mật khẩu tạm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" hint="Ít nhất 8 ký tự. Người dùng phải đổi mật khẩu này ở lần đăng nhập đầu." value={values.password} onChange={(v) => set('password', v)} error={errors.password} />
         )}
         <TextField label="Tuổi" type="number" min={0} max={150} value={values.age} onChange={(v) => set('age', v)} error={errors.age} />
         <SelectField label="Giới tính" placeholder="— Chưa chọn —" options={GENDER_OPTIONS} value={values.gender} onChange={(v) => set('gender', v)} error={errors.gender} />

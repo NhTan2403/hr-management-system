@@ -67,6 +67,8 @@ public class UserService {
         User user = new User();
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
+        // Mật khẩu do quản trị viên đặt chỉ là mật khẩu tạm
+        user.setMustChangePassword(true);
         user.setName(request.name().trim());
         user.setAge(request.age());
         user.setGender(request.gender());

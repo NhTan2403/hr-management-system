@@ -2,16 +2,24 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Loading, FullPageMessage } from '../components/States'
 import { useAuth } from './AuthContext'
 
-/** Chưa đăng nhập thì chuyển về /login và nhớ trang định vào để quay lại sau. */
+export const FIRST_PASSWORD_PATH = '/doi-mat-khau'
+
+/**
+ * Chưa đăng nhập thì chuyển về /login và nhớ trang định vào để quay lại sau.
+ * Tài khoản còn dùng mật khẩu tạm (quản trị viên vừa tạo) thì phải đổi mật khẩu trước khi vào trang khác.
+ */
 export function RequireAuth() {
   const { loading, user } = useAuth()
   const location = useLocation()
   if (loading) return <Loading text="Đang kiểm tra phiên đăng nhập…" />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (user.mustChangePassword && location.pathname !== FIRST_PASSWORD_PATH) {
+    return <Navigate to={FIRST_PASSWORD_PATH} replace />
+  }
   return <Outlet />
 }
 
-/** Trang đăng nhập/đăng ký: đã đăng nhập rồi thì vào thẳng bên trong. */
+/** Trang đăng nhập: đã đăng nhập rồi thì vào thẳng bên trong. */
 export function GuestOnly() {
   const { loading, user, isAdmin } = useAuth()
   const location = useLocation()

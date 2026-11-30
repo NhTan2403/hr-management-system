@@ -97,7 +97,8 @@ và trả về:
 
 Ghi chú:
 - Sai email hay sai mật khẩu đều trả cùng một thông báo 401.
-- Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận Tokens mới.
+- Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận Tokens mới, và `user.mustChangePassword` về `false`.
+- `user.mustChangePassword: true` nghĩa là tài khoản đang dùng mật khẩu tạm do quản trị viên đặt: frontend chuyển thẳng tới trang đổi mật khẩu, chưa đổi thì không vào trang khác.
 - `superAdmin: true` nghĩa là có toàn quyền, không cần xét `permissions`.
 
 ## 2. Nhân viên — `/api/employees` 🛡
@@ -135,11 +136,12 @@ Ghi chú:
   "age": 30, "gender": "FEMALE", "address": "Hà Nội", "avatar": "/uploads/avatars/1709123456789_anh.png",
   "company": { "id": 1, "name": "Công ty TNHH Sao Mai" },
   "roles": [ { "id": 2, "name": "HR" } ],
+  "mustChangePassword": false,
   "createdAt": "2026-11-12T13:20:53.416Z", "updatedAt": "2026-11-12T13:20:53.416Z"
 }
 ```
 
-Mật khẩu không bao giờ xuất hiện trong response.
+Mật khẩu không bao giờ xuất hiện trong response. Tài khoản tạo bằng `POST /api/users` có `mustChangePassword: true` (mật khẩu gửi lên là mật khẩu tạm).
 
 | Trường (request) | Kiểu | Tạo | Sửa | Ghi chú |
 |:---|:---|:---:|:---:|:---|

@@ -3,6 +3,7 @@
 MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do **Flyway** quản lý: mỗi thay đổi là một file `backend/src/main/resources/db/migration/V<số>__<mô_tả>.sql`, chạy tự động khi backend khởi động. Hibernate chỉ kiểm tra entity khớp với bảng (`ddl-auto: validate`), không tự sửa bảng.
 
 - `V1__init.sql`: 9 bảng của bản 2.1.0.
+- `V2__must_change_password.sql`: thêm cột `users.must_change_password` (tài khoản đã có nhận `FALSE`).
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V2__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 
@@ -65,6 +66,7 @@ employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đ
 | gender | ENUM('FEMALE','MALE','OTHER') | | |
 | avatar | VARCHAR(255) | | Đường dẫn ảnh `/uploads/avatars/...` |
 | company_id | BIGINT | FK → companies(id) | Có thể trống |
+| must_change_password | BOOLEAN | NOT NULL, mặc định FALSE | TRUE khi quản trị viên tạo tài khoản (mật khẩu tạm); về FALSE khi người dùng đổi mật khẩu |
 | created_at, updated_at | DATETIME(6) | | Hibernate tự điền |
 
 ## companies

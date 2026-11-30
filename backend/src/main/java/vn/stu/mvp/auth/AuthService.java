@@ -119,6 +119,7 @@ public class AuthService {
             throw new BadRequestException("Mật khẩu hiện tại không đúng");
         }
         user.setPassword(passwordEncoder.encode(request.newPassword()));
+        user.setMustChangePassword(false);
         userRepository.save(user);
         refreshTokenRepository.deleteByUserId(userId);
         return issueTokens(user);

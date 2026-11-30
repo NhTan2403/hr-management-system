@@ -43,12 +43,14 @@ Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao d
 
 ### Bản 2.2.0 — chỉ quản trị viên cấp tài khoản
 - [x] Bỏ tự đăng ký (`POST /api/auth/register`, trang `/register`): người ngoài không tự tạo tài khoản để xem danh bạ được nữa. Quản trị viên tạo tài khoản ở `/admin/users` (email, họ tên, mật khẩu, vai trò, công ty); không chọn vai trò thì tài khoản nhận vai trò `USER`
+- [x] Bắt đổi mật khẩu ở lần đăng nhập đầu: cột `users.must_change_password` (migration `V2`). Tài khoản quản trị viên tạo có cột này = TRUE; đăng nhập xong bị chuyển tới `/doi-mat-khau`, đổi xong về FALSE. Tài khoản đã có trên host giữ FALSE
 
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
 - **Chưa giới hạn số lần đăng nhập sai** (chống dò mật khẩu).
 - **Chưa có "quên mật khẩu"** qua email; quản trị viên chưa đặt lại được mật khẩu cho người khác.
+- **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - Nhân viên (`employees`) chưa liên kết với công ty và tài khoản người dùng.
 
@@ -84,3 +86,4 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-30 | Dùng Flyway, `ddl-auto: validate`, baseline version 1 cho cơ sở dữ liệu cũ | `update` không đổi tên / đổi kiểu cột được và không để lại lịch sử thay đổi; baseline giữ nguyên dữ liệu đang chạy trên host |
 | 2026-11-30 | Test dùng chung `V1__init.sql` với MySQL (H2 chế độ MySQL) thay vì `create-drop` | Test kiểm tra luôn file migration khớp với entity |
 | 2026-11-30 | Bỏ tự đăng ký, chỉ quản trị viên tạo tài khoản | Hệ thống nội bộ: trên host ai cũng đăng ký được thì xem được danh bạ, email nhân viên |
+| 2026-11-30 | Cờ `must_change_password` trong bảng `users`, frontend chặn bằng `RequireAuth` | Đơn giản, đủ cho tài khoản do quản trị viên cấp; chặn thêm ở backend để sau nếu cần |

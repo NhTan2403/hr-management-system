@@ -92,7 +92,8 @@ function ProfileForm() {
   )
 }
 
-function PasswordForm() {
+/** Đổi mật khẩu; dùng ở trang hồ sơ và trang bắt đổi mật khẩu lần đầu (truyền onChanged). */
+export function PasswordForm({ title = 'Đổi mật khẩu', onChanged }) {
   const { acceptTokens } = useAuth()
   const toast = useToast()
   const empty = { currentPassword: '', newPassword: '', confirm: '' }
@@ -119,6 +120,7 @@ function PasswordForm() {
       acceptTokens(data)
       setForm(empty)
       toast('Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.')
+      if (onChanged) await onChanged()
     } catch (e) {
       const byField = fieldErrors(e)
       setErrors(byField)
@@ -129,7 +131,7 @@ function PasswordForm() {
   }
 
   return (
-    <Card title="Đổi mật khẩu">
+    <Card title={title}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField label="Mật khẩu hiện tại" type="password" required autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} error={errors.currentPassword} />
         <div className="grid gap-4 sm:grid-cols-2">

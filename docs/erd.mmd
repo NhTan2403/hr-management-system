@@ -1,4 +1,4 @@
-%% ERD của cơ sở dữ liệu (khớp backend/src/main/resources/db/migration/V1__init.sql).
+%% ERD của cơ sở dữ liệu (khớp các file trong backend/src/main/resources/db/migration/).
 %% Xuất lại hình: npx -p @mermaid-js/mermaid-cli mmdc -i docs/erd.mmd -o docs/erd.png -b white -s 2
 erDiagram
     companies |o--o{ users : "company_id (thuộc công ty)"
@@ -29,6 +29,7 @@ erDiagram
         varchar address
         varchar avatar
         bigint company_id FK "có thể trống"
+        boolean must_change_password "phải đổi mật khẩu tạm"
         datetime created_at
         datetime updated_at
     }

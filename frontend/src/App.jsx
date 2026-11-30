@@ -1,7 +1,8 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
 import { LoginPage } from './auth/AuthPages'
-import { GuestOnly, RequireAdmin, RequireAuth, RequirePermission, useHome } from './auth/Guards'
+import FirstPasswordPage from './auth/FirstPasswordPage'
+import { FIRST_PASSWORD_PATH, GuestOnly, RequireAdmin, RequireAuth, RequirePermission, useHome } from './auth/Guards'
 import ProfilePage from './auth/ProfilePage'
 import CompanyPage from './company/CompanyPage'
 import AdminLayout from './components/AdminLayout'
@@ -44,6 +45,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
               </Route>
               <Route element={<RequireAuth />}>
+                <Route path={FIRST_PASSWORD_PATH} element={<FirstPasswordPage />} />
                 <Route element={<UserLayout />}>
                   <Route index element={<UserHomePage />} />
                   <Route path="/leaves" element={<MyLeavesPage />} />

@@ -69,6 +69,32 @@ class AuthApiTest extends ApiTestSupport {
     }
 
     @Test
+    void adminCreatedAccountMustChangePasswordOnFirstLogin() throws Exception {
+        // Tài khoản quản trị khởi tạo không bị bắt đổi
+        mvc.perform(as(get("/api/auth/me"), adminToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.mustChangePassword").value(false));
+
+        String email = uniqueEmail();
+        createUser(email);
+        String token = read(login(email, USER_PASSWORD), "$.accessToken");
+        mvc.perform(as(get("/api/auth/me"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.mustChangePassword").value(true));
+
+        MvcResult changed = mvc.perform(as(json(post("/api/auth/change-password"),
+                        "{\"currentPassword\":\"%s\",\"newPassword\":\"mat-khau-rieng-789\"}".formatted(USER_PASSWORD)), token))
+                .andExpect(status().isOk())
+                .andReturn();
+        mvc.perform(as(get("/api/auth/me"), read(changed, "$.accessToken")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.mustChangePassword").value(false));
+        // Đăng nhập lại bằng mật khẩu mới vẫn không bị bắt đổi nữa
+        mvc.perform(as(get("/api/auth/me"), read(login(email, "mat-khau-rieng-789"), "$.accessToken")))
+                .andExpect(jsonPath("$.user.mustChangePassword").value(false));
+    }
+
+    @Test
     void newUserCanOnlyView() throws Exception {
         String token = newUserToken();
         mvc.perform(as(get("/api/auth/me"), token))

@@ -51,6 +51,10 @@ public class User extends AuditedEntity {
     @Column
     private String avatar;
 
+    /** Tài khoản do quản trị viên tạo: phải đổi mật khẩu tạm ở lần đăng nhập đầu. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "company_id")
     private Company company;
@@ -68,6 +72,8 @@ public class User extends AuditedEntity {
     public void setEmail(String email) { this.email = email; }
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
     public Integer getAge() { return age; }
     public void setAge(Integer age) { this.age = age; }
     public String getAddress() { return address; }

@@ -65,7 +65,9 @@ Lần chạy đầu tiên, backend tự tạo 3 vai trò (`SUPER_ADMIN`, `HR`, `
 - Email: `admin@example.com` (đổi bằng biến `ADMIN_EMAIL`).
 - Mật khẩu: lấy từ biến `ADMIN_PASSWORD`. Nếu không đặt, backend sinh mật khẩu tạm ngẫu nhiên và in **một lần** ra log, ở dòng bắt đầu bằng `Đã tạo tài khoản quản trị`. Đăng nhập xong hãy đổi mật khẩu ở trang Hồ sơ.
 
-Tài khoản chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (3 công ty, 6 nhân viên) để thử giao diện:
+Tài khoản nhân viên, phòng nhân sự do quản trị viên tạo ở trang **Người dùng** (`/admin/users`) với mật khẩu tạm; người được cấp phải đổi mật khẩu ở lần đăng nhập đầu. Hệ thống không có chức năng tự đăng ký.
+
+Tài khoản quản trị đầu tiên chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (3 công ty, 6 nhân viên) để thử giao diện:
 
 ```bash
 cd backend && SEED_SAMPLE_DATA=true ./mvnw spring-boot:run

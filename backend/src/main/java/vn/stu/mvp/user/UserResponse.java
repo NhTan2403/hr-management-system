@@ -5,7 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public record UserResponse(Long id, String name, String email, Integer age, Gender gender, String address,
-                           String avatar, Ref company, List<Ref> roles, Instant createdAt, Instant updatedAt) {
+                           String avatar, Ref company, List<Ref> roles, boolean mustChangePassword,
+                           Instant createdAt, Instant updatedAt) {
 
     /** Chỉ id và tên, dùng cho công ty và vai trò lồng bên trong. */
     public record Ref(Long id, String name) {
@@ -19,6 +20,6 @@ public record UserResponse(Long id, String name, String email, Integer age, Gend
                 .sorted(Comparator.comparing(Ref::id))
                 .toList();
         return new UserResponse(u.getId(), u.getName(), u.getEmail(), u.getAge(), u.getGender(), u.getAddress(),
-                u.getAvatar(), company, roles, u.getCreatedAt(), u.getUpdatedAt());
+                u.getAvatar(), company, roles, u.isMustChangePassword(), u.getCreatedAt(), u.getUpdatedAt());
     }
 }

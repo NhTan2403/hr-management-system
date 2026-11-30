@@ -14,6 +14,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/` | `portal/UserHomePage.jsx` | Đã đăng nhập | `GET /api/me/leaves/summary` |
 | `/leaves` | `leave/MyLeavesPage.jsx` | Đã đăng nhập | `/api/me/leaves` |
 | `/directory` | `portal/DirectoryPage.jsx` (chỉ xem) | Quyền `GET /api/employees` | `GET /api/employees` |
+| `/doi-mat-khau` | `auth/FirstPasswordPage.jsx` (không có menu) | Tài khoản có `mustChangePassword` | `POST /api/auth/change-password` |
 | `/profile` | `auth/ProfilePage.jsx` | Đã đăng nhập | `PUT /api/auth/me`, `POST /api/auth/change-password`, `POST /api/files` |
 | **Giao diện quản trị** | | | |
 | `/admin` | `dashboard/DashboardPage.jsx` | Quản trị (số liệu cần quyền `GET /api/dashboard`) | `GET /api/dashboard` |
@@ -30,6 +31,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 
 - **Chưa đăng nhập** mà vào trang bên trong → chuyển về `/login`; đăng nhập xong quay lại đúng trang định vào.
 - **Đã đăng nhập** mà vào `/login` → chuyển vào trong (`/admin` hoặc `/`).
+- **Còn mật khẩu tạm** (quản trị viên vừa tạo tài khoản): vào trang nào cũng bị chuyển tới `/doi-mat-khau`; đổi xong mới vào được giao diện của mình.
 - **Không có quyền xem** → trang 403; mục menu tương ứng cũng bị ẩn. Nút Thêm / Sửa / Xóa chỉ hiện khi có quyền `POST` / `PUT` / `DELETE` tương ứng.
 - **Phiên hết hạn**: access token hết hạn được đổi ngầm bằng refresh token; chỉ khi refresh token cũng hết hạn mới bị đưa về `/login`.
 - Mỗi trang danh sách có đủ 3 trạng thái: đang tải, lỗi (kèm nút Thử lại), không có dữ liệu.
