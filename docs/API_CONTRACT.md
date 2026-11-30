@@ -302,7 +302,7 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
 | `HR` | Toàn bộ thao tác nhân viên; xem và duyệt đơn nghỉ; xem công ty, người dùng, tổng quan |
-| `USER` | Xem nhân viên, công ty, tổng quan. Tài khoản quản trị viên tạo mà không chọn vai trò sẽ nhận vai trò này |
+| `USER` | Chỉ `GET /api/employees` (danh bạ). Đơn nghỉ của mình và hồ sơ cá nhân dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản quản trị viên tạo mà không chọn vai trò sẽ nhận vai trò này |
 
 Danh mục quyền khởi tạo: 5 quyền cho mỗi nhóm `EMPLOYEE`, `USER`, `COMPANY`, `ROLE`, `PERMISSION` (xem danh sách, xem chi tiết, thêm, sửa, xóa) , 1 quyền `DASHBOARD` và 3 quyền `LEAVE` (xem danh sách, xem chi tiết, duyệt / từ chối với đường dẫn `/api/leaves/{id}/*`) — tổng cộng 29.
 

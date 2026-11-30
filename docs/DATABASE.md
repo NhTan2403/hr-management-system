@@ -4,6 +4,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 
 - `V1__init.sql`: 9 bảng của bản 2.1.0.
 - `V2__must_change_password.sql`: thêm cột `users.must_change_password` (tài khoản đã có nhận `FALSE`).
+- `V3__thu_gon_quyen_vai_tro_user.sql`: gỡ khỏi vai trò `USER` 4 quyền giao diện nhân viên không dùng (xem tổng quan, xem / xem chi tiết công ty, xem chi tiết nhân viên); `USER` chỉ còn `GET /api/employees`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V2__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 

@@ -44,6 +44,7 @@ Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao d
 ### Bản 2.2.0 — chỉ quản trị viên cấp tài khoản
 - [x] Bỏ tự đăng ký (`POST /api/auth/register`, trang `/register`): người ngoài không tự tạo tài khoản để xem danh bạ được nữa. Quản trị viên tạo tài khoản ở `/admin/users` (email, họ tên, mật khẩu, vai trò, công ty); không chọn vai trò thì tài khoản nhận vai trò `USER`
 - [x] Bắt đổi mật khẩu ở lần đăng nhập đầu: cột `users.must_change_password` (migration `V2`). Tài khoản quản trị viên tạo có cột này = TRUE; đăng nhập xong bị chuyển tới `/doi-mat-khau`, đổi xong về FALSE. Tài khoản đã có trên host giữ FALSE
+- [x] Vai trò `USER` chỉ còn quyền xem danh bạ (`GET /api/employees`): bỏ quyền xem tổng quan, xem công ty, xem chi tiết nhân viên. Cơ sở dữ liệu đang chạy được sửa bằng migration `V3`; cơ sở dữ liệu mới do `DatabaseSeeder` tạo đúng ngay từ đầu
 
 ## Chưa làm / hạn chế đã biết
 
@@ -87,3 +88,4 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-30 | Test dùng chung `V1__init.sql` với MySQL (H2 chế độ MySQL) thay vì `create-drop` | Test kiểm tra luôn file migration khớp với entity |
 | 2026-11-30 | Bỏ tự đăng ký, chỉ quản trị viên tạo tài khoản | Hệ thống nội bộ: trên host ai cũng đăng ký được thì xem được danh bạ, email nhân viên |
 | 2026-11-30 | Cờ `must_change_password` trong bảng `users`, frontend chặn bằng `RequireAuth` | Đơn giản, đủ cho tài khoản do quản trị viên cấp; chặn thêm ở backend để sau nếu cần |
+| 2026-11-30 | Vai trò `USER` chỉ giữ quyền giao diện nhân viên thật sự dùng | Quyền tối thiểu: nhân viên không xem được số liệu tổng quan, danh sách công ty qua API |

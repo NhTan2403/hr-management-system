@@ -101,7 +101,14 @@ class AuthApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.superAdmin").value(false))
                 .andExpect(jsonPath("$.user.roles[0].name").value("USER"));
+        // Nhân viên chỉ có quyền xem danh bạ
+        mvc.perform(as(get("/api/auth/me"), token))
+                .andExpect(jsonPath("$.permissions.length()").value(1))
+                .andExpect(jsonPath("$.permissions[0].method").value("GET"))
+                .andExpect(jsonPath("$.permissions[0].apiPath").value("/api/employees"));
         mvc.perform(as(get("/api/employees"), token)).andExpect(status().isOk());
+        mvc.perform(as(get("/api/dashboard"), token)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/companies"), token)).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/users"), token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").exists());

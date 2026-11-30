@@ -70,9 +70,9 @@ public class DatabaseSeeder implements ApplicationRunner {
                 .filter(p -> Set.of("EMPLOYEE", "DASHBOARD", "LEAVE").contains(p.getModule())
                         || (p.getMethod().equals("GET") && Set.of("COMPANY", "USER").contains(p.getModule())))
                 .toList());
-        seedRole(Role.USER, "Nhân viên: chỉ xem", all.stream()
-                .filter(p -> p.getMethod().equals("GET")
-                        && Set.of("EMPLOYEE", "COMPANY", "DASHBOARD").contains(p.getModule()))
+        // Nhân viên chỉ cần xem danh bạ; nghỉ phép và hồ sơ của mình dùng API /api/me/**, /api/auth/** (chỉ cần đăng nhập)
+        seedRole(Role.USER, "Nhân viên: xem danh bạ", all.stream()
+                .filter(p -> p.getMethod().equals("GET") && p.getApiPath().equals("/api/employees"))
                 .toList());
         grantNewLeavePermissionsToHr(all);
         seedAdmin();
