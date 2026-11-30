@@ -1,6 +1,6 @@
 # Hệ Thống Quản Lý Nhân Sự
 
-Ứng dụng quản lý nhân sự cho đồ án chuyên ngành (cùng chủ đề với đồ án Phân tích thiết kế hệ thống).
+Ứng dụng web quản lý nhân sự nội bộ: hồ sơ nhân viên, công ty thành viên, nghỉ phép, tài khoản và phân quyền theo vai trò.
 
 ## Hai giao diện
 

@@ -27,7 +27,7 @@ Frontend
 - [x] Tự đổi access token khi hết hạn; responsive điện thoại / máy tính
 
 ### Bản 2.1.0 — hai giao diện user / admin, nghỉ phép
-Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao diện cho user và admin, chức năng đơn giản cho mỗi bên, deploy.
+Mục tiêu: thiết kế cơ sở dữ liệu, 2 giao diện cho nhân viên và quản trị, chức năng cơ bản cho mỗi bên, deploy.
 - [x] Bảng `leave_requests` (đơn nghỉ phép), 3 quyền `LEAVE`, vai trò HR được duyệt nghỉ
 - [x] Giao diện nhân viên `/` (menu ngang): trang chủ, nghỉ phép của tôi (gửi / rút đơn), danh bạ chỉ xem, hồ sơ
 - [x] Giao diện quản trị `/admin` (menu dọc): tổng quan (thêm số đơn chờ duyệt), duyệt / từ chối nghỉ phép, các trang quản lý cũ
