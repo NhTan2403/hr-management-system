@@ -73,7 +73,10 @@ public class UserService {
         user.setAddress(Texts.trimToNull(request.address()));
         user.setAvatar(Texts.trimToNull(request.avatar()));
         user.setCompany(loadCompany(request.companyId()));
-        user.setRoles(loadRoles(request.roleIds()));
+        Set<Role> roles = loadRoles(request.roleIds());
+        // Không chọn vai trò nào thì tài khoản mới là nhân viên thường
+        if (roles.isEmpty()) roleRepository.findByName(Role.USER).ifPresent(roles::add);
+        user.setRoles(roles);
         return UserResponse.from(repository.save(user));
     }
 

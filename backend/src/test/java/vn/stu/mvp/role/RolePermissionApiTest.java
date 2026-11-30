@@ -69,7 +69,7 @@ class RolePermissionApiTest extends ApiTestSupport {
     @Test
     void grantingAndRevokingTakesEffectImmediately() throws Exception {
         String email = uniqueEmail();
-        long userId = id(register(email));
+        long userId = id(createUser(email));
         String userToken = read(login(email, USER_PASSWORD), "$.accessToken");
         mvc.perform(as(json(post("/api/companies"), "{\"name\":\"Chưa có quyền\"}"), userToken))
                 .andExpect(status().isForbidden());

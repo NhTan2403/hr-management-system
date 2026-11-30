@@ -1,6 +1,6 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
-import { LoginPage, RegisterPage } from './auth/AuthPages'
+import { LoginPage } from './auth/AuthPages'
 import { GuestOnly, RequireAdmin, RequireAuth, RequirePermission, useHome } from './auth/Guards'
 import ProfilePage from './auth/ProfilePage'
 import CompanyPage from './company/CompanyPage'
@@ -42,7 +42,6 @@ export default function App() {
             <Routes>
               <Route element={<GuestOnly />}>
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
               </Route>
               <Route element={<RequireAuth />}>
                 <Route element={<UserLayout />}>

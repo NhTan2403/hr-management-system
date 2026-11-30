@@ -21,10 +21,8 @@ import vn.stu.mvp.auth.AuthDtos.GrantedPermission;
 import vn.stu.mvp.auth.AuthDtos.LoginRequest;
 import vn.stu.mvp.auth.AuthDtos.MeResponse;
 import vn.stu.mvp.auth.AuthDtos.ProfileRequest;
-import vn.stu.mvp.auth.AuthDtos.RegisterRequest;
 import vn.stu.mvp.auth.AuthDtos.TokenResponse;
 import vn.stu.mvp.common.BadRequestException;
-import vn.stu.mvp.common.ConflictException;
 import vn.stu.mvp.common.Texts;
 import vn.stu.mvp.common.UnauthorizedException;
 import vn.stu.mvp.role.Role;
@@ -67,21 +65,6 @@ public class AuthService {
             throw new UnauthorizedException("Email hoặc mật khẩu không đúng");
         }
         return issueTokens(user);
-    }
-
-    /** Tài khoản tự đăng ký chỉ nhận vai trò USER (chỉ xem). */
-    @Transactional
-    public UserResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
-        if (userRepository.existsByEmail(email)) {
-            throw new ConflictException("Email đã được sử dụng");
-        }
-        User user = new User();
-        user.setName(request.name().trim());
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(request.password()));
-        roleRepository.findByName(Role.USER).ifPresent(role -> user.getRoles().add(role));
-        return UserResponse.from(userRepository.save(user));
     }
 
     /** Mỗi refresh token chỉ dùng một lần: đổi xong là token cũ bị xóa (rotation). */

@@ -63,9 +63,6 @@ export function AuthProvider({ children }) {
         tokens.set(data)
         await loadMe()
       },
-      async register(form) {
-        await http.post('/api/auth/register', form, { skipAuth: true })
-      },
       /** Sau khi đổi mật khẩu backend cấp phiên mới. */
       acceptTokens(data) {
         tokens.set(data)

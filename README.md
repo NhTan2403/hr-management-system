@@ -11,7 +11,7 @@
 
 ## Chức năng
 
-- **Đăng nhập / đăng ký** bằng JWT; tự gia hạn phiên; hồ sơ cá nhân, đổi mật khẩu.
+- **Đăng nhập** bằng JWT; tự gia hạn phiên; hồ sơ cá nhân, đổi mật khẩu. Không có tự đăng ký: quản trị viên tạo tài khoản ở trang Người dùng.
 - **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), quản trị viên / HR duyệt hoặc từ chối kèm ghi chú.
 - **Nhân viên, Công ty, Người dùng**: thêm, sửa, xóa, tìm kiếm, sắp xếp, phân trang; tải ảnh đại diện và logo.
 - **Vai trò và Quyền**: phân quyền động — quản trị viên gán quyền cho vai trò ngay trên giao diện, có hiệu lực tức thì.

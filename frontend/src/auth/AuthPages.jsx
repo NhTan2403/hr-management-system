@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import { TextField } from '../components/Fields'
-import { useToast } from '../components/Toast'
-import { errorMessage, fieldErrors } from '../config/api'
+import { errorMessage } from '../config/api'
 import { useAuth } from './AuthContext'
 
 function AuthCard({ title, subtitle, children, footer }) {
@@ -55,7 +53,7 @@ export function LoginPage() {
     <AuthCard
       title="Đăng nhập"
       subtitle="Hệ Thống Quản Lý Nhân Sự"
-      footer={<>Chưa có tài khoản? <Link to="/register" className="font-medium text-brand-700 underline">Đăng ký</Link></>}
+      footer="Chưa có tài khoản? Liên hệ quản trị viên để được cấp."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <TextField label="Email" type="email" required autoComplete="username" autoFocus value={form.email} onChange={(email) => setForm({ ...form, email })} />
@@ -63,58 +61,6 @@ export function LoginPage() {
         <FormError message={error} />
         <Button type="submit" className="w-full" loading={submitting} loadingText="Đang đăng nhập…">
           Đăng nhập
-        </Button>
-      </form>
-    </AuthCard>
-  )
-}
-
-export function RegisterPage() {
-  const { register } = useAuth()
-  const navigate = useNavigate()
-  const toast = useToast()
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
-  const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    setError('')
-    if (form.password !== form.confirm) {
-      setErrors({ confirm: 'Mật khẩu nhập lại không khớp' })
-      return
-    }
-    setSubmitting(true)
-    setErrors({})
-    try {
-      await register({ name: form.name, email: form.email, password: form.password })
-      toast('Đăng ký thành công. Hãy đăng nhập bằng tài khoản vừa tạo.')
-      navigate('/login')
-    } catch (e) {
-      const byField = fieldErrors(e)
-      setErrors(byField)
-      if (!Object.keys(byField).length) setError(errorMessage(e))
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <AuthCard
-      title="Đăng ký tài khoản"
-      subtitle="Tài khoản mới có quyền xem; quản trị viên sẽ cấp thêm quyền khi cần."
-      footer={<>Đã có tài khoản? <Link to="/login" className="font-medium text-brand-700 underline">Đăng nhập</Link></>}
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <TextField label="Họ tên" required maxLength={100} autoComplete="name" autoFocus value={form.name} onChange={set('name')} error={errors.name} />
-        <TextField label="Email" type="email" required maxLength={255} autoComplete="username" value={form.email} onChange={set('email')} error={errors.email} />
-        <TextField label="Mật khẩu" type="password" required minLength={8} maxLength={72} autoComplete="new-password" hint="Ít nhất 8 ký tự." value={form.password} onChange={set('password')} error={errors.password} />
-        <TextField label="Nhập lại mật khẩu" type="password" required autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
-        <FormError message={error} />
-        <Button type="submit" className="w-full" loading={submitting} loadingText="Đang đăng ký…">
-          Đăng ký
         </Button>
       </form>
     </AuthCard>

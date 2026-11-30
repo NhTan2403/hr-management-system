@@ -37,17 +37,18 @@ public abstract class ApiTestSupport {
         return read(login(ADMIN_EMAIL, ADMIN_PASSWORD), "$.accessToken");
     }
 
-    /** Đăng ký một tài khoản mới (vai trò USER) rồi đăng nhập. */
+    /** Quản trị viên tạo một tài khoản nhân viên mới (vai trò USER) rồi đăng nhập bằng tài khoản đó. */
     protected String newUserToken() throws Exception {
         String email = uniqueEmail();
-        register(email);
+        createUser(email);
         return read(login(email, USER_PASSWORD), "$.accessToken");
     }
 
-    protected MvcResult register(String email) throws Exception {
-        return mvc.perform(json(post("/api/auth/register"),
+    /** Quản trị viên tạo tài khoản; không chọn vai trò nên tài khoản nhận vai trò USER. */
+    protected MvcResult createUser(String email) throws Exception {
+        return mvc.perform(as(json(post("/api/users"),
                         "{\"name\":\"Người Dùng Thử\",\"email\":\"%s\",\"password\":\"%s\"}"
-                                .formatted(email, USER_PASSWORD)))
+                                .formatted(email, USER_PASSWORD)), adminToken()))
                 .andExpect(status().isCreated())
                 .andReturn();
     }

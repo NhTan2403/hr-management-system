@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-11-30 — bản 2.1.1
+> Cập nhật lần cuối: 2026-11-30 — bản 2.2.0
 
 ## Đã xong
 
@@ -41,6 +41,9 @@ Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao d
 - [x] Test chạy Flyway trên H2 rồi kiểm tra entity khớp bảng; đã thử trên MySQL với cơ sở dữ liệu trống và cơ sở dữ liệu có sẵn dữ liệu
 - [x] Hình ERD 9 bảng (khóa chính, khóa ngoại, bản số) trong `docs/erd.png`, nguồn `docs/erd.mmd`, nhúng vào `docs/DATABASE.md`
 
+### Bản 2.2.0 — chỉ quản trị viên cấp tài khoản
+- [x] Bỏ tự đăng ký (`POST /api/auth/register`, trang `/register`): người ngoài không tự tạo tài khoản để xem danh bạ được nữa. Quản trị viên tạo tài khoản ở `/admin/users` (email, họ tên, mật khẩu, vai trò, công ty); không chọn vai trò thì tài khoản nhận vai trò `USER`
+
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
@@ -80,3 +83,4 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-26 | API đơn của tôi đặt ở `/api/me/leaves` (chỉ cần đăng nhập), API duyệt ở `/api/leaves` (cần quyền) | Nhân viên nào cũng xin nghỉ được mà không cần cấp quyền; người dùng không thể xem đơn của người khác |
 | 2026-11-30 | Dùng Flyway, `ddl-auto: validate`, baseline version 1 cho cơ sở dữ liệu cũ | `update` không đổi tên / đổi kiểu cột được và không để lại lịch sử thay đổi; baseline giữ nguyên dữ liệu đang chạy trên host |
 | 2026-11-30 | Test dùng chung `V1__init.sql` với MySQL (H2 chế độ MySQL) thay vì `create-drop` | Test kiểm tra luôn file migration khớp với entity |
+| 2026-11-30 | Bỏ tự đăng ký, chỉ quản trị viên tạo tài khoản | Hệ thống nội bộ: trên host ai cũng đăng ký được thì xem được danh bạ, email nhân viên |

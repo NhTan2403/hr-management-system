@@ -17,7 +17,6 @@ import vn.stu.mvp.auth.AuthDtos.LogoutRequest;
 import vn.stu.mvp.auth.AuthDtos.MeResponse;
 import vn.stu.mvp.auth.AuthDtos.ProfileRequest;
 import vn.stu.mvp.auth.AuthDtos.RefreshRequest;
-import vn.stu.mvp.auth.AuthDtos.RegisterRequest;
 import vn.stu.mvp.auth.AuthDtos.TokenResponse;
 import vn.stu.mvp.security.JwtService;
 import vn.stu.mvp.user.UserResponse;
@@ -35,12 +34,6 @@ public class AuthController {
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return service.login(request);
-    }
-
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse register(@Valid @RequestBody RegisterRequest request) {
-        return service.register(request);
     }
 
     @PostMapping("/refresh")

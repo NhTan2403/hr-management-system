@@ -45,22 +45,31 @@ class AuthApiTest extends ApiTestSupport {
     }
 
     @Test
-    void registerValidatesInputAndRejectsDuplicateEmail() throws Exception {
-        mvc.perform(json(post("/api/auth/register"), "{\"name\":\"\",\"email\":\"khong-phai-email\",\"password\":\"ngan\"}"))
+    void selfRegistrationIsDisabled() throws Exception {
+        // Không còn tự đăng ký: chưa đăng nhập thì gọi vào là 401, không tạo được tài khoản
+        mvc.perform(json(post("/api/auth/register"),
+                        "{\"name\":\"Người Lạ\",\"email\":\"%s\",\"password\":\"%s\"}".formatted(uniqueEmail(), USER_PASSWORD)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminCreatesAccountWithValidationAndUniqueEmail() throws Exception {
+        String admin = adminToken();
+        mvc.perform(as(json(post("/api/users"), "{\"name\":\"\",\"email\":\"khong-phai-email\",\"password\":\"ngan\"}"), admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.password").exists());
 
         String email = uniqueEmail();
-        register(email);
-        mvc.perform(json(post("/api/auth/register"),
-                        "{\"name\":\"Trùng\",\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, USER_PASSWORD)))
+        createUser(email);
+        mvc.perform(as(json(post("/api/users"),
+                        "{\"name\":\"Trùng\",\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, USER_PASSWORD)), admin))
                 .andExpect(status().isConflict());
     }
 
     @Test
-    void registeredUserCanOnlyView() throws Exception {
+    void newUserCanOnlyView() throws Exception {
         String token = newUserToken();
         mvc.perform(as(get("/api/auth/me"), token))
                 .andExpect(status().isOk())
@@ -102,7 +111,7 @@ class AuthApiTest extends ApiTestSupport {
     @Test
     void userUpdatesOwnProfileAndChangesPassword() throws Exception {
         String email = uniqueEmail();
-        register(email);
+        createUser(email);
         MvcResult session = login(email, USER_PASSWORD);
         String token = read(session, "$.accessToken");
         String oldRefresh = read(session, "$.refreshToken");

@@ -39,7 +39,7 @@ public class SecurityConfig {
 
     /** Ai cũng gọi được, không cần đăng nhập. */
     private static final String[] PUBLIC = {
-            "/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout",
+            "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
             "/api/version", "/uploads/**", "/error",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };

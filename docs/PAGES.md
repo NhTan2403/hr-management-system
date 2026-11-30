@@ -10,7 +10,6 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | Đường dẫn | Trang | Ai vào được | API dùng |
 |:---|:---|:---|:---|
 | `/login` | `auth/AuthPages.jsx` → LoginPage | Chưa đăng nhập | `POST /api/auth/login` |
-| `/register` | `auth/AuthPages.jsx` → RegisterPage | Chưa đăng nhập | `POST /api/auth/register` |
 | **Giao diện nhân viên** | | | |
 | `/` | `portal/UserHomePage.jsx` | Đã đăng nhập | `GET /api/me/leaves/summary` |
 | `/leaves` | `leave/MyLeavesPage.jsx` | Đã đăng nhập | `/api/me/leaves` |
@@ -30,7 +29,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 ## Hành vi chung
 
 - **Chưa đăng nhập** mà vào trang bên trong → chuyển về `/login`; đăng nhập xong quay lại đúng trang định vào.
-- **Đã đăng nhập** mà vào `/login`, `/register` → chuyển vào trong (`/admin` hoặc `/`).
+- **Đã đăng nhập** mà vào `/login` → chuyển vào trong (`/admin` hoặc `/`).
 - **Không có quyền xem** → trang 403; mục menu tương ứng cũng bị ẩn. Nút Thêm / Sửa / Xóa chỉ hiện khi có quyền `POST` / `PUT` / `DELETE` tương ứng.
 - **Phiên hết hạn**: access token hết hạn được đổi ngầm bằng refresh token; chỉ khi refresh token cũng hết hạn mới bị đưa về `/login`.
 - Mỗi trang danh sách có đủ 3 trạng thái: đang tải, lỗi (kèm nút Thử lại), không có dữ liệu.
