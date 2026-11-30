@@ -39,6 +39,7 @@ Theo yêu cầu đồ án chuyên ngành (20/11/2026): thiết kế db, 2 giao d
 - [x] Hibernate chuyển từ `ddl-auto: update` sang `validate`: không còn tự sửa bảng, entity lệch bảng thì backend báo lỗi ngay khi khởi động
 - [x] Cơ sở dữ liệu cũ được baseline ở version 1 (không chạy lại V1, không mất dữ liệu)
 - [x] Test chạy Flyway trên H2 rồi kiểm tra entity khớp bảng; đã thử trên MySQL với cơ sở dữ liệu trống và cơ sở dữ liệu có sẵn dữ liệu
+- [x] Hình ERD 9 bảng (khóa chính, khóa ngoại, bản số) trong `docs/erd.png`, nguồn `docs/erd.mmd`, nhúng vào `docs/DATABASE.md`
 
 ## Chưa làm / hạn chế đã biết
 

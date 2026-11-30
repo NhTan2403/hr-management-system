@@ -8,6 +8,24 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 
 ## Sơ đồ quan hệ
 
+![ERD — 9 bảng](erd.png)
+
+Nguồn hình: `docs/erd.mmd` (Mermaid; lệnh xuất lại ghi ở đầu file). Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều.
+
+| Quan hệ | Bản số | Khóa ngoại |
+|:---|:---|:---|
+| companies – users | 1 công ty có 0..N tài khoản; 1 tài khoản thuộc 0..1 công ty | `users.company_id` (có thể trống) |
+| users – roles | N – N qua `user_role` | `user_role.user_id`, `user_role.role_id` |
+| roles – permissions | N – N qua `permission_role` | `permission_role.role_id`, `permission_role.permission_id` |
+| users – refresh_tokens | 1 – 0..N | `refresh_tokens.user_id` |
+| users – leave_requests (người gửi) | 1 – 0..N | `leave_requests.user_id` |
+| users – leave_requests (người duyệt) | 0..1 – 0..N | `leave_requests.reviewed_by` (trống khi đơn còn chờ) |
+| employees | **đứng riêng**, chưa có khóa ngoại tới bảng nào | — |
+
+`employees` hiện chưa nối với `users` và `companies`; `department`, `position` là chuỗi nhập tự do. Hình chỉ vẽ các quan hệ đang có trong code.
+
+Dạng chữ:
+
 ```
 companies 1 ──── N users N ──── M roles N ──── M permissions
                    │  │      (user_role)   (permission_role)

@@ -1,0 +1,88 @@
+%% ERD của cơ sở dữ liệu (khớp backend/src/main/resources/db/migration/V1__init.sql).
+%% Xuất lại hình: npx -p @mermaid-js/mermaid-cli mmdc -i docs/erd.mmd -o docs/erd.png -b white -s 2
+erDiagram
+    companies |o--o{ users : "company_id (thuộc công ty)"
+    users ||--o{ user_role : "user_id"
+    roles ||--o{ user_role : "role_id"
+    roles ||--o{ permission_role : "role_id"
+    permissions ||--o{ permission_role : "permission_id"
+    users ||--o{ refresh_tokens : "user_id (phiên đăng nhập)"
+    users ||--o{ leave_requests : "user_id (người gửi)"
+    users |o--o{ leave_requests : "reviewed_by (người duyệt)"
+
+    companies {
+        bigint id PK
+        varchar name
+        text description
+        varchar address
+        varchar logo
+        datetime created_at
+        datetime updated_at
+    }
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password "BCrypt"
+        int age
+        enum gender "FEMALE, MALE, OTHER"
+        varchar address
+        varchar avatar
+        bigint company_id FK "có thể trống"
+        datetime created_at
+        datetime updated_at
+    }
+    roles {
+        bigint id PK
+        varchar name UK
+        varchar description
+        datetime created_at
+        datetime updated_at
+    }
+    permissions {
+        bigint id PK
+        varchar name
+        varchar api_path UK "UK cùng method"
+        varchar method UK
+        varchar module
+        datetime created_at
+        datetime updated_at
+    }
+    user_role {
+        bigint user_id PK, FK
+        bigint role_id PK, FK
+    }
+    permission_role {
+        bigint role_id PK, FK
+        bigint permission_id PK, FK
+    }
+    refresh_tokens {
+        bigint id PK
+        varchar token_hash UK "SHA-256"
+        bigint user_id FK
+        datetime expires_at
+        datetime created_at
+    }
+    leave_requests {
+        bigint id PK
+        bigint user_id FK "người gửi"
+        enum type "ANNUAL, SICK, UNPAID"
+        date start_date
+        date end_date
+        varchar reason
+        enum status "PENDING, APPROVED, REJECTED"
+        varchar review_note
+        bigint reviewed_by FK "người duyệt, có thể trống"
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    employees {
+        bigint id PK
+        varchar employee_code UK
+        varchar full_name
+        varchar email
+        varchar department "chuỗi tự do"
+        varchar position
+        date hire_date
+    }
