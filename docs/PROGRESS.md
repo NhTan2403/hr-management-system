@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-11-30 — bản 2.2.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.3.0 (chưa deploy)
 
 ## Đã xong
 
@@ -46,16 +46,46 @@ Mục tiêu: thiết kế cơ sở dữ liệu, 2 giao diện cho nhân viên v�
 - [x] Bắt đổi mật khẩu ở lần đăng nhập đầu: cột `users.must_change_password` (migration `V2`). Tài khoản quản trị viên tạo có cột này = TRUE; đăng nhập xong bị chuyển tới `/doi-mat-khau`, đổi xong về FALSE. Tài khoản đã có trên host giữ FALSE
 - [x] Vai trò `USER` chỉ còn quyền xem danh bạ (`GET /api/employees`): bỏ quyền xem tổng quan, xem công ty, xem chi tiết nhân viên. Cơ sở dữ liệu đang chạy được sửa bằng migration `V3`; cơ sở dữ liệu mới do `DatabaseSeeder` tạo đúng ngay từ đầu
 
+### Bản 2.3.0 — Tổ chức (M1) và Hồ sơ nhân sự (M2)
+Thiết kế: `docs/DESIGN_V3.md` (ERD 27 bảng, 11 module). Bản này làm 2 module đầu.
+
+Cơ sở dữ liệu
+- [x] Migration `V4`: bảng `departments` (cây, trưởng phòng, công ty), `positions` (khung lương), cột hồ sơ trong `users`, 5 bảng con của hồ sơ
+- [x] Gộp `employees` vào `users` (ghép theo email, người chưa có tài khoản được tạo tài khoản khóa); bỏ `employees`, `users.age`. Đã chạy thử trên bản sao dữ liệu MySQL
+
+Backend
+- [x] Phòng ban: CRUD, cây (`/api/departments/tree`), chặn vòng, chặn xóa khi còn phòng con / nhân viên
+- [x] Vị trí công việc: CRUD, khung lương, gắn phòng hoặc dùng chung
+- [x] Nhân sự (`/api/users`): hồ sơ đầy đủ, lọc theo tình trạng / phòng (gồm phòng con) / vị trí / loại nhân sự, đổi tình trạng (`/status`), cấp lại mật khẩu tạm (`/reset-password`)
+- [x] Mục hồ sơ `/api/users/{id}/{kind}` và `/api/me/{kind}` (ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp); `/api/me/profile`; danh bạ `/api/directory` (không có lương, giấy tờ)
+- [x] Vai trò `MANAGER` (trưởng phòng) với phạm vi dữ liệu: chỉ thấy phòng mình và cấp dưới, không thấy lương (`security/DataScope`)
+- [x] Phòng nhân sự tạo / sửa nhân sự, chỉ gán vai trò `USER`, `MANAGER`
+- [x] Quy tắc toàn vẹn khi lưu: công ty theo phòng, vị trí theo phòng, trưởng phòng thuộc phòng, trưởng phòng không đổi phòng / nghỉ việc, lương trong khung, đủ 15 tuổi
+- [x] Danh mục quyền chuyển sang `seed/PermissionCatalog` (41 quyền); quyền mới tự cấp cho vai trò mặc định trên cơ sở dữ liệu đang chạy
+- [x] Dữ liệu mẫu: 2 công ty, 10 phòng ban, 11 vị trí, 27 nhân viên đủ hồ sơ (mật khẩu từ `SAMPLE_PASSWORD`)
+- [x] 52 test tự động (thêm test phòng ban, vị trí, nhân sự, mục hồ sơ, phạm vi trưởng phòng, toàn vẹn tổ chức)
+
+Frontend
+- [x] Hồ sơ nhân sự: danh sách theo tab cột, bộ lọc giữ trên URL; trang hồ sơ chi tiết theo tab; form thêm / sửa tự suy ra công ty, lọc vị trí theo phòng, báo khung lương
+- [x] Phòng ban, Vị trí công việc, Sơ đồ tổ chức (cả hai giao diện)
+- [x] Trang "Của tôi": xem hồ sơ, tự sửa thông tin cá nhân và các mục hồ sơ, đổi mật khẩu
+- [x] Danh bạ dạng thẻ, lọc theo phòng; menu quản trị chia nhóm Nhân sự / Tổ chức / Hệ thống
+- [x] Rà trên trình duyệt với tài khoản Phòng nhân sự, trưởng phòng, nhân viên; giao diện điện thoại không tràn ngang
+
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
 - **Chưa giới hạn số lần đăng nhập sai** (chống dò mật khẩu).
-- **Chưa có "quên mật khẩu"** qua email; quản trị viên chưa đặt lại được mật khẩu cho người khác.
+- **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
-- Nhân viên (`employees`) chưa liên kết với công ty và tài khoản người dùng.
+- **Lương, phụ cấp, vị trí vẫn sửa tay trên hồ sơ** và chưa có lịch sử thay đổi; từ module Hợp đồng sẽ lấy theo hợp đồng / quyết định.
+- **Trưởng phòng chưa duyệt đơn nghỉ** của phòng mình (đơn nghỉ vẫn do Phòng nhân sự duyệt).
+- **Migration V4 chưa chạy thử trên TiDB** (đã chạy trên MySQL 8); cần thử trước khi deploy.
 
 ## Việc phải làm khi deploy
+
+Từ 2.2.0 lên 2.3.0: lần khởi động đầu Flyway chạy `V4`, chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees`. **Nên sao lưu cơ sở dữ liệu trước.** Người trong `employees` chưa có tài khoản được tạo tài khoản chưa đăng nhập được: Phòng nhân sự vào hồ sơ của họ, bấm "Cấp lại mật khẩu tạm". Deploy backend và frontend cùng lúc (API `/api/employees` đã bỏ). Muốn có dữ liệu mẫu trên host: đặt `SEED_SAMPLE_DATA=true` và `SAMPLE_PASSWORD`.
 
 Từ 2.1.0 lên 2.1.1 / 2.2.0: không cần làm gì thêm. Lần khởi động đầu, `common/FlywayBaselineConfig` thấy cơ sở dữ liệu đã có bảng nên tự tạo bảng `flyway_schema_history` và đánh dấu baseline version 1, rồi Flyway chạy V2, V3; dữ liệu giữ nguyên. (Không dùng `baseline-on-migrate` của Flyway vì nó tạo bảng bằng `CREATE TABLE ... SELECT`, TiDB không hỗ trợ — bản đầu tiên deploy lên host bị lỗi khởi động vì vậy.) Từ bản này, đổi cấu trúc bảng phải viết file migration mới (`V2__...sql`).
 
@@ -90,3 +120,9 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-11-30 | Cờ `must_change_password` trong bảng `users`, frontend chặn bằng `RequireAuth` | Đơn giản, đủ cho tài khoản do quản trị viên cấp; chặn thêm ở backend để sau nếu cần |
 | 2026-11-30 | Vai trò `USER` chỉ giữ quyền giao diện nhân viên thật sự dùng | Quyền tối thiểu: nhân viên không xem được số liệu tổng quan, danh sách công ty qua API |
 | 2026-12-01 | Tự tạo bảng lịch sử Flyway + dòng baseline thay cho `baseline-on-migrate` | `baseline-on-migrate` dùng `CREATE TABLE ... SELECT`, TiDB báo "not implemented yet" nên backend không khởi động được trên host; đã tái hiện và kiểm tra bản sửa trên TiDB v8.5 |
+| 2026-12-08 | Gộp hồ sơ nhân viên vào `users`, không tách bảng `employees` | Một người một nguồn dữ liệu (danh bạ, đơn nghỉ, tổng quan đọc cùng chỗ); dữ liệu nhạy cảm vẫn được bảo vệ ở tầng API (ẩn lương, danh bạ chỉ trả trường công khai). Xem `DESIGN_V3.md` mục 5c |
+| 2026-12-08 | Tiền lưu `BIGINT` (đồng) | VNĐ không có phần lẻ; tránh sai số làm tròn của số thực |
+| 2026-12-08 | Phạm vi "xem toàn bộ" = SUPER_ADMIN hoặc có quyền `POST /api/users` | Bám theo quyền động thay vì tên vai trò; vai trò tự tạo có quyền thêm nhân sự cũng được xem toàn bộ |
+| 2026-12-08 | Đổi tình trạng làm việc qua `PUT /api/users/{id}/status` thay cho xóa / khóa tài khoản | Giữ hồ sơ người đã nghỉ (lịch sử, đơn nghỉ), cho phép nhận lại |
+| 2026-12-09 | `departments.manager_id` có thể trống; trưởng phòng phải thuộc phòng | Tạo phòng trước, thêm nhân viên rồi mới chọn trưởng phòng; tránh trưởng phòng "ngoài phòng" làm sai phạm vi dữ liệu |
+| 2026-12-09 | Công ty của nhân viên suy ra từ phòng ban | Tránh nhân viên thuộc công ty A nhưng ngồi ở phòng của công ty B |

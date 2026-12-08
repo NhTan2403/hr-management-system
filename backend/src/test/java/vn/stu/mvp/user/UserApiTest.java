@@ -63,6 +63,15 @@ class UserApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.company").doesNotExist())
                 .andExpect(jsonPath("$.roles[0].name").value("USER"));
 
+        // Không gửi roleIds thì giữ nguyên vai trò; gửi danh sách rỗng thì gỡ hết
+        mvc.perform(as(json(put("/api/users/" + id), "{\"name\":\"Trần Thị B (mới)\"}"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles.length()").value(1))
+                .andExpect(jsonPath("$.roles[0].name").value("USER"));
+        mvc.perform(as(json(put("/api/users/" + id), "{\"name\":\"Trần Thị B (mới)\",\"roleIds\":[]}"), token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles.length()").value(0));
+
         mvc.perform(as(get("/api/users?keyword=" + email), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.meta.total").value(1));

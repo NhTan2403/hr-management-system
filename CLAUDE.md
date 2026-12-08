@@ -21,19 +21,19 @@ cd frontend && npm run lint && npm run build
 
 ## Quy ước backend
 
-- Mỗi tính năng một package dưới `vn.stu.mvp`: `employee`, `user`, `company`, `role`, `permission`, `leave`, `auth`, `dashboard`, `file`; dùng chung ở `common`, `security`, `seed`.
+- Mỗi tính năng một package dưới `vn.stu.mvp`: `user` (hồ sơ nhân sự kèm tài khoản), `department`, `position`, `profile`, `directory`, `company`, `role`, `permission`, `leave`, `auth`, `dashboard`, `file`; dùng chung ở `common`, `security`, `seed`.
 - Trong mỗi package: `X` (entity), `XRepository`, `XRequest` / `XResponse` (record), `XService`, `XController`. Tham khảo `company/` làm mẫu.
 - Controller không trả entity: luôn qua record `XResponse.from(entity)`. Không bao giờ đưa `password` vào response.
 - Quan hệ luôn `FetchType.LAZY`. Service đánh dấu `@Transactional`.
 - Lỗi nghiệp vụ ném `NotFoundException` (404), `ConflictException` (409), `BadRequestException` (400), `UnauthorizedException` (401); `GlobalExceptionHandler` đổi thành `{"message": "..."}`. Thông báo viết bằng tiếng Việt, nói rõ người dùng cần làm gì.
 - Danh sách trả `PageResponse<T>`; trường được phép sắp xếp khai báo trong `SORTABLE` của service và kiểm tra bằng `Sorts.only`.
-- API mới mặc định cần quyền: thêm quyền tương ứng vào `DatabaseSeeder.seedPermissions()`. Chỉ thêm vào danh sách `PUBLIC` / `AUTHENTICATED` trong `SecurityConfig` khi thật sự cần.
+- API mới mặc định cần quyền: thêm quyền tương ứng vào `seed/PermissionCatalog.java` (kèm vai trò được cấp sẵn). Chỉ thêm vào danh sách `PUBLIC` / `AUTHENTICATED` trong `SecurityConfig` khi thật sự cần.
 - Mỗi tính năng có test API trong `src/test` kế thừa `ApiTestSupport` (đăng nhập thật, gọi qua MockMvc).
 
 ## Quy ước frontend
 
 - Mỗi tính năng một thư mục trong `src/`; component dùng chung ở `src/components/`. **Dùng component dùng chung, không tự tạo Button/Table/Modal mới.**
-- Trang quản lý dùng `components/CrudPage.jsx`; tham khảo `employee/EmployeePage.jsx`.
+- Trang quản lý dùng `components/CrudPage.jsx`; tham khảo `department/DepartmentPage.jsx`.
 - Gọi API qua `http` trong `config/api.js` (tự gắn token, tự đổi token khi 401). Hiển thị lỗi bằng `errorMessage(e)` và `fieldErrors(e)`.
 - Kiểm tra quyền bằng `useAuth().can(method, path)` để ẩn/hiện nút và menu.
 - Mọi trang có đủ trạng thái đang tải / lỗi / trống.

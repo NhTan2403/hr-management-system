@@ -25,16 +25,19 @@ Code của dự án là các file được git theo dõi (khoảng 140 file, xem
 vn/stu/mvp/
 ├── BackendApplication.java  điểm khởi động backend
 ├── auth/        đăng nhập, refresh token, hồ sơ của tôi, đổi mật khẩu
-├── security/    kiểm tra token và phân quyền cho mọi request
-├── employee/    hồ sơ nhân viên: thêm, sửa, xóa, tìm kiếm
+├── security/    kiểm tra token, phân quyền cho mọi request, phạm vi dữ liệu của trưởng phòng (DataScope)
 ├── leave/       nghỉ phép: nhận đơn, kiểm tra quy tắc, lưu, duyệt / từ chối
-├── user/        tài khoản người dùng (quản trị viên tạo và quản lý)
+├── user/        hồ sơ nhân sự kèm tài khoản: thêm, sửa, tình trạng làm việc, cấp lại mật khẩu
+├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
+├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
+├── position/    vị trí công việc, khung lương
+├── directory/   danh bạ (không có lương, giấy tờ)
 ├── company/     công ty thành viên
-├── role/        vai trò (USER, HR, SUPER_ADMIN và vai trò tự tạo)
+├── role/        vai trò (USER, MANAGER, HR, SUPER_ADMIN và vai trò tự tạo)
 ├── permission/  quyền: mỗi quyền là một phương thức + một đường dẫn API
 ├── dashboard/   số liệu trang tổng quan
 ├── file/        tải ảnh đại diện, logo lên máy chủ
-├── seed/        tạo sẵn quyền, vai trò, tài khoản quản trị ở lần chạy đầu
+├── seed/        tạo sẵn quyền, vai trò, tài khoản quản trị; dữ liệu mẫu
 └── common/      dùng chung: báo lỗi, phân trang, sắp xếp, số phiên bản
 ```
 
@@ -52,11 +55,14 @@ src/
 ├── main.jsx, App.jsx  điểm khởi động; App.jsx khai báo mọi đường dẫn trang
 ├── config/      api.js: gọi backend, tự gắn token, tự đổi token khi hết hạn
 ├── components/  khối giao diện dùng chung: nút, bảng, hộp thoại, layout nhân viên / quản trị
-├── auth/        đăng nhập, đổi mật khẩu lần đầu, hồ sơ cá nhân, chặn trang theo quyền
+├── auth/        đăng nhập, đổi mật khẩu lần đầu, trang "Của tôi", chặn trang theo quyền
 ├── portal/      giao diện nhân viên: trang chủ, danh bạ
+├── employee/    danh sách, hồ sơ chi tiết, form thêm / sửa nhân sự
+├── profile/     các mục hồ sơ dùng chung cho trang quản trị và trang "Của tôi"
+├── org/         sơ đồ tổ chức
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi" và trang duyệt đơn
 ├── dashboard/   trang tổng quan của quản trị
-├── employee/, company/, user/, role/, permission/   các trang quản lý
+├── department/, position/, company/, role/, permission/   các trang quản lý
 └── index.css    màu sắc, kiểu chữ chung
 ```
 
@@ -82,7 +88,7 @@ Mỗi thư mục chức năng ở backend có 4–5 file, mỗi file một việ
 6. **Repository** — `LeaveRequestRepository` lưu đơn vào bảng `leave_requests` với trạng thái `PENDING` (chờ duyệt).
 7. Kết quả trả về giao diện, danh sách đơn tự cập nhật.
 
-Các chức năng khác (`employee/`, `company/`, …) đi cùng một đường như vậy.
+Các chức năng khác (`department/`, `position/`, `company/`, …) đi cùng một đường như vậy.
 
 ## 4. Tìm nhanh: muốn xem phần nào thì mở file nào
 
@@ -91,10 +97,13 @@ Các chức năng khác (`employee/`, `company/`, …) đi cùng một đường
 | Đăng nhập, refresh token, đổi mật khẩu | [`auth/AuthService.java`](../backend/src/main/java/vn/stu/mvp/auth/AuthService.java) · giao diện [`frontend/src/auth/`](../frontend/src/auth) |
 | Tạo token (JWT), thời hạn token | [`security/JwtService.java`](../backend/src/main/java/vn/stu/mvp/security/JwtService.java) · `application.yml` (`access-token-minutes`, `refresh-token-days`) |
 | Phân quyền theo vai trò | [`security/PermissionAuthorizationManager.java`](../backend/src/main/java/vn/stu/mvp/security/PermissionAuthorizationManager.java) · API nào công khai: [`security/SecurityConfig.java`](../backend/src/main/java/vn/stu/mvp/security/SecurityConfig.java) |
-| Quyền mặc định của từng vai trò | [`seed/DatabaseSeeder.java`](../backend/src/main/java/vn/stu/mvp/seed/DatabaseSeeder.java) |
+| Quyền mặc định của từng vai trò | [`seed/PermissionCatalog.java`](../backend/src/main/java/vn/stu/mvp/seed/PermissionCatalog.java) · tạo khi khởi động: [`seed/DatabaseSeeder.java`](../backend/src/main/java/vn/stu/mvp/seed/DatabaseSeeder.java) · dữ liệu mẫu: [`seed/SampleDataSeeder.java`](../backend/src/main/java/vn/stu/mvp/seed/SampleDataSeeder.java) |
 | Tạo tài khoản, đổi mật khẩu lần đầu | [`user/UserService.java`](../backend/src/main/java/vn/stu/mvp/user/UserService.java) · [`frontend/src/auth/FirstPasswordPage.jsx`](../frontend/src/auth/FirstPasswordPage.jsx) |
 | Gửi và duyệt đơn nghỉ | [`leave/LeaveService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveService.java) (`create`, `review`) · [`MyLeavesPage.jsx`](../frontend/src/leave/MyLeavesPage.jsx), [`LeaveReviewPage.jsx`](../frontend/src/leave/LeaveReviewPage.jsx) |
-| Quản lý nhân viên | [`employee/EmployeeService.java`](../backend/src/main/java/vn/stu/mvp/employee/EmployeeService.java) · [`frontend/src/employee/EmployeePage.jsx`](../frontend/src/employee/EmployeePage.jsx) |
+| Hồ sơ nhân sự, tình trạng làm việc | [`user/UserService.java`](../backend/src/main/java/vn/stu/mvp/user/UserService.java) (`apply` chứa các quy tắc toàn vẹn) · [`frontend/src/employee/`](../frontend/src/employee) |
+| Trưởng phòng chỉ thấy phòng mình | [`security/DataScope.java`](../backend/src/main/java/vn/stu/mvp/security/DataScope.java) |
+| Mục hồ sơ (ngân hàng, học vấn…) | [`profile/ProfileItemService.java`](../backend/src/main/java/vn/stu/mvp/profile/ProfileItemService.java) · [`frontend/src/profile/profileKinds.js`](../frontend/src/profile/profileKinds.js) |
+| Phòng ban, vị trí, sơ đồ tổ chức | [`department/DepartmentService.java`](../backend/src/main/java/vn/stu/mvp/department/DepartmentService.java), [`position/PositionService.java`](../backend/src/main/java/vn/stu/mvp/position/PositionService.java) · [`OrgChartPage.jsx`](../frontend/src/org/OrgChartPage.jsx) |
 | Tải ảnh lên | [`file/FileStorageService.java`](../backend/src/main/java/vn/stu/mvp/file/FileStorageService.java) · [`frontend/src/components/ImageUpload.jsx`](../frontend/src/components/ImageUpload.jsx) |
 | Bảng trong cơ sở dữ liệu | [`DATABASE.md`](DATABASE.md) (có hình ERD) · [`db/migration/`](../backend/src/main/resources/db/migration) |
 | Kết nối cơ sở dữ liệu | [`application.yml`](../backend/src/main/resources/application.yml) (`DB_URL`, `DB_USER`, `DB_PASSWORD` lấy từ biến môi trường) |

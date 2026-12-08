@@ -4,55 +4,73 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 
 - `V1__init.sql`: 9 bảng của bản 2.1.0.
 - `V2__must_change_password.sql`: thêm cột `users.must_change_password` (tài khoản đã có nhận `FALSE`).
-- `V3__thu_gon_quyen_vai_tro_user.sql`: gỡ khỏi vai trò `USER` 4 quyền giao diện nhân viên không dùng (xem tổng quan, xem / xem chi tiết công ty, xem chi tiết nhân viên); `USER` chỉ còn `GET /api/employees`.
+- `V3__thu_gon_quyen_vai_tro_user.sql`: gỡ khỏi vai trò `USER` 4 quyền giao diện nhân viên không dùng.
+- `V4__to_chuc_va_ho_so_nhan_su.sql` (bản 2.3.0): thêm `departments`, `positions`; thêm các cột hồ sơ vào `users`; thêm 5 bảng con của hồ sơ; chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees` và cột `users.age` (xem [Chuyển dữ liệu ở V4](#chuyển-dữ-liệu-ở-v4)).
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
-- Đổi bảng: thêm file `V2__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
+- Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
+- Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
 
 ## Sơ đồ quan hệ
 
-![ERD — 9 bảng](erd.png)
+Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm ở `docs/DESIGN_V3.md` mục 3:
 
-Nguồn hình: `docs/erd.mmd` (Mermaid; lệnh xuất lại ghi ở đầu file). Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều.
+![ERD tổng quan](erd-v3.png)
+
+Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
+
+**Đang có trong cơ sở dữ liệu (sau V4): 15 bảng** — nhóm tổ chức và nhân sự của hình trên, cùng `leave_requests`:
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
-| companies – users | 1 công ty có 0..N tài khoản; 1 tài khoản thuộc 0..1 công ty | `users.company_id` (có thể trống) |
+| companies – departments | 1 – 0..N | `departments.company_id` (có thể trống) |
+| departments – departments (cha – con) | 0..1 – 0..N | `departments.parent_id` |
+| users – departments (trưởng phòng) | 0..1 – 0..N | `departments.manager_id` (có thể trống) |
+| departments – positions | 0..1 – 0..N | `positions.department_id` (trống = vị trí dùng chung) |
+| companies / departments / positions – users | 0..1 – 0..N | `users.company_id`, `users.department_id`, `users.position_id` |
+| users – users (quản lý trực tiếp) | 0..1 – 0..N | `users.manager_id` |
+| users – 5 bảng con hồ sơ | 1 – 0..N | `bank_accounts.user_id`, `educations.user_id`, `work_histories.user_id`, `dependents.user_id`, `emergency_contacts.user_id` |
 | users – roles | N – N qua `user_role` | `user_role.user_id`, `user_role.role_id` |
 | roles – permissions | N – N qua `permission_role` | `permission_role.role_id`, `permission_role.permission_id` |
 | users – refresh_tokens | 1 – 0..N | `refresh_tokens.user_id` |
-| users – leave_requests (người gửi) | 1 – 0..N | `leave_requests.user_id` |
-| users – leave_requests (người duyệt) | 0..1 – 0..N | `leave_requests.reviewed_by` (trống khi đơn còn chờ) |
-| employees | **đứng riêng**, chưa có khóa ngoại tới bảng nào | — |
+| users – leave_requests | 1 – 0..N (người gửi), 0..1 – 0..N (người duyệt) | `leave_requests.user_id`, `leave_requests.reviewed_by` |
 
-`employees` hiện chưa nối với `users` và `companies`; `department`, `position` là chuỗi nhập tự do. Hình chỉ vẽ các quan hệ đang có trong code.
-
-Dạng chữ:
-
-```
-companies 1 ──── N users N ──── M roles N ──── M permissions
-                   │  │      (user_role)   (permission_role)
-                   1  1
-                   │  │
-                   N  N
-      refresh_tokens  leave_requests (user_id: người gửi, reviewed_by: người duyệt)
-
-employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đăng nhập)
-```
-
-- `users` là **tài khoản đăng nhập**; `employees` là **hồ sơ nhân viên** do bộ phận nhân sự quản lý. Hai bảng độc lập: không phải nhân viên nào cũng có tài khoản.
+- `users` vừa là **tài khoản đăng nhập** vừa là **hồ sơ nhân viên** (lý do gộp: `DESIGN_V3.md` mục 5c). Tài khoản không có `employee_code` (ví dụ quản trị viên hệ thống) không hiện trong danh bạ.
 - Mọi quan hệ đều nạp `LAZY`; danh sách nạp theo lô (`default_batch_fetch_size: 50`) để tránh N+1.
 
-## employees
+### Quy tắc toàn vẹn do ứng dụng kiểm tra
 
-| Cột | Kiểu | Ràng buộc |
-|:---|:---|:---|
-| id | BIGINT | PK, AUTO_INCREMENT |
-| employee_code | VARCHAR(20) | NOT NULL, UNIQUE |
-| full_name | VARCHAR(100) | NOT NULL |
-| email | VARCHAR(100) | NOT NULL |
-| department | VARCHAR(100) | NOT NULL |
-| position | VARCHAR(100) | |
-| hire_date | DATE | |
+Cơ sở dữ liệu chỉ giữ khóa ngoại; các quy tắc sau nằm ở `UserService` và `DepartmentService` (có test `OrganizationConsistencyApiTest`):
+
+- `users.company_id` lấy theo phòng ban khi phòng đã thuộc một công ty; đổi công ty của phòng thì nhân viên trong phòng chuyển theo.
+- Vị trí có `department_id` chỉ gán cho nhân viên thuộc phòng đó hoặc phòng con.
+- `departments.manager_id` phải là nhân viên đang làm việc thuộc chính phòng đó. Người đang là trưởng phòng không đổi phòng, không nghỉ việc được.
+- Cây phòng ban không có vòng; xóa phòng chỉ khi không còn phòng con và nhân viên. Xóa vị trí chỉ khi không còn ai giữ.
+- Lương trong khung lương của vị trí; `official_date ≥ start_date`; nhân viên đủ 15 tuổi.
+
+## departments
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| code | VARCHAR(20) | NOT NULL, UNIQUE | Ví dụ `CN-PM` |
+| name | VARCHAR(100) | NOT NULL | |
+| description | VARCHAR(500) | | |
+| parent_id | BIGINT | FK → departments(id) | Phòng cha; trống = cấp cao nhất |
+| manager_id | BIGINT | FK → users(id) | Trưởng phòng; có thể trống |
+| company_id | BIGINT | FK → companies(id) | |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+## positions
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| code | VARCHAR(20) | NOT NULL, UNIQUE | |
+| name | VARCHAR(100) | NOT NULL | |
+| description | TEXT | | Mô tả công việc |
+| min_salary, max_salary | BIGINT | | Khung lương (đồng) |
+| department_id | BIGINT | FK → departments(id) | Trống = dùng chung cho mọi phòng |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
 
 ## users
 
@@ -61,14 +79,41 @@ employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đ
 | id | BIGINT | PK, AUTO_INCREMENT | |
 | name | VARCHAR(100) | NOT NULL | |
 | email | VARCHAR(255) | NOT NULL, UNIQUE | Lưu chữ thường, dùng để đăng nhập |
-| password | VARCHAR(255) | NOT NULL | Băm BCrypt, không bao giờ trả ra API |
-| age | INT | | |
-| address | VARCHAR(255) | | |
+| password | VARCHAR(255) | NOT NULL | Băm BCrypt, không bao giờ trả ra API. `{disabled}`: tài khoản tạo khi chuyển dữ liệu, chưa đăng nhập được |
+| must_change_password | BOOLEAN | NOT NULL, mặc định FALSE | TRUE khi mật khẩu là mật khẩu tạm |
+| employee_code | VARCHAR(20) | UNIQUE | Mã nhân viên |
 | gender | ENUM('FEMALE','MALE','OTHER') | | |
+| date_of_birth | DATE | | |
+| phone | VARCHAR(20) | | |
+| address | VARCHAR(255) | | |
 | avatar | VARCHAR(255) | | Đường dẫn ảnh `/uploads/avatars/...` |
-| company_id | BIGINT | FK → companies(id) | Có thể trống |
-| must_change_password | BOOLEAN | NOT NULL, mặc định FALSE | TRUE khi quản trị viên tạo tài khoản (mật khẩu tạm); về FALSE khi người dùng đổi mật khẩu |
+| marital_status | ENUM('MARRIED','OTHER','SINGLE') | | |
+| id_number, id_issue_date, id_issue_place | VARCHAR(20), DATE, VARCHAR(100) | | CCCD |
+| tax_code, social_insurance_no | VARCHAR(20) | | Mã số thuế, số sổ BHXH |
+| company_id | BIGINT | FK → companies(id) | |
+| department_id | BIGINT | FK → departments(id) | |
+| position_id | BIGINT | FK → positions(id) | |
+| manager_id | BIGINT | FK → users(id) | Quản lý trực tiếp |
+| employment_type | ENUM('FULL_TIME','INTERN','PART_TIME','PROBATION') | | |
+| start_date, official_date | DATE | | Ngày vào làm, ngày chính thức |
+| base_salary, allowance | BIGINT | | Lương cơ bản, phụ cấp hiện hành (đồng) |
+| status | ENUM('ACTIVE','ON_LEAVE','RESIGNED') | NOT NULL, mặc định ACTIVE | |
+| resign_date, resign_reason | DATE, VARCHAR(500) | | Chỉ có khi `RESIGNED` |
 | created_at, updated_at | DATETIME(6) | | Hibernate tự điền |
+
+`base_salary`, `allowance`, `position_id` là giá trị **hiện hành**. Từ module Hợp đồng (bản sau), các giá trị này do hợp đồng / quyết định cập nhật, không sửa tay trên hồ sơ.
+
+## Bảng con của hồ sơ
+
+Mỗi bảng có `id` (PK) và `user_id` (NOT NULL, FK → users). Xóa nhân viên: ứng dụng xóa các dòng con trước.
+
+| Bảng | Cột (in đậm: NOT NULL) |
+|:---|:---|
+| bank_accounts | **bank_name** VARCHAR(100), **account_number** VARCHAR(30), account_holder, branch, **is_primary** BOOLEAN |
+| educations | **school** VARCHAR(150), major, degree, from_year INT, to_year INT |
+| work_histories | **company_name** VARCHAR(150), position, from_date, to_date, description VARCHAR(500) |
+| dependents | **full_name**, **relationship**, date_of_birth, id_number, **tax_deduction** BOOLEAN |
+| emergency_contacts | **full_name**, relationship, **phone** VARCHAR(20), address |
 
 ## companies
 
@@ -81,7 +126,7 @@ employees   (đứng riêng: hồ sơ nhân viên, không phải tài khoản đ
 | logo | VARCHAR(255) | |
 | created_at, updated_at | DATETIME(6) | |
 
-Xóa công ty: ứng dụng đặt `users.company_id = NULL` trước rồi mới xóa.
+Xóa công ty: ứng dụng đặt `users.company_id` và `departments.company_id` về NULL trước rồi mới xóa.
 
 ## roles
 
@@ -147,11 +192,21 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 - Một người không có hai đơn chờ / đã duyệt trùng khoảng ngày (ứng dụng kiểm tra trước khi lưu).
 - Xóa người dùng: ứng dụng xóa đơn của người đó và bỏ trống `reviewed_by` ở các đơn họ đã duyệt.
 
+## Chuyển dữ liệu ở V4
+
+1. Mỗi giá trị khác nhau của `employees.department` / `employees.position` (chữ tự do cũ) thành một dòng `departments` (mã `PB001`…) / `positions` (mã `VT001`…).
+2. Nhân viên có email trùng một tài khoản: ghép mã NV, phòng ban, vị trí, ngày vào làm vào tài khoản đó.
+3. Nhân viên chưa có tài khoản: tạo tài khoản mới (mật khẩu `{disabled}`, vai trò `USER`); quản trị viên cấp mật khẩu tạm bằng `PUT /api/users/{id}/reset-password` thì người đó mới đăng nhập được.
+4. Bỏ quyền của API `/api/employees` cũ; vai trò `HR` được cấp quyền thêm / sửa nhân sự và xem vai trò.
+5. Bỏ bảng `employees` và cột `users.age` (thay bằng `date_of_birth`).
+
+Đã chạy thử trên bản sao dữ liệu MySQL 8.
+
 ## Dữ liệu khởi tạo
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 29 quyền mặc định (thiếu quyền nào thêm quyền đó).
-2. 3 vai trò `SUPER_ADMIN`, `HR`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh). Riêng cơ sở dữ liệu nâng cấp từ 2.0.0: vai trò `HR` chưa có quyền `LEAVE` nào thì được cấp 3 quyền nghỉ phép.
+1. 41 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
-4. Nếu `SEED_SAMPLE_DATA=true`: 3 công ty và 6 nhân viên mẫu — chỉ thêm vào bảng đang trống.
+4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.

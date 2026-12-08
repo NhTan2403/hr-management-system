@@ -76,7 +76,7 @@ và trả về:
 | POST | `/api/auth/refresh` | 🔓 | `{ refreshToken }` | 200, Tokens (mới) | 401 |
 | POST | `/api/auth/logout` | 🔓 | `{ refreshToken }` (có thể bỏ trống) | 204 | |
 | GET | `/api/auth/me` | 🔑 | — | 200, Me | 401 |
-| PUT | `/api/auth/me` | 🔑 | `{ name, age, gender, address, avatar }` | 200, User | 400 |
+| PUT | `/api/auth/me` | 🔑 | `{ name, gender, dateOfBirth, phone, address, avatar, maritalStatus, idNumber, idIssueDate, idIssuePlace, taxCode, socialInsuranceNo }` | 200, User | 400 |
 | POST | `/api/auth/change-password` | 🔑 | `{ currentPassword, newPassword }` | 200, Tokens (mới) | 400 |
 
 **Tokens**
@@ -91,7 +91,7 @@ và trả về:
 {
   "user": { "id": 1, "name": "Quản trị viên", "email": "admin@example.com", "...": "như đối tượng User" },
   "superAdmin": false,
-  "permissions": [ { "method": "GET", "apiPath": "/api/employees" }, { "method": "PUT", "apiPath": "/api/employees/{id}" } ]
+  "permissions": [ { "method": "GET", "apiPath": "/api/directory" }, { "method": "GET", "apiPath": "/api/departments" } ]
 }
 ```
 
@@ -100,72 +100,141 @@ Ghi chú:
 - Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận Tokens mới, và `user.mustChangePassword` về `false`.
 - `user.mustChangePassword: true` nghĩa là tài khoản đang dùng mật khẩu tạm do quản trị viên đặt: frontend chuyển thẳng tới trang đổi mật khẩu, chưa đổi thì không vào trang khác.
 - `superAdmin: true` nghĩa là có toàn quyền, không cần xét `permissions`.
+- `PUT /api/auth/me`: nhân viên chỉ tự sửa thông tin cá nhân; phòng ban, vị trí, lương, vai trò do Phòng nhân sự sửa qua `/api/users/{id}`.
 
-## 2. Nhân viên — `/api/employees` 🛡
+## 2. Tổ chức
 
-| Trường | Kiểu | Bắt buộc | Ghi chú |
+### 2a. Phòng ban — `/api/departments` 🛡
+
+Phòng ban xếp thành cây (`parentId`), có trưởng phòng và thuộc một công ty.
+
+| Trường (request) | Kiểu | Bắt buộc | Ghi chú |
 |:---|:---|:---:|:---|
-| id | number | — | Chỉ có trong response |
-| employeeCode | string (≤ 20) | ✅ | Không trùng |
-| fullName | string (≤ 100) | ✅ | |
-| email | string (≤ 100) | ✅ | Đúng định dạng email |
-| department | string (≤ 100) | ✅ | |
-| position | string (≤ 100) | | |
-| hireDate | string `yyyy-MM-dd` | | |
+| code | string (≤ 20, chữ không dấu, số, `-`, `_`) | ✅ | Không trùng (không phân biệt hoa thường) |
+| name | string (≤ 100) | ✅ | |
+| description | string (≤ 500) | | |
+| parentId | number \| null | | Phòng cha; không được là chính nó hoặc phòng con của nó |
+| managerId | number \| null | | Trưởng phòng: phải là nhân viên đang làm việc **thuộc chính phòng này**. Phòng mới tạo chưa có người nên để trống, thêm nhân viên rồi sửa phòng để chọn |
+| companyId | number \| null | | Đổi công ty của phòng thì mọi nhân viên trong phòng chuyển theo |
 
-| Method | Đường dẫn | Body | Thành công | Lỗi |
-|:---|:---|:---|:---|:---|
-| GET | `/api/employees` | — | 200, trang Employee | |
-| GET | `/api/employees/{id}` | — | 200, Employee | 404 |
-| POST | `/api/employees` | Employee | 201, Employee | 400, 409 |
-| PUT | `/api/employees/{id}` | Employee | 200, Employee | 400, 404, 409 |
-| DELETE | `/api/employees/{id}` | — | 204 | 404 |
+**Department (response)**: `{ id, code, name, description, parent: Ref, manager: Ref, company: Ref, employeeCount, createdAt, updatedAt }` với `Ref = { id, name }` hoặc `null`.
 
-- `keyword` tìm trong mã, họ tên, email, phòng ban, vị trí.
-- `sort`: `id` (mặc định `id,desc`), `employeeCode`, `fullName`, `email`, `department`, `position`, `hireDate`.
+| Method | Đường dẫn | Thành công | Lỗi |
+|:---|:---|:---|:---|
+| GET | `/api/departments?keyword=` | 200, trang Department | |
+| GET | `/api/departments/tree` | 200, mảng cây `{ id, code, name, manager: { id, name, avatar, position }, employeeCount, children: [...] }` | |
+| GET | `/api/departments/{id}` | 200, Department | 404 |
+| POST | `/api/departments` | 201, Department | 400, 404, 409 |
+| PUT | `/api/departments/{id}` | 200, Department | 400, 404, 409 |
+| DELETE | `/api/departments/{id}` | 204 | 400, 404 |
 
-> **Thay đổi so với bản 1.x:** `GET /api/employees` trước đây trả mảng, nay trả dạng phân trang; mọi API nhân viên nay cần đăng nhập.
+- `sort`: `id`, `code`, `name`, `createdAt`.
+- 400 khi: phòng cha tạo vòng; trưởng phòng không thuộc phòng hoặc đã nghỉ việc; xóa phòng còn phòng con hoặc còn nhân viên.
 
-## 3. Người dùng — `/api/users` 🛡
+### 2b. Vị trí công việc — `/api/positions` 🛡
+
+| Trường (request) | Kiểu | Bắt buộc | Ghi chú |
+|:---|:---|:---:|:---|
+| code | string (≤ 20) | ✅ | Không trùng |
+| name | string (≤ 100) | ✅ | |
+| description | string (≤ 5000) | | Mô tả công việc |
+| minSalary, maxSalary | number (VNĐ, ≥ 0) | | Khung lương; `minSalary ≤ maxSalary` |
+| departmentId | number \| null | | Để trống: dùng chung cho mọi phòng. Có giá trị: chỉ gán cho nhân viên của phòng đó và các phòng con |
+
+**Position (response)**: `{ id, code, name, description, minSalary, maxSalary, department: Ref, employeeCount, createdAt, updatedAt }`.
+
+CRUD như phòng ban (`GET` danh sách có thêm `departmentId=`). `sort`: `id`, `code`, `name`, `minSalary`, `maxSalary`, `createdAt`. Xóa vị trí đang có người giữ → 400.
+
+## 3. Nhân sự — `/api/users` 🛡
+
+Mỗi nhân viên là một tài khoản đăng nhập kèm hồ sơ (không còn bảng `employees` riêng).
 
 **User (response)**
 
 ```json
 {
-  "id": 2, "name": "Trần Thị B", "email": "tran@example.com",
-  "age": 30, "gender": "FEMALE", "address": "Hà Nội", "avatar": "/uploads/avatars/1709123456789_anh.png",
-  "company": { "id": 1, "name": "Công ty TNHH Sao Mai" },
-  "roles": [ { "id": 2, "name": "HR" } ],
-  "mustChangePassword": false,
-  "createdAt": "2026-11-12T13:20:53.416Z", "updatedAt": "2026-11-12T13:20:53.416Z"
+  "id": 3, "employeeCode": "NV002", "name": "Trần Thị Mai Anh", "email": "maianh.tran@saomai.vn",
+  "avatar": null, "phone": "0914 274 502", "gender": "FEMALE", "dateOfBirth": "1986-07-21",
+  "address": "Quận Bình Thạnh, TP. Hồ Chí Minh", "maritalStatus": "MARRIED",
+  "idNumber": "077266107142", "idIssueDate": "2006-06-15", "idIssuePlace": "Cục Cảnh sát QLHC về TTXH",
+  "company": { "id": 1, "name": "Công ty CP Công nghệ Sao Mai" },
+  "department": { "id": 2, "name": "Phòng Hành chính – Nhân sự" },
+  "position": { "id": 2, "name": "Trưởng phòng" },
+  "manager": { "id": 2, "name": "Nguyễn Văn Thành" },
+  "employmentType": "FULL_TIME", "startDate": "2017-03-01", "officialDate": "2017-05-01",
+  "baseSalary": 32000000, "allowance": 2000000, "taxCode": "8012345002", "socialInsuranceNo": "7912345002",
+  "dependentsCount": 2, "status": "ACTIVE", "resignDate": null, "resignReason": null,
+  "roles": [ { "id": 2, "name": "HR" }, { "id": 3, "name": "MANAGER" } ],
+  "mustChangePassword": false, "createdAt": "...", "updatedAt": "..."
 }
 ```
 
-Mật khẩu không bao giờ xuất hiện trong response. Tài khoản tạo bằng `POST /api/users` có `mustChangePassword: true` (mật khẩu gửi lên là mật khẩu tạm).
+- `employmentType`: `FULL_TIME`, `PROBATION`, `INTERN`, `PART_TIME`. `status`: `ACTIVE`, `ON_LEAVE`, `RESIGNED`. `maritalStatus`: `SINGLE`, `MARRIED`, `OTHER`.
+- `baseSalary`, `allowance` (VNĐ) là `null` với người không có quyền xem lương (trưởng phòng chỉ có quyền xem hồ sơ).
 
-| Trường (request) | Kiểu | Tạo | Sửa | Ghi chú |
-|:---|:---|:---:|:---:|:---|
-| name | string (≤ 100) | ✅ | ✅ | |
-| email | string (≤ 255) | ✅ | ✖ | Không trùng; lưu chữ thường; không sửa được |
-| password | string (8–72) | ✅ | ✖ | Người dùng tự đổi ở `/api/auth/change-password` |
-| age | number (0–150) | | | |
-| gender | `MALE` \| `FEMALE` \| `OTHER` | | | |
-| address | string (≤ 255) | | | |
-| avatar | string (≤ 255) | | | `fileUrl` nhận từ `POST /api/files` |
-| companyId | number \| null | | | |
-| roleIds | number[] | | | Thay thế toàn bộ danh sách vai trò. Khi tạo mà để trống: nhận vai trò `USER` |
+| Trường (request) | Tạo | Sửa | Ghi chú |
+|:---|:---:|:---:|:---|
+| name | ✅ | ✅ | ≤ 100 |
+| email | ✅ | ✖ | Không trùng; lưu chữ thường; không sửa được |
+| password | ✅ | ✖ | 8–72 ký tự, là mật khẩu tạm (`mustChangePassword: true`) |
+| employeeCode | | | ≤ 20, không trùng |
+| gender, dateOfBirth, phone, address, avatar, maritalStatus | | | Nhân viên phải đủ 15 tuổi |
+| idNumber, idIssueDate, idIssuePlace, taxCode, socialInsuranceNo | | | Chỉ gồm chữ số (mã số thuế cho phép `-`) |
+| departmentId, positionId, managerId | | | Xem quy tắc bên dưới |
+| companyId | | | Bị bỏ qua khi phòng ban đã thuộc một công ty (công ty lấy theo phòng) |
+| employmentType, startDate, officialDate | | | `officialDate ≥ startDate` |
+| baseSalary, allowance | | | ≥ 0; lương phải nằm trong khung lương của vị trí |
+| roleIds | | | Gửi danh sách (kể cả rỗng): thay toàn bộ vai trò; khi sửa mà không gửi trường này: giữ nguyên. Tạo mà để trống: nhận `USER`. Phòng nhân sự chỉ gán được `USER`, `MANAGER` |
 
-| Method | Đường dẫn | Thành công | Lỗi |
-|:---|:---|:---|:---|
-| GET | `/api/users` | 200, trang User | |
-| GET | `/api/users/{id}` | 200, User | 404 |
-| POST | `/api/users` | 201, User | 400, 404, 409 |
-| PUT | `/api/users/{id}` | 200, User | 400, 404 |
-| DELETE | `/api/users/{id}` | 204 | 400, 404 |
+Quy tắc toàn vẹn khi lưu (vi phạm → 400):
+- Vị trí gắn với một phòng chỉ gán cho nhân viên thuộc phòng đó hoặc phòng con.
+- Quản lý trực tiếp không được là chính mình hoặc người đã nghỉ việc.
+- Người đang là trưởng phòng không đổi sang phòng khác được (đổi trưởng phòng trước).
 
-- `keyword` tìm trong họ tên, email. Thêm `companyId=<id>` để lọc theo công ty.
-- `sort`: `id` (mặc định `id,desc`), `name`, `email`, `age`, `createdAt`.
-- 400 khi: xóa chính mình; tự gỡ vai trò `SUPER_ADMIN` của mình; xóa/gỡ quyền tài khoản `SUPER_ADMIN` cuối cùng.
+| Method | Đường dẫn | Body | Thành công | Lỗi |
+|:---|:---|:---|:---|:---|
+| GET | `/api/users` | — | 200, trang User | |
+| GET | `/api/users/{id}` | — | 200, User | 403, 404 |
+| POST | `/api/users` | như bảng trên | 201, User | 400, 403, 404, 409 |
+| PUT | `/api/users/{id}` | như bảng trên | 200, User | 400, 403, 404, 409 |
+| PUT | `/api/users/{id}/status` | `{ status, date, reason }` | 200, User | 400, 404 |
+| PUT | `/api/users/{id}/reset-password` | `{ password }` | 204 | 400, 404 |
+| DELETE | `/api/users/{id}` | — | 204 | 400, 404 |
+
+- Lọc: `keyword` (họ tên, email, mã NV, số điện thoại), `status`, `departmentId` (gồm cả phòng con), `positionId`, `employmentType`, `companyId`.
+- `sort`: `id` (mặc định `id,desc`), `name`, `email`, `employeeCode`, `startDate`, `dateOfBirth`, `baseSalary`, `createdAt`.
+- **Phạm vi dữ liệu**: Quản trị viên và người có quyền `POST /api/users` (Phòng nhân sự) thấy mọi người. Người khác (trưởng phòng) chỉ thấy nhân viên của các phòng mình quản lý (kể cả phòng con) và cấp dưới trực tiếp; xem hồ sơ ngoài phạm vi → 403.
+- **Đổi tình trạng**: `RESIGNED` bắt buộc `date` (không trước ngày bắt đầu) và `reason`; không tự cho mình nghỉ; người đang là trưởng phòng không nghỉ việc được; nghỉ việc thì đăng xuất mọi thiết bị. `ACTIVE` / `ON_LEAVE` xóa ngày và lý do nghỉ.
+- **Cấp lại mật khẩu tạm**: người nhận phải đổi ở lần đăng nhập sau; không cấp cho người đã nghỉ việc.
+- 400 khi: xóa chính mình; tự gỡ vai trò `SUPER_ADMIN` của mình; xóa / gỡ quyền tài khoản `SUPER_ADMIN` cuối cùng. Gán vai trò ngoài `USER`, `MANAGER` mà không phải quản trị viên → 403.
+
+### 3a. Mục hồ sơ
+
+Năm loại mục `{kind}`: `bank-accounts`, `educations`, `work-histories`, `dependents`, `emergency-contacts`.
+
+| Loại | Trường (✅ bắt buộc) |
+|:---|:---|
+| bank-accounts | bankName ✅, accountNumber ✅, accountHolder, branch, primary (boolean) |
+| educations | school ✅, major, degree, fromYear, toYear (`fromYear ≤ toYear`) |
+| work-histories | companyName ✅, position, fromDate, toDate (`fromDate ≤ toDate`), description |
+| dependents | fullName ✅, relationship ✅, dateOfBirth, idNumber, taxDeduction (boolean) |
+| emergency-contacts | fullName ✅, relationship, phone ✅, address |
+
+| Method | Đường dẫn | Ai gọi |
+|:---|:---|:---|
+| GET, POST | `/api/users/{userId}/{kind}` | 🛡 Phòng nhân sự (xem: cả trưởng phòng, trong phạm vi) |
+| PUT, DELETE | `/api/users/{userId}/{kind}/{itemId}` | 🛡 Phòng nhân sự |
+| GET, POST | `/api/me/{kind}` | 🔑 Nhân viên tự quản lý mục của mình |
+| PUT, DELETE | `/api/me/{kind}/{itemId}` | 🔑 Chỉ mục của mình; mục của người khác → 404 |
+
+Response mỗi mục: `{ id, ...các trường trên }`. POST → 201, DELETE → 204.
+
+### 3b. Hồ sơ của tôi và danh bạ
+
+| Method | Đường dẫn | | Mô tả |
+|:---|:---|:---:|:---|
+| GET | `/api/me/profile` | 🔑 | Hồ sơ đầy đủ của mình (User, có lương) |
+| GET | `/api/directory?keyword=&departmentId=` | 🛡 | Danh bạ người đang làm việc: `{ id, employeeCode, name, email, phone, avatar, department: Ref, position: Ref }` — **không có lương, CCCD, địa chỉ**. Mặc định 12 người một trang, `sort`: `name`, `employeeCode` |
 
 ## 4. Công ty — `/api/companies` 🛡
 
@@ -235,13 +304,13 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ```json
 {
-  "totalEmployees": 7, "totalUsers": 2, "totalCompanies": 3, "totalRoles": 3, "totalPermissions": 29,
-  "pendingLeaves": 1,
-  "employeesByDepartment": [ { "name": "Phòng Kỹ thuật", "total": 3 }, { "name": "Phòng Nhân sự", "total": 2 } ]
+  "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
+  "totalRoles": 4, "totalPermissions": 41, "pendingLeaves": 0,
+  "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
 
-`employeesByDepartment` xếp phòng đông nhất trước.
+`employeesByDepartment` xếp phòng đông nhất trước. `totalEmployees` đếm tài khoản chưa nghỉ việc; `totalUsers` đếm mọi tài khoản.
 
 ## 9. Phiên bản — `/api/version` 🔓
 
@@ -301,9 +370,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Toàn bộ thao tác nhân viên; xem và duyệt đơn nghỉ; xem công ty, người dùng, tổng quan |
-| `USER` | Chỉ `GET /api/employees` (danh bạ). Đơn nghỉ của mình và hồ sơ cá nhân dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản quản trị viên tạo mà không chọn vai trò sẽ nhận vai trò này |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt đơn nghỉ. Gán được vai trò `USER`, `MANAGER` |
+| `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem phòng ban, vị trí, danh bạ |
+| `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền khởi tạo: 5 quyền cho mỗi nhóm `EMPLOYEE`, `USER`, `COMPANY`, `ROLE`, `PERMISSION` (xem danh sách, xem chi tiết, thêm, sửa, xóa) , 1 quyền `DASHBOARD` và 3 quyền `LEAVE` (xem danh sách, xem chi tiết, duyệt / từ chối với đường dẫn `/api/leaves/{id}/*`) — tổng cộng 29.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 1 quyền `DASHBOARD`, 3 quyền `LEAVE` — tổng 41. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
-Giao diện: người có ít nhất một quyền quản lý (thêm nhân viên / công ty, hoặc xem đơn nghỉ, người dùng, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.
+Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

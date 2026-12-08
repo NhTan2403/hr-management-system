@@ -1,19 +1,21 @@
 # Hệ Thống Quản Lý Nhân Sự
 
-Ứng dụng web quản lý nhân sự nội bộ: hồ sơ nhân viên, công ty thành viên, nghỉ phép, tài khoản và phân quyền theo vai trò.
+Ứng dụng web quản lý nhân sự nội bộ: cơ cấu tổ chức, hồ sơ nhân sự, nghỉ phép, tài khoản và phân quyền theo vai trò.
 
 ## Hai giao diện
 
-- **Giao diện nhân viên** (`/`): trang chủ, gửi / rút đơn nghỉ phép và xem kết quả duyệt, danh bạ nhân viên, hồ sơ cá nhân.
-- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR): tổng quan, quản lý nhân viên / công ty / người dùng / vai trò / quyền, duyệt nghỉ phép.
+- **Giao diện nhân viên** (`/`): trang chủ, gửi / rút đơn nghỉ phép, danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, duyệt nghỉ phép, phòng ban, vị trí công việc, công ty, vai trò, quyền.
 
 Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
 
 ## Chức năng
 
-- **Đăng nhập** bằng JWT; tự gia hạn phiên; hồ sơ cá nhân, đổi mật khẩu. Không có tự đăng ký: quản trị viên tạo tài khoản ở trang Người dùng.
+- **Đăng nhập** bằng JWT; tự gia hạn phiên; đổi mật khẩu. Không có tự đăng ký: Phòng nhân sự tạo tài khoản khi thêm nhân viên, cấp lại mật khẩu tạm khi cần.
+- **Tổ chức**: phòng ban dạng cây có trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
+- **Hồ sơ nhân sự**: thông tin công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; tình trạng làm việc (đang làm, tạm nghỉ, nghỉ việc). Trưởng phòng chỉ xem nhân viên phòng mình.
 - **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), quản trị viên / HR duyệt hoặc từ chối kèm ghi chú.
-- **Nhân viên, Công ty, Người dùng**: thêm, sửa, xóa, tìm kiếm, sắp xếp, phân trang; tải ảnh đại diện và logo.
+- **Công ty**: thêm, sửa, xóa, tìm kiếm; tải ảnh đại diện và logo.
 - **Vai trò và Quyền**: phân quyền động — quản trị viên gán quyền cho vai trò ngay trên giao diện, có hiệu lực tức thì.
 - **Tổng quan**: số liệu tổng và số nhân viên theo phòng ban.
 
@@ -27,7 +29,7 @@
 ## Bản chạy trên host
 
 - Giao diện (Vercel): https://hr-management-system-ten-virid.vercel.app
-- API (Render): https://hr-management-system-api-jres.onrender.com/api/employees
+- API (Render): https://hr-management-system-api-jres.onrender.com/api/version
 - Cơ sở dữ liệu: TiDB Cloud Starter (tương thích MySQL, dùng driver MySQL); trên máy cá nhân chạy MySQL 8.4 bằng Docker
 
 Backend chạy gói miễn phí của Render nên sẽ ngủ sau khoảng 15 phút không dùng; lần mở đầu tiên có thể chờ gần 1 phút.
@@ -60,17 +62,17 @@ Thử API bằng Swagger UI: http://localhost:8080/swagger-ui.html
 
 ### Đăng nhập lần đầu
 
-Lần chạy đầu tiên, backend tự tạo 3 vai trò (`SUPER_ADMIN`, `HR`, `USER`), danh mục quyền và **một tài khoản quản trị**:
+Lần chạy đầu tiên, backend tự tạo 4 vai trò (`SUPER_ADMIN`, `HR`, `MANAGER`, `USER`), danh mục quyền và **một tài khoản quản trị**:
 
 - Email: `admin@example.com` (đổi bằng biến `ADMIN_EMAIL`).
 - Mật khẩu: lấy từ biến `ADMIN_PASSWORD`. Nếu không đặt, backend sinh mật khẩu tạm ngẫu nhiên và in **một lần** ra log, ở dòng bắt đầu bằng `Đã tạo tài khoản quản trị`. Đăng nhập xong hãy đổi mật khẩu ở trang Hồ sơ.
 
-Tài khoản nhân viên, phòng nhân sự do quản trị viên tạo ở trang **Người dùng** (`/admin/users`) với mật khẩu tạm; người được cấp phải đổi mật khẩu ở lần đăng nhập đầu. Hệ thống không có chức năng tự đăng ký.
+Tài khoản nhân viên do Phòng nhân sự / quản trị viên tạo khi thêm nhân viên ở trang **Hồ sơ nhân sự** (`/admin/employees`) với mật khẩu tạm; người được cấp phải đổi mật khẩu ở lần đăng nhập đầu. Hệ thống không có chức năng tự đăng ký.
 
-Tài khoản quản trị đầu tiên chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (3 công ty, 6 nhân viên) để thử giao diện:
+Tài khoản quản trị đầu tiên chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (2 công ty, 10 phòng ban, 11 vị trí, 27 nhân viên đủ hồ sơ) để thử giao diện, đặt thêm mật khẩu chung cho các tài khoản mẫu (email dạng `ten.ho@saomai.vn`, ví dụ `maianh.tran@saomai.vn` là trưởng phòng nhân sự):
 
 ```bash
-cd backend && SEED_SAMPLE_DATA=true ./mvnw spring-boot:run
+cd backend && SEED_SAMPLE_DATA=true SAMPLE_PASSWORD='<mật khẩu tự chọn>' ./mvnw spring-boot:run
 ```
 
 ## Biến môi trường khi deploy
@@ -83,7 +85,8 @@ cd backend && SEED_SAMPLE_DATA=true ./mvnw spring-boot:run
 | Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (xem "Đăng nhập lần đầu") |
 | Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. Không đặt thì mỗi lần khởi động sinh khóa mới (vẫn dùng được với một máy chủ) |
 | Backend | `UPLOAD_DIR` | Thư mục lưu ảnh tải lên, mặc định `./uploads` |
-| Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu vào các bảng đang trống |
+| Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu (chỉ thêm một lần) |
+| Backend | `SAMPLE_PASSWORD` | Mật khẩu chung của tài khoản mẫu; không đặt thì tài khoản mẫu chưa đăng nhập được |
 | Frontend | `VITE_API_URL` | Địa chỉ backend |
 
 Lưu ý: gói miễn phí của Render không giữ ổ đĩa giữa các lần deploy, nên ảnh đã tải lên sẽ mất sau mỗi lần deploy hoặc khi dịch vụ khởi động lại.

@@ -140,7 +140,9 @@ public class UserService {
     @Transactional
     public UserResponse update(Long id, UserUpdateRequest request, Long callerId) {
         User user = get(id);
-        Set<Role> roles = resolveRoles(request.roleIds(), user.getRoles(), callerId);
+        // Không gửi roleIds: giữ nguyên vai trò; gửi danh sách (kể cả rỗng): thay toàn bộ.
+        Set<Role> roles = request.roleIds() == null ? new LinkedHashSet<>(user.getRoles())
+                : resolveRoles(request.roleIds(), user.getRoles(), callerId);
         boolean wasSuperAdmin = hasSuperAdmin(user.getRoles());
         if (wasSuperAdmin && !hasSuperAdmin(roles)) {
             if (id.equals(callerId)) {
