@@ -84,8 +84,11 @@ public class DepartmentService {
         String code = request.code().trim().toUpperCase();
         if (repository.existsByCodeIgnoreCaseAndIdNot(code, id)) throw new ConflictException("Mã phòng ban đã tồn tại");
         apply(department, request, code);
-        return DepartmentResponse.from(repository.saveAndFlush(department),
+        DepartmentResponse response = DepartmentResponse.from(repository.saveAndFlush(department),
                 users.countActiveByDepartment().getOrDefault(id, 0L));
+        // Nhân viên của phòng luôn thuộc công ty của phòng
+        if (department.getCompany() != null) users.moveDepartmentToCompany(id, department.getCompany());
+        return response;
     }
 
     @Transactional
@@ -141,6 +144,12 @@ public class DepartmentService {
             if (manager.getStatus() == EmployeeStatus.RESIGNED) {
                 throw new BadRequestException("Không thể chọn nhân viên đã nghỉ việc làm trưởng phòng");
             }
+            // Trưởng phòng phải thuộc chính phòng này: tạo phòng trước, thêm nhân viên vào, rồi mới gán trưởng phòng
+            if (department.getId() == null || manager.getDepartment() == null
+                    || !manager.getDepartment().getId().equals(department.getId())) {
+                throw new BadRequestException("Trưởng phòng phải là nhân viên thuộc phòng " + request.name().trim()
+                        + ". Hãy chuyển nhân viên vào phòng trước rồi chọn làm trưởng phòng");
+            }
         }
         department.setCode(code);
         department.setName(request.name().trim());
@@ -149,5 +158,6 @@ public class DepartmentService {
         department.setManager(manager);
         department.setCompany(request.companyId() == null ? null : companies.findById(request.companyId())
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy công ty có id " + request.companyId())));
+
     }
 }

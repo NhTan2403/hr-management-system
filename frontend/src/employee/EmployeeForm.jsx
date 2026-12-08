@@ -58,6 +58,11 @@ export default function EmployeeForm({ values, set, errors, editing }) {
   const companies = useOptions('/api/companies')
   const roles = useOptions('/api/roles')
   const position = positions.items.find((p) => String(p.id) === String(values.positionId))
+  const department = departments.items.find((d) => String(d.id) === String(values.departmentId))
+  // Phòng đang chọn và các phòng cha của nó: vị trí gắn với các phòng này mới giao được
+  const lineage = new Set()
+  for (let d = department; d; d = departments.items.find((x) => x.id === d.parent?.id)) lineage.add(d.id)
+  const positionOptions = positions.items.filter((p) => !p.department || lineage.has(p.department.id) || String(p.id) === String(values.positionId))
   const rangeHint = position && (position.minSalary != null || position.maxSalary != null)
     ? `Khung lương của vị trí: ${position.minSalary?.toLocaleString('vi-VN') ?? '…'} – ${position.maxSalary?.toLocaleString('vi-VN') ?? '…'} ₫`
     : undefined
@@ -86,12 +91,16 @@ export default function EmployeeForm({ values, set, errors, editing }) {
       <Section title="Công việc">
         <div className="grid gap-4 sm:grid-cols-3">
           <SelectField label="Phòng ban" placeholder={departments.loading ? 'Đang tải…' : '— Chưa chọn —'} options={departments.items.map((d) => ({ value: d.id, label: d.name }))} value={values.departmentId} onChange={(v) => set('departmentId', v)} error={errors.departmentId} />
-          <SelectField label="Vị trí / chức danh" placeholder={positions.loading ? 'Đang tải…' : '— Chưa chọn —'} options={positions.items.map((p) => ({ value: p.id, label: p.name }))} value={values.positionId} onChange={(v) => set('positionId', v)} error={errors.positionId} />
+          <SelectField label="Vị trí / chức danh" placeholder={positions.loading ? 'Đang tải…' : '— Chưa chọn —'} hint={values.departmentId ? undefined : 'Chọn phòng ban để thấy vị trí riêng của phòng.'} options={positionOptions.map((p) => ({ value: p.id, label: p.department ? `${p.name} (${p.department.name})` : p.name }))} value={values.positionId} onChange={(v) => set('positionId', v)} error={errors.positionId} />
           <SelectField label="Quản lý trực tiếp" placeholder={people.loading ? 'Đang tải…' : '— Không có —'} options={people.items.filter((u) => u.status !== 'RESIGNED' && u.id !== editing?.id).map((u) => ({ value: u.id, label: u.name }))} value={values.managerId} onChange={(v) => set('managerId', v)} error={errors.managerId} />
           <SelectField label="Loại nhân sự" placeholder="— Chưa chọn —" options={EMPLOYMENT_TYPE_OPTIONS} value={values.employmentType} onChange={(v) => set('employmentType', v)} error={errors.employmentType} />
           <TextField label="Ngày bắt đầu" type="date" value={values.startDate} onChange={(v) => set('startDate', v)} error={errors.startDate} />
           <TextField label="Ngày chính thức" type="date" min={values.startDate || undefined} value={values.officialDate} onChange={(v) => set('officialDate', v)} error={errors.officialDate} />
-          <SelectField label="Công ty" placeholder={companies.loading ? 'Đang tải…' : '— Không chọn —'} options={companies.items.map((c) => ({ value: c.id, label: c.name }))} value={values.companyId} onChange={(v) => set('companyId', v)} error={errors.companyId} />
+          {department?.company ? (
+            <TextField label="Công ty" value={department.company.name} onChange={() => {}} disabled hint="Lấy theo công ty của phòng ban." />
+          ) : (
+            <SelectField label="Công ty" placeholder={companies.loading ? 'Đang tải…' : '— Không chọn —'} options={companies.items.map((c) => ({ value: c.id, label: c.name }))} value={values.companyId} onChange={(v) => set('companyId', v)} error={errors.companyId} />
+          )}
         </div>
       </Section>
 

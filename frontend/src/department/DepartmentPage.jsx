@@ -47,12 +47,14 @@ const COLUMNS = [
   { key: 'company', header: 'Công ty', render: (row) => row.company?.name || '—' },
 ]
 
-function DepartmentForm({ values, set, errors, editing }) {
+function DepartmentForm({ values, set, errors, row }) {
   const departments = useOptions('/api/departments')
   const people = useOptions('/api/users')
   const companies = useOptions('/api/companies')
   // Không cho chọn chính phòng đang sửa làm phòng cha (backend còn chặn cả phòng con, cháu)
-  const parents = departments.items.filter((d) => d.id !== editing?.id)
+  const parents = departments.items.filter((d) => d.id !== row?.id)
+  // Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng này
+  const members = row?.id ? people.items.filter((u) => u.status !== 'RESIGNED' && u.department?.id === row.id) : []
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
@@ -72,9 +74,14 @@ function DepartmentForm({ values, set, errors, editing }) {
         />
         <SelectField
           label="Trưởng phòng"
+          disabled={!row?.id}
           placeholder={people.loading ? 'Đang tải…' : '— Chưa có —'}
-          hint={people.failed ? 'Bạn không có quyền xem danh sách nhân sự.' : undefined}
-          options={people.items.filter((u) => u.status !== 'RESIGNED').map((u) => ({ value: u.id, label: u.employeeCode ? `${u.name} (${u.employeeCode})` : u.name }))}
+          hint={
+            people.failed ? 'Bạn không có quyền xem danh sách nhân sự.'
+              : !row?.id ? 'Tạo phòng xong, chuyển nhân viên vào phòng rồi chọn trưởng phòng.'
+                : members.length === 0 ? 'Phòng chưa có nhân viên nào để chọn.' : 'Chỉ chọn được nhân viên thuộc phòng này.'
+          }
+          options={members.map((u) => ({ value: u.id, label: u.employeeCode ? `${u.name} (${u.employeeCode})` : u.name }))}
           value={values.managerId}
           onChange={(v) => set('managerId', v)}
           error={errors.managerId}

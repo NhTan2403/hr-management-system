@@ -169,6 +169,10 @@ public class UserService {
             if (hasSuperAdmin(user.getRoles()) && repository.countByRoleName(Role.SUPER_ADMIN) <= 1) {
                 throw new BadRequestException("Hệ thống phải còn ít nhất một tài khoản SUPER_ADMIN");
             }
+            for (Department managed : departmentRepository.findByManagerId(id)) {
+                throw new BadRequestException("Nhân viên đang là trưởng phòng " + managed.getName()
+                        + ", hãy chọn trưởng phòng khác trước khi cho nghỉ việc");
+            }
             user.setResignDate(request.date());
             user.setResignReason(request.reason().trim());
             refreshTokenRepository.deleteByUserId(id);
@@ -252,6 +256,21 @@ public class UserService {
                 throw new BadRequestException("Không thể chọn người đã nghỉ việc làm quản lý trực tiếp");
             }
         }
+        // Vị trí gắn với một phòng ban chỉ giao cho nhân viên thuộc phòng đó (kể cả phòng con)
+        if (position != null && position.getDepartment() != null && (department == null
+                || !departmentService.withDescendants(Set.of(position.getDepartment().getId())).contains(department.getId()))) {
+            throw new BadRequestException("Vị trí " + position.getName() + " thuộc " + position.getDepartment().getName()
+                    + ", chỉ giao cho nhân viên của phòng này");
+        }
+        // Người đang là trưởng phòng thì phải đổi trưởng phòng trước khi chuyển sang phòng khác
+        if (user.getId() != null) {
+            for (Department managed : departmentRepository.findByManagerId(user.getId())) {
+                if (department == null || !managed.getId().equals(department.getId())) {
+                    throw new BadRequestException("Nhân viên đang là trưởng phòng " + managed.getName()
+                            + ", hãy chọn trưởng phòng khác trước khi chuyển phòng");
+                }
+            }
+        }
         if (position != null && !position.acceptsSalary(r.baseSalary())) {
             throw new BadRequestException("Lương không nằm trong khung lương của vị trí " + position.getName());
         }
@@ -272,8 +291,13 @@ public class UserService {
         user.setIdNumber(Texts.trimToNull(r.idNumber()));
         user.setIdIssueDate(r.idIssueDate());
         user.setIdIssuePlace(Texts.trimToNull(r.idIssuePlace()));
-        user.setCompany(r.companyId() == null ? null : companyRepository.findById(r.companyId())
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy công ty có id " + r.companyId())));
+        // Công ty lấy theo phòng ban; chỉ chọn trực tiếp khi chưa có phòng ban hoặc phòng chưa gắn công ty
+        if (department != null && department.getCompany() != null) {
+            user.setCompany(department.getCompany());
+        } else {
+            user.setCompany(r.companyId() == null ? null : companyRepository.findById(r.companyId())
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy công ty có id " + r.companyId())));
+        }
         user.setDepartment(department);
         user.setPosition(position);
         user.setManager(manager);

@@ -17,7 +17,7 @@ const PAGE_SIZE = 10
  * - names: { singular: "nhân viên", title: "Nhân viên" }
  * - columns: cột của DataTable (không gồm cột thao tác)
  * - emptyValues, toValues(row), toPayload(values, editing): chuyển đổi giữa dòng dữ liệu và form
- * - Form: component nhận { values, set, errors, editing } và vẽ các ô nhập
+ * - Form: component nhận { values, set, errors, editing, row } và vẽ các ô nhập (row: dòng đang sửa, null khi thêm mới)
  * - rowLabel(row): tên hiển thị trong câu hỏi xác nhận xóa
  * - canDelete(row): trả false để ẩn nút Xóa của một dòng
  * - readOnly: chỉ xem (dùng ở giao diện nhân viên), ẩn mọi nút thêm/sửa/xóa
@@ -229,7 +229,7 @@ export default function CrudPage({
         size={modalSize}
       >
         <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
-          <Form values={values} set={set} errors={errors} editing={isEdit} />
+          <Form values={values} set={set} errors={errors} editing={isEdit} row={isEdit ? editing : null} />
           {formError && (
             <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
               {formError}
