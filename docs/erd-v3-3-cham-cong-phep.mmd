@@ -1,0 +1,108 @@
+%% ERD bản 3.0 — Chấm công, nghỉ phép, khác. Xem docs/DESIGN_V3.md. Bảng đánh dấu (xem hình khác) chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -w 3000 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false}})
+erDiagram
+    users |o--o{ users : "manager_id"
+    shifts |o--o{ users : "shift_id"
+    users ||--o{ attendances : "user_id"
+    shifts |o--o{ attendances : "shift_id"
+    users ||--o{ leave_balances : "user_id"
+    users ||--o{ leave_requests : "user_id, reviewed_by"
+    users ||--o{ announcements : "created_by"
+    assets ||--o{ asset_assignments : "asset_id"
+    users ||--o{ asset_assignments : "user_id"
+
+    users {
+        bigint id PK
+        varchar employee_code UK "mã nhân viên"
+        varchar email UK "NOT NULL, đăng nhập"
+        bigint company_id FK "theo phòng ban"
+        bigint department_id FK
+        bigint position_id FK "bản sao hiện hành"
+        bigint manager_id FK "quản lý trực tiếp"
+        bigint shift_id FK "ca mặc định"
+    }
+    shifts {
+        bigint id PK
+        varchar code UK "NOT NULL"
+        varchar name
+        time start_time
+        time end_time
+        int break_minutes
+        int late_grace_minutes "cho phép trễ"
+        datetime created_at
+        datetime updated_at
+    }
+    holidays {
+        bigint id PK
+        date holiday_date UK
+        varchar name
+    }
+    attendances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, work_date)"
+        date work_date "UK ghép (user_id, work_date)"
+        bigint shift_id FK
+        datetime check_in
+        datetime check_out
+        int late_minutes
+        int early_minutes
+        decimal work_value "1 / 0,5 / 0"
+        varchar note
+        datetime created_at
+        datetime updated_at
+    }
+    leave_balances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, year)"
+        int year "UK ghép (user_id, year)"
+        decimal entitled_days "chỉ phép năm"
+        decimal used_days
+        datetime created_at
+        datetime updated_at
+    }
+    leave_requests {
+        bigint id PK
+        bigint user_id FK "người gửi"
+        enum type "ANNUAL, SICK, UNPAID"
+        date start_date
+        date end_date
+        decimal working_days "không tính T7, CN, lễ"
+        varchar reason "NOT NULL"
+        enum status "PENDING, APPROVED, REJECTED"
+        varchar review_note
+        bigint reviewed_by FK
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }
+    announcements {
+        bigint id PK
+        varchar title "NOT NULL"
+        text content
+        enum category "REGULATION, POLICY, NOTICE"
+        boolean pinned
+        datetime published_at
+        bigint created_by FK
+        datetime created_at
+        datetime updated_at
+    }
+    assets {
+        bigint id PK
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar category
+        varchar serial_no
+        date purchase_date
+        bigint value
+        enum status "AVAILABLE, ASSIGNED, BROKEN, LOST"
+        datetime created_at
+        datetime updated_at
+    }
+    asset_assignments {
+        bigint id PK
+        bigint asset_id FK "NOT NULL"
+        bigint user_id FK "NOT NULL"
+        date assigned_date "NOT NULL"
+        date returned_date "NULL = đang giữ"
+        varchar note
+    }

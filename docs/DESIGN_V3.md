@@ -21,9 +21,25 @@ Thiết kế cơ sở dữ liệu và chức năng cho bản 3.0. Đây là thi�
 
 ## 3. ERD
 
-![ERD bản 3.0](erd-v3.png)
+Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều. `PK` khóa chính, `FK` khóa ngoại, `UK` duy nhất một cột. **Khóa duy nhất ghép nhiều cột** ghi ở cột ghi chú dạng `UK ghép (a, b)` — hai cột chỉ duy nhất khi đi cùng nhau, từng cột riêng thì được trùng.
 
-Nguồn hình: [`erd-v3.mmd`](erd-v3.mmd). Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều. Hình chỉ ghi khóa và cột chính; cột đầy đủ ở mục 4.
+**Hình tổng** — 27 bảng, chỉ khóa (PK, FK, UK):
+
+![ERD tổng bản 3.0](erd-v3.png)
+
+**Hình chi tiết** — đủ mọi cột:
+
+1. Tổ chức và nhân sự — công ty, phòng ban, vị trí, nhân viên, vai trò, quyền, phiên đăng nhập, 5 bảng con của hồ sơ.
+2. Hợp đồng, sự nghiệp, lương — hợp đồng, quyết định, kỳ lương, phiếu lương, khen thưởng / vi phạm.
+3. Chấm công, nghỉ phép, khác — ca, ngày lễ, chấm công, quỹ phép, đơn nghỉ, thông báo, tài sản.
+
+![ERD chi tiết 1: Tổ chức và nhân sự](erd-v3-1-to-chuc-nhan-su.png)
+![ERD chi tiết 2: Hợp đồng, sự nghiệp, lương](erd-v3-2-hop-dong-luong.png)
+![ERD chi tiết 3: Chấm công, nghỉ phép, khác](erd-v3-3-cham-cong-phep.png)
+
+Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`.
+
+**Khóa duy nhất ghép:** `permissions (api_path, method)` · `attendances (user_id, work_date)` · `leave_balances (user_id, year)` · `payroll_periods (year, month)` · `payslips (period_id, user_id)`. Khóa chính ghép: `user_role (user_id, role_id)`, `permission_role (role_id, permission_id)`.
 
 ### Quan hệ và bản số
 
@@ -62,7 +78,7 @@ Nguồn hình: [`erd-v3.mmd`](erd-v3.mmd). Ký hiệu: `||` đúng một, `|o` k
 
 ## 4. Bảng và cột
 
-Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at DATETIME(6)` ở các bảng danh mục / nghiệp vụ (ghi "(+ thời điểm)"). Tiền là `DECIMAL(15,0)` (đồng). Kiểu `ENUM` liệt kê giá trị.
+Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at DATETIME(6)` ở các bảng danh mục / nghiệp vụ (ghi "(+ thời điểm)"). **Tiền là `BIGINT` (đồng, không có phần lẻ).** Số ngày (công, phép) là `DECIMAL(4,1)`. Kiểu `ENUM` liệt kê giá trị. Cột `users.password` lưu chuỗi băm BCrypt (tên cột giữ từ bản cũ).
 
 ### Đối chiếu tên thực thể
 
@@ -116,7 +132,7 @@ Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at
 | code | VARCHAR(20) | NOT NULL, UNIQUE | |
 | name | VARCHAR(100) | NOT NULL | |
 | description | TEXT | | Mục tiêu, yêu cầu |
-| min_salary, max_salary | DECIMAL(15,0) | | Khung lương; `min_salary ≤ max_salary` |
+| min_salary, max_salary | BIGINT | | Khung lương; `min_salary ≤ max_salary` |
 | department_id | BIGINT | FK → departments | Không bắt buộc |
 | (+ thời điểm) | | | |
 
@@ -134,8 +150,8 @@ Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at
 | | start_date | DATE | Ngày bắt đầu (tính thâm niên, phép) |
 | | official_date | DATE | Ngày chính thức |
 | | shift_id | FK → shifts | Ca làm việc mặc định |
-| Lương | base_salary | DECIMAL(15,0) | Lương hiện tại; quyết định tăng lương / hợp đồng mới cập nhật |
-| | allowance | DECIMAL(15,0) | Phụ cấp cố định / tháng |
+| Lương | base_salary | BIGINT | **Bản sao** lương hiện hành (xem mục 5a) |
+| | allowance | BIGINT | **Bản sao** phụ cấp hiện hành / tháng |
 | Cá nhân | phone | VARCHAR(20) | |
 | | date_of_birth | DATE | |
 | | id_number | VARCHAR(20) | CCCD |
@@ -171,8 +187,8 @@ Thâm niên tự tính từ `start_date` (x năm y tháng z ngày), không lưu.
 | position_id | BIGINT | FK → positions | Chức danh ghi trên hợp đồng |
 | start_date | DATE | NOT NULL | Ngày hiệu lực |
 | end_date | DATE | | Bắt buộc với PROBATION, FIXED_TERM; trống với INDEFINITE |
-| salary | DECIMAL(15,0) | NOT NULL | Lương hợp đồng |
-| allowance | DECIMAL(15,0) | | |
+| salary | BIGINT | NOT NULL | Lương hợp đồng |
+| allowance | BIGINT | | |
 | status | ENUM(DRAFT, ACTIVE, EXPIRED, TERMINATED) | NOT NULL | |
 | signed_date | DATE | | |
 | terminated_date | DATE | | |
@@ -190,7 +206,7 @@ Thâm niên tự tính từ `start_date` (x năm y tháng z ngày), không lưu.
 | type | ENUM(APPOINTMENT, SALARY_INCREASE, TRANSFER, DEMOTION) NOT NULL | Bổ nhiệm / tăng lương / điều chuyển / giáng chức |
 | old_department_id, new_department_id | FK → departments | Chụp lại lúc tạo / giá trị mới |
 | old_position_id, new_position_id | FK → positions | |
-| old_salary, new_salary | DECIMAL(15,0) | |
+| old_salary, new_salary | BIGINT | |
 | effective_date | DATE NOT NULL | Ngày hiệu lực |
 | reason | VARCHAR(500) NOT NULL | |
 | status | ENUM(PENDING, APPROVED, REJECTED, APPLIED) NOT NULL | |
@@ -246,7 +262,7 @@ Mức giảm trừ gia cảnh và biểu thuế đặt trong cấu hình (`appli
 
 ### M8 — Khen thưởng & vi phạm
 
-**rewards_disciplines** — `user_id` FK, `kind ENUM(REWARD, DISCIPLINE)`, `title`, `decision_date DATE`, `amount DECIMAL(15,0)` (0 nếu không có tiền), `payroll_month CHAR(7)` (`YYYY-MM` — tháng đưa vào lương), `description`, `created_by` FK → users, (+ thời điểm).
+**rewards_disciplines** — `user_id` FK, `kind ENUM(REWARD, DISCIPLINE)`, `title`, `decision_date DATE`, `amount BIGINT` (0 nếu không có tiền), `payroll_month CHAR(7)` (`YYYY-MM` — tháng đưa vào lương), `description`, `created_by` FK → users, (+ thời điểm).
 
 ### M9 — Nội quy, chính sách, thông báo
 
@@ -254,13 +270,49 @@ Mức giảm trừ gia cảnh và biểu thuế đặt trong cấu hình (`appli
 
 ### M11 — Tài sản cấp phát
 
-**assets** — `code` UNIQUE, `name`, `category` (Laptop, Điện thoại, Thẻ…), `serial_no`, `purchase_date`, `value DECIMAL(15,0)`, `status ENUM(AVAILABLE, ASSIGNED, BROKEN, LOST)`, (+ thời điểm).
+**assets** — `code` UNIQUE, `name`, `category` (Laptop, Điện thoại, Thẻ…), `serial_no`, `purchase_date`, `value BIGINT`, `status ENUM(AVAILABLE, ASSIGNED, BROKEN, LOST)`, (+ thời điểm).
 
 **asset_assignments** — `asset_id` FK, `user_id` FK, `assigned_date DATE NOT NULL`, `returned_date DATE`, `note`. Mỗi tài sản tại một thời điểm có tối đa một dòng chưa thu hồi.
 
 ### Giữ nguyên
 
 `roles`, `permissions`, `user_role`, `permission_role`, `refresh_tokens` như bản 2.2.0.
+
+## 5a. Quy tắc toàn vẹn dữ liệu
+
+**Nguồn của lương và chức danh.** Lương, phụ cấp và chức danh xuất hiện ở ba nơi: hợp đồng (`contracts`), quyết định (`career_decisions`) và hồ sơ (`users`). Quy ước:
+
+- Lương / phụ cấp / chức danh **hiện hành** = của hợp đồng đang ACTIVE, hoặc của quyết định APPLIED gần nhất có ngày hiệu lực sau ngày bắt đầu hợp đồng đó.
+- `users.base_salary`, `users.allowance`, `users.position_id` chỉ là **bản sao** của giá trị hiện hành để danh sách và kỳ lương đọc nhanh; hệ thống tự cập nhật khi hợp đồng được kích hoạt hoặc quyết định được áp dụng.
+- Từ khi có module Hợp đồng (M3), **không sửa tay** ba cột này trên form hồ sơ: muốn đổi thì lập hợp đồng mới hoặc quyết định. Trước đó, khi nhập hồ sơ ban đầu, mới nhập trực tiếp.
+
+**Công ty – phòng ban – vị trí – trưởng phòng phải khớp nhau** (kiểm tra khi lưu, có test):
+
+- Nhân viên thuộc phòng ban có gắn công ty thì `users.company_id` **lấy theo công ty của phòng ban**, không nhập tay. Chỉ người chưa có phòng ban, hoặc phòng ban chưa gắn công ty, mới chọn công ty trực tiếp.
+- Vị trí gắn với một phòng ban (`positions.department_id` khác rỗng) chỉ giao cho nhân viên thuộc phòng ban đó hoặc phòng con của nó. Vị trí không gắn phòng ban là vị trí dùng chung.
+- Trưởng phòng (`departments.manager_id`) phải là nhân viên chưa nghỉ việc, **thuộc chính phòng đó**. Nhân viên đang là trưởng phòng thì không chuyển sang phòng khác hoặc cho nghỉ việc được, phải đổi trưởng phòng trước.
+
+**Vòng khóa ngoại `departments` ↔ `users`.** `users.department_id` trỏ tới phòng ban, `departments.manager_id` trỏ ngược về nhân viên. Cả hai cột đều cho phép NULL nên không bị kẹt: tạo phòng ban trước (chưa có trưởng phòng) → thêm hoặc chuyển nhân viên vào phòng → gán trưởng phòng sau.
+
+## 5b. Giả định
+
+- **Dùng chung toàn tập đoàn:** ca làm việc, ngày lễ, kỳ lương, nội quy / thông báo, tài sản không gắn với công ty thành viên nên không có `company_id`. Một kỳ lương tính cho mọi nhân viên của tập đoàn.
+- **Quỹ phép chỉ cho phép năm:** `leave_balances` chỉ quản lý phép năm. Nghỉ ốm và nghỉ không lương vẫn gửi, duyệt bình thường nhưng không trừ quỹ.
+- **`rewards_disciplines.payroll_month` dạng `YYYY-MM`** (không phải khóa ngoại tới `payroll_periods`): lúc ghi thưởng / phạt, kỳ lương tháng đó có thể chưa được tạo. Khi tính phiếu lương, hệ thống lấy các khoản có `payroll_month` trùng tháng của kỳ.
+- Tuần làm việc thứ Hai – thứ Sáu; thứ Bảy, Chủ nhật và ngày lễ không tính công, không trừ phép.
+
+## 5c. Quyết định thiết kế
+
+| Quyết định | Lý do |
+|:---|:---|
+| **Gộp hồ sơ nhân viên và tài khoản vào một bảng `users`**, không tách lại `users` / `employees` | Bản 2.x tách đôi khiến một người nhập hai lần, họ tên / email lệch nhau, đơn nghỉ không biết phòng ban. Dữ liệu nhạy cảm (CCCD, mã số thuế, số BHXH, lương) được bảo vệ bằng phân quyền: chỉ Phòng nhân sự / Quản trị viên và chính chủ xem được; Trưởng phòng xem hồ sơ phòng mình nhưng không thấy lương; danh bạ chỉ có thông tin liên lạc |
+| Giữ tên cột `users.password`, không đổi thành `password_hash` | Cột có từ bản 1; nội dung luôn là chuỗi băm BCrypt và không bao giờ trả ra API. Đổi tên chỉ tốn một migration mà không thêm an toàn |
+| Giữ bảng nối `user_role` (một người nhiều vai trò) | Phân quyền động đang dựa trên nó; Trưởng phòng Nhân sự cần cả `HR` và `MANAGER` |
+| Tiền lưu `BIGINT` (đồng) | Tiền Việt không có phần lẻ; tránh lệch kiểu khi Hibernate kiểm tra bảng |
+| Phạm vi "toàn bộ nhân sự" = có quyền `POST /api/users` (tạo hồ sơ) | Trưởng phòng cũng có quyền `GET /api/users` (bị giới hạn theo phòng) nên không dùng quyền xem để phân biệt |
+| Phòng nhân sự chỉ gán được vai trò `USER`, `MANAGER` | Tránh tự nâng quyền; vai trò khác chỉ Quản trị viên gán |
+| Đổi tình trạng làm việc qua một API `PUT /api/users/{id}/status` | Một chỗ cho đang làm / tạm nghỉ / nghỉ việc / quay lại làm |
+| Tự tạo bảng lịch sử Flyway cho cơ sở dữ liệu cũ | `baseline-on-migrate` của Flyway dùng `CREATE TABLE ... SELECT`, TiDB không hỗ trợ |
 
 ## 5. Chuyển dữ liệu cũ (migration)
 
@@ -336,8 +388,8 @@ Thứ tự làm: M2 + M1 → M3 → M6 + M5 → M4 → M7 → M8 → M10 → M9 
 ## 7. Phân quyền
 
 ### Phạm vi dữ liệu
-- **Toàn bộ:** `SUPER_ADMIN`, và vai trò có quyền `GET /api/users` (HR).
-- **Theo phòng:** người khác có quyền quản lý (Trưởng phòng) chỉ thấy / xử lý nhân viên thuộc các phòng mình làm trưởng phòng, kể cả phòng con.
+- **Toàn bộ:** `SUPER_ADMIN`, và vai trò có quyền tạo hồ sơ `POST /api/users` (HR).
+- **Theo phòng:** người khác có quyền quản lý (Trưởng phòng) chỉ thấy / xử lý nhân viên thuộc các phòng mình làm trưởng phòng, kể cả phòng con, và nhân viên nhận mình là quản lý trực tiếp. Không thấy lương.
 - **Của tôi:** API `/api/me/**` chỉ cần đăng nhập, luôn là dữ liệu của chính người gọi.
 
 ### Danh mục quyền (thêm mới; giữ các quyền cũ)
@@ -347,7 +399,7 @@ Thứ tự làm: M2 + M1 → M3 → M6 + M5 → M4 → M7 → M8 → M10 → M9 
 | M1 | `GET /api/departments`, `GET /api/departments/{id}`, `GET /api/positions`, `GET /api/positions/{id}` | ✔ | ✔ | ✔ |
 | M1 | `POST`, `PUT /{id}`, `DELETE /{id}` cho `/api/departments`, `/api/positions` | | | ✔ |
 | M2 | `GET /api/users`, `GET /api/users/{id}` (phạm vi theo phòng với MANAGER) | | ✔ | ✔ |
-| M2 | `POST /api/users`, `PUT /api/users/{id}`, `PUT /api/users/{id}/resign`, `PUT /api/users/{id}/reset-password` | | | ✔ |
+| M2 | `POST /api/users`, `PUT /api/users/{id}`, `PUT /api/users/{id}/status`, `PUT /api/users/{id}/reset-password` | | | ✔ |
 | M2 | `GET`, `POST /api/users/{id}/*`, `PUT`, `DELETE /api/users/{id}/*/{subId}` (bảng con) | | | ✔ |
 | M2 | `GET /api/directory` (danh bạ) | ✔ | ✔ | ✔ |
 | M3 | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` `/api/contracts`; `GET /api/contracts/{id}/pdf` | | | ✔ |

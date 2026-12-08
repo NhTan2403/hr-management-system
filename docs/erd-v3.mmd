@@ -1,240 +1,176 @@
-%% ERD bản 3.0 (thiết kế) — xem docs/DESIGN_V3.md.
-%% Xuất lại hình (bố cục ELK): tạo cfg.json chứa {"layout":"elk","er":{"useMaxWidth":false}} rồi chạy
-%% npx -p @mermaid-js/mermaid-cli mmdc -i docs/erd-v3.mmd -o docs/erd-v3.png -b white -s 2 -w 3000 -c cfg.json
+%% ERD bản 3.0 — tổng quan (chỉ khóa). Xem docs/DESIGN_V3.md. Bảng đánh dấu (xem hình khác) chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -w 3000 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false}})
 erDiagram
-    companies ||--o{ departments : "company_id"
+    companies |o--o{ departments : "company_id"
     departments |o--o{ departments : "parent_id"
-    users |o--o{ departments : "manager_id (trưởng phòng)"
+    users |o--o{ departments : "manager_id"
     departments |o--o{ positions : "department_id"
     companies |o--o{ users : "company_id"
     departments |o--o{ users : "department_id"
     positions |o--o{ users : "position_id"
-    users |o--o{ users : "manager_id (quản lý trực tiếp)"
+    users |o--o{ users : "manager_id"
     shifts |o--o{ users : "shift_id"
-    users ||--o{ user_role : ""
-    roles ||--o{ user_role : ""
-    roles ||--o{ permission_role : ""
-    permissions ||--o{ permission_role : ""
-    users ||--o{ refresh_tokens : ""
-    users ||--o{ bank_accounts : ""
-    users ||--o{ educations : ""
-    users ||--o{ work_histories : ""
-    users ||--o{ dependents : ""
-    users ||--o{ emergency_contacts : ""
+    users ||--o{ user_role : "user_id"
+    roles ||--o{ user_role : "role_id"
+    roles ||--o{ permission_role : "role_id"
+    permissions ||--o{ permission_role : "permission_id"
+    users ||--o{ refresh_tokens : "user_id"
+    users ||--o{ bank_accounts : "user_id"
+    users ||--o{ educations : "user_id"
+    users ||--o{ work_histories : "user_id"
+    users ||--o{ dependents : "user_id"
+    users ||--o{ emergency_contacts : "user_id"
     users ||--o{ contracts : "user_id"
     positions |o--o{ contracts : "position_id"
-    users ||--o{ career_decisions : "user_id / proposed_by / reviewed_by"
+    users ||--o{ career_decisions : "user_id, proposed_by, reviewed_by"
     departments |o--o{ career_decisions : "old_/new_department_id"
     positions |o--o{ career_decisions : "old_/new_position_id"
-    users ||--o{ attendances : ""
-    shifts |o--o{ attendances : ""
-    users ||--o{ leave_balances : ""
-    users ||--o{ leave_requests : "user_id / reviewed_by"
-    payroll_periods ||--o{ payslips : ""
-    users ||--o{ payslips : ""
-    users ||--o{ rewards_disciplines : ""
+    users |o--o{ payroll_periods : "locked_by"
+    payroll_periods ||--o{ payslips : "period_id"
+    users ||--o{ payslips : "user_id"
+    users ||--o{ rewards_disciplines : "user_id, created_by"
+    users ||--o{ attendances : "user_id"
+    shifts |o--o{ attendances : "shift_id"
+    users ||--o{ leave_balances : "user_id"
+    users ||--o{ leave_requests : "user_id, reviewed_by"
     users ||--o{ announcements : "created_by"
-    assets ||--o{ asset_assignments : ""
-    users ||--o{ asset_assignments : ""
+    assets ||--o{ asset_assignments : "asset_id"
+    users ||--o{ asset_assignments : "user_id"
 
     companies {
         bigint id PK
-        varchar name
-        varchar address
     }
     departments {
         bigint id PK
-        varchar code UK
-        varchar name
-        bigint parent_id FK
-        bigint manager_id FK
+        varchar code UK "NOT NULL"
+        bigint parent_id FK "phòng cha, NULL = cấp cao nhất"
+        bigint manager_id FK "trưởng phòng, NULL được"
         bigint company_id FK
     }
     positions {
         bigint id PK
-        varchar code UK
-        varchar name
-        decimal min_salary
-        decimal max_salary
-        bigint department_id FK
+        varchar code UK "NOT NULL"
+        bigint department_id FK "NULL = dùng chung"
     }
     users {
         bigint id PK
-        varchar employee_code UK
-        varchar name
-        varchar email UK
-        varchar password
-        bigint company_id FK
+        varchar employee_code UK "mã nhân viên"
+        varchar email UK "NOT NULL, đăng nhập"
+        bigint company_id FK "theo phòng ban"
         bigint department_id FK
-        bigint position_id FK
-        bigint manager_id FK
-        bigint shift_id FK
-        enum employment_type
-        date start_date
-        date official_date
-        decimal base_salary
-        decimal allowance
-        date date_of_birth
-        varchar id_number
-        varchar tax_code
-        varchar social_insurance_no
-        enum status
-        date resign_date
-        boolean must_change_password
+        bigint position_id FK "bản sao hiện hành"
+        bigint manager_id FK "quản lý trực tiếp"
+        bigint shift_id FK "ca mặc định"
     }
     roles {
         bigint id PK
-        varchar name UK
+        varchar name UK "NOT NULL"
     }
     permissions {
         bigint id PK
-        varchar api_path UK
-        varchar method UK
+        varchar api_path "UK ghép (api_path, method)"
+        varchar method "UK ghép (api_path, method)"
     }
     user_role {
-        bigint user_id PK, FK
-        bigint role_id PK, FK
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
     }
     permission_role {
-        bigint role_id PK, FK
-        bigint permission_id PK, FK
+        bigint role_id PK, FK "PK ghép (role_id, permission_id)"
+        bigint permission_id PK, FK "PK ghép (role_id, permission_id)"
     }
     refresh_tokens {
         bigint id PK
-        varchar token_hash UK
-        bigint user_id FK
+        varchar token_hash UK "SHA-256"
+        bigint user_id FK "NOT NULL"
     }
     bank_accounts {
         bigint id PK
-        bigint user_id FK
-        varchar bank_name
-        varchar account_number
+        bigint user_id FK "NOT NULL"
     }
     educations {
         bigint id PK
-        bigint user_id FK
-        varchar school
-        varchar degree
+        bigint user_id FK "NOT NULL"
     }
     work_histories {
         bigint id PK
-        bigint user_id FK
-        varchar company_name
-        date from_date
+        bigint user_id FK "NOT NULL"
     }
     dependents {
         bigint id PK
-        bigint user_id FK
-        varchar full_name
-        boolean tax_deduction
+        bigint user_id FK "NOT NULL"
     }
     emergency_contacts {
         bigint id PK
-        bigint user_id FK
-        varchar full_name
-        varchar phone
+        bigint user_id FK "NOT NULL"
     }
     contracts {
         bigint id PK
-        varchar contract_no UK
-        bigint user_id FK
+        varchar contract_no UK "NOT NULL"
+        bigint user_id FK "NOT NULL"
         bigint position_id FK
-        enum type
-        date start_date
-        date end_date
-        decimal salary
-        enum status
     }
     career_decisions {
         bigint id PK
-        varchar decision_no UK
-        bigint user_id FK
-        enum type
+        varchar decision_no UK "cấp khi duyệt"
+        bigint user_id FK "người được quyết định"
+        bigint old_department_id FK "chụp lúc tạo"
         bigint new_department_id FK
+        bigint old_position_id FK "chụp lúc tạo"
         bigint new_position_id FK
-        decimal new_salary
-        date effective_date
-        enum status
-        bigint proposed_by FK
-        bigint reviewed_by FK
-    }
-    shifts {
-        bigint id PK
-        varchar code UK
-        time start_time
-        time end_time
-    }
-    holidays {
-        bigint id PK
-        date holiday_date UK
-        varchar name
-    }
-    attendances {
-        bigint id PK
-        bigint user_id FK
-        date work_date
-        bigint shift_id FK
-        datetime check_in
-        datetime check_out
-        decimal work_value
-    }
-    leave_balances {
-        bigint id PK
-        bigint user_id FK
-        int year
-        decimal entitled_days
-        decimal used_days
-    }
-    leave_requests {
-        bigint id PK
-        bigint user_id FK
-        enum type
-        date start_date
-        date end_date
-        decimal working_days
-        enum status
+        bigint proposed_by FK "NOT NULL"
         bigint reviewed_by FK
     }
     payroll_periods {
         bigint id PK
-        int year
-        int month
-        decimal standard_days
-        enum status
+        int year "UK ghép (year, month)"
+        int month "UK ghép (year, month)"
+        bigint locked_by FK
     }
     payslips {
         bigint id PK
-        bigint period_id FK
-        bigint user_id FK
-        decimal actual_days
-        decimal gross_salary
-        decimal insurance
-        decimal personal_income_tax
-        decimal net_salary
+        bigint period_id FK "UK ghép (period_id, user_id)"
+        bigint user_id FK "UK ghép (period_id, user_id)"
     }
     rewards_disciplines {
         bigint id PK
-        bigint user_id FK
-        enum kind
-        decimal amount
-        char payroll_month
+        bigint user_id FK "NOT NULL"
+        bigint created_by FK
+    }
+    shifts {
+        bigint id PK
+        varchar code UK "NOT NULL"
+    }
+    holidays {
+        bigint id PK
+        date holiday_date UK
+    }
+    attendances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, work_date)"
+        date work_date "UK ghép (user_id, work_date)"
+        bigint shift_id FK
+    }
+    leave_balances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, year)"
+        int year "UK ghép (user_id, year)"
+    }
+    leave_requests {
+        bigint id PK
+        bigint user_id FK "người gửi"
+        bigint reviewed_by FK
     }
     announcements {
         bigint id PK
-        varchar title
-        enum category
         bigint created_by FK
     }
     assets {
         bigint id PK
-        varchar code UK
-        varchar name
-        enum status
+        varchar code UK "NOT NULL"
     }
     asset_assignments {
         bigint id PK
-        bigint asset_id FK
-        bigint user_id FK
-        date assigned_date
-        date returned_date
+        bigint asset_id FK "NOT NULL"
+        bigint user_id FK "NOT NULL"
     }

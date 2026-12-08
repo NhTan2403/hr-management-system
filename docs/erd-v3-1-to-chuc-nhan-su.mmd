@@ -1,0 +1,167 @@
+%% ERD bản 3.0 — Tổ chức và nhân sự. Xem docs/DESIGN_V3.md. Bảng đánh dấu (xem hình khác) chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -w 3000 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false}})
+erDiagram
+    companies |o--o{ departments : "company_id"
+    departments |o--o{ departments : "parent_id"
+    users |o--o{ departments : "manager_id"
+    departments |o--o{ positions : "department_id"
+    companies |o--o{ users : "company_id"
+    departments |o--o{ users : "department_id"
+    positions |o--o{ users : "position_id"
+    users |o--o{ users : "manager_id"
+    shifts |o--o{ users : "shift_id"
+    users ||--o{ user_role : "user_id"
+    roles ||--o{ user_role : "role_id"
+    roles ||--o{ permission_role : "role_id"
+    permissions ||--o{ permission_role : "permission_id"
+    users ||--o{ refresh_tokens : "user_id"
+    users ||--o{ bank_accounts : "user_id"
+    users ||--o{ educations : "user_id"
+    users ||--o{ work_histories : "user_id"
+    users ||--o{ dependents : "user_id"
+    users ||--o{ emergency_contacts : "user_id"
+
+    companies {
+        bigint id PK
+        varchar name "NOT NULL"
+        text description
+        varchar address
+        varchar logo
+        datetime created_at
+        datetime updated_at
+    }
+    departments {
+        bigint id PK
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar description
+        bigint parent_id FK "phòng cha, NULL = cấp cao nhất"
+        bigint manager_id FK "trưởng phòng, NULL được"
+        bigint company_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    positions {
+        bigint id PK
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        text description
+        bigint min_salary "khung lương"
+        bigint max_salary ">= min_salary"
+        bigint department_id FK "NULL = dùng chung"
+        datetime created_at
+        datetime updated_at
+    }
+    users {
+        bigint id PK
+        varchar employee_code UK "mã nhân viên"
+        varchar name "NOT NULL"
+        varchar email UK "NOT NULL, đăng nhập"
+        varchar password "băm BCrypt"
+        boolean must_change_password
+        bigint company_id FK "theo phòng ban"
+        bigint department_id FK
+        bigint position_id FK "bản sao hiện hành"
+        bigint manager_id FK "quản lý trực tiếp"
+        bigint shift_id FK "ca mặc định"
+        enum employment_type "FULL_TIME, PART_TIME, PROBATION, INTERN"
+        date start_date
+        date official_date
+        bigint base_salary "bản sao lương hiện hành"
+        bigint allowance "bản sao phụ cấp"
+        enum gender "MALE, FEMALE, OTHER"
+        date date_of_birth
+        varchar phone
+        varchar address
+        varchar avatar
+        enum marital_status "SINGLE, MARRIED, OTHER"
+        varchar id_number "CCCD"
+        date id_issue_date
+        varchar id_issue_place
+        varchar tax_code "mã số thuế"
+        varchar social_insurance_no "số sổ BHXH"
+        enum status "ACTIVE, ON_LEAVE, RESIGNED"
+        date resign_date
+        varchar resign_reason
+        datetime created_at
+        datetime updated_at
+    }
+    roles {
+        bigint id PK
+        varchar name UK "NOT NULL"
+        varchar description
+        datetime created_at
+        datetime updated_at
+    }
+    permissions {
+        bigint id PK
+        varchar name "NOT NULL"
+        varchar api_path "UK ghép (api_path, method)"
+        varchar method "UK ghép (api_path, method)"
+        varchar module "NOT NULL"
+        datetime created_at
+        datetime updated_at
+    }
+    user_role {
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
+    }
+    permission_role {
+        bigint role_id PK, FK "PK ghép (role_id, permission_id)"
+        bigint permission_id PK, FK "PK ghép (role_id, permission_id)"
+    }
+    refresh_tokens {
+        bigint id PK
+        varchar token_hash UK "SHA-256"
+        bigint user_id FK "NOT NULL"
+        datetime expires_at "NOT NULL"
+        datetime created_at
+    }
+    bank_accounts {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar bank_name "NOT NULL"
+        varchar account_number "NOT NULL"
+        varchar account_holder
+        varchar branch
+        boolean is_primary "tài khoản nhận lương"
+    }
+    educations {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar school "NOT NULL"
+        varchar major
+        varchar degree
+        int from_year
+        int to_year
+    }
+    work_histories {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar company_name "NOT NULL"
+        varchar position
+        date from_date
+        date to_date
+        varchar description
+    }
+    dependents {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar relationship "NOT NULL"
+        date date_of_birth
+        varchar id_number
+        boolean tax_deduction "giảm trừ gia cảnh"
+    }
+    emergency_contacts {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar relationship
+        varchar phone "NOT NULL"
+        varchar address
+    }
+    shifts {
+        bigint id PK
+        varchar code UK "NOT NULL"
+    }
