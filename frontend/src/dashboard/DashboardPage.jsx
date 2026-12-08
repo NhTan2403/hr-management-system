@@ -5,10 +5,11 @@ import { EmptyState, ErrorMessage, Loading } from '../components/States'
 import { errorMessage, http } from '../config/api'
 
 const STATS = [
-  { key: 'totalEmployees', label: 'Nhân viên', to: '/admin/employees', needs: '/api/employees' },
+  { key: 'totalEmployees', label: 'Nhân sự đang làm', to: '/admin/employees', needs: '/api/users' },
+  { key: 'totalDepartments', label: 'Phòng ban', to: '/admin/org', needs: '/api/departments' },
+  { key: 'totalPositions', label: 'Vị trí công việc', to: '/admin/positions', needs: '/api/positions' },
   { key: 'pendingLeaves', label: 'Đơn nghỉ chờ duyệt', to: '/admin/leaves', needs: '/api/leaves' },
   { key: 'totalCompanies', label: 'Công ty', to: '/admin/companies', needs: '/api/companies' },
-  { key: 'totalUsers', label: 'Người dùng', to: '/admin/users', needs: '/api/users' },
   { key: 'totalRoles', label: 'Vai trò', to: '/admin/roles', needs: '/api/roles' },
   { key: 'totalPermissions', label: 'Quyền', to: '/admin/permissions', needs: '/api/permissions' },
 ]

@@ -1,6 +1,7 @@
-package vn.stu.mvp.employee;
+package vn.stu.mvp.department;
 
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -18,35 +19,41 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.stu.mvp.common.PageResponse;
 
 @RestController
-@RequestMapping("/api/employees")
-public class EmployeeController {
+@RequestMapping("/api/departments")
+public class DepartmentController {
 
-    private final EmployeeService service;
+    private final DepartmentService service;
 
-    public EmployeeController(EmployeeService service) {
+    public DepartmentController(DepartmentService service) {
         this.service = service;
     }
 
     @GetMapping
-    public PageResponse<EmployeeResponse> findAll(
+    public PageResponse<DepartmentResponse> findAll(
             @RequestParam(required = false) String keyword,
-            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 10, sort = "code", direction = Sort.Direction.ASC) Pageable pageable) {
         return service.findAll(keyword, pageable);
     }
 
+    /** Sơ đồ tổ chức. Quyền: như xem chi tiết phòng ban (GET /api/departments/{id}). */
+    @GetMapping("/tree")
+    public List<DepartmentTreeNode> tree() {
+        return service.tree();
+    }
+
     @GetMapping("/{id}")
-    public EmployeeResponse findById(@PathVariable Long id) {
+    public DepartmentResponse findById(@PathVariable Long id) {
         return service.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EmployeeResponse create(@Valid @RequestBody EmployeeRequest request) {
+    public DepartmentResponse create(@Valid @RequestBody DepartmentRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
-    public EmployeeResponse update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest request) {
+    public DepartmentResponse update(@PathVariable Long id, @Valid @RequestBody DepartmentRequest request) {
         return service.update(id, request);
     }
 

@@ -7,34 +7,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import vn.stu.mvp.ApiTestSupport;
-import vn.stu.mvp.employee.EmployeeRepository;
 
 class DashboardApiTest extends ApiTestSupport {
 
-    @Autowired EmployeeRepository employees;
-
     @Test
-    void countsEverythingAndGroupsEmployeesByDepartment() throws Exception {
-        employees.deleteAll();
+    void countsEmployeesByDepartment() throws Exception {
         String token = adminToken();
-        String[] departments = {"Phòng A", "Phòng B", "Phòng B"};
-        for (int i = 0; i < departments.length; i++) {
-            mvc.perform(as(json(post("/api/employees"), """
-                            {"employeeCode":"DB%d","fullName":"Nhân viên %d","email":"db%d@example.com","department":"%s"}"""
-                            .formatted(i, i, i, departments[i])), token))
+        long deptId = id(mvc.perform(as(json(post("/api/departments"),
+                        "{\"code\":\"%s\",\"name\":\"Phòng Thống kê\"}".formatted(unique("TK"))), token))
+                .andExpect(status().isCreated()).andReturn());
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(as(json(post("/api/users"), """
+                            {"name":"Nhân viên %d","email":"%s","password":"%s","departmentId":%d}"""
+                            .formatted(i, uniqueEmail(), USER_PASSWORD, deptId)), token))
                     .andExpect(status().isCreated());
         }
         mvc.perform(as(get("/api/dashboard"), token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalEmployees").value(3))
-                .andExpect(jsonPath("$.totalUsers", greaterThanOrEqualTo(1)))
-                .andExpect(jsonPath("$.totalRoles", greaterThanOrEqualTo(3)))
-                .andExpect(jsonPath("$.totalPermissions", greaterThanOrEqualTo(26)))
-                .andExpect(jsonPath("$.employeesByDepartment[0].name").value("Phòng B"))
-                .andExpect(jsonPath("$.employeesByDepartment[0].total").value(2))
-                .andExpect(jsonPath("$.employeesByDepartment[1].total").value(1));
-        employees.deleteAll();
+                .andExpect(jsonPath("$.totalEmployees", greaterThanOrEqualTo(4)))
+                .andExpect(jsonPath("$.totalDepartments", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.totalPermissions", greaterThanOrEqualTo(40)))
+                .andExpect(jsonPath("$.employeesByDepartment[?(@.id == " + deptId + ")].total").value(3));
     }
 }

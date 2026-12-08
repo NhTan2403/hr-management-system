@@ -1,25 +1,48 @@
 package vn.stu.mvp.user;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import vn.stu.mvp.common.Ref;
 
-public record UserResponse(Long id, String name, String email, Integer age, Gender gender, String address,
-                           String avatar, Ref company, List<Ref> roles, boolean mustChangePassword,
-                           Instant createdAt, Instant updatedAt) {
-
-    /** Chỉ id và tên, dùng cho công ty và vai trò lồng bên trong. */
-    public record Ref(Long id, String name) {
-    }
+/**
+ * Hồ sơ nhân viên. Mật khẩu không bao giờ có ở đây.
+ * Lương (baseSalary, allowance) chỉ trả cho Phòng nhân sự / Quản trị viên và chính chủ; người khác nhận null.
+ */
+public record UserResponse(Long id, String employeeCode, String name, String email, String avatar, String phone,
+                           Gender gender, LocalDate dateOfBirth, String address, MaritalStatus maritalStatus,
+                           String idNumber, LocalDate idIssueDate, String idIssuePlace,
+                           Ref company, Ref department, Ref position, Ref manager,
+                           EmploymentType employmentType, LocalDate startDate, LocalDate officialDate,
+                           Long baseSalary, Long allowance, String taxCode, String socialInsuranceNo,
+                           long dependentsCount, EmployeeStatus status, LocalDate resignDate, String resignReason,
+                           List<Ref> roles, boolean mustChangePassword, Instant createdAt, Instant updatedAt) {
 
     public static UserResponse from(User u) {
-        Ref company = u.getCompany() == null ? null
-                : new Ref(u.getCompany().getId(), u.getCompany().getName());
+        return from(u, 0, true);
+    }
+
+    public static UserResponse from(User u, long dependentsCount, boolean showSalary) {
         List<Ref> roles = u.getRoles().stream()
                 .map(r -> new Ref(r.getId(), r.getName()))
                 .sorted(Comparator.comparing(Ref::id))
                 .toList();
-        return new UserResponse(u.getId(), u.getName(), u.getEmail(), u.getAge(), u.getGender(), u.getAddress(),
-                u.getAvatar(), company, roles, u.isMustChangePassword(), u.getCreatedAt(), u.getUpdatedAt());
+        return new UserResponse(u.getId(), u.getEmployeeCode(), u.getName(), u.getEmail(), u.getAvatar(), u.getPhone(),
+                u.getGender(), u.getDateOfBirth(), u.getAddress(), u.getMaritalStatus(),
+                u.getIdNumber(), u.getIdIssueDate(), u.getIdIssuePlace(),
+                ref(u.getCompany() == null ? null : u.getCompany().getId(), u.getCompany() == null ? null : u.getCompany().getName()),
+                ref(u.getDepartment() == null ? null : u.getDepartment().getId(), u.getDepartment() == null ? null : u.getDepartment().getName()),
+                ref(u.getPosition() == null ? null : u.getPosition().getId(), u.getPosition() == null ? null : u.getPosition().getName()),
+                ref(u.getManager() == null ? null : u.getManager().getId(), u.getManager() == null ? null : u.getManager().getName()),
+                u.getEmploymentType(), u.getStartDate(), u.getOfficialDate(),
+                showSalary ? u.getBaseSalary() : null, showSalary ? u.getAllowance() : null,
+                u.getTaxCode(), u.getSocialInsuranceNo(), dependentsCount,
+                u.getStatus(), u.getResignDate(), u.getResignReason(),
+                roles, u.isMustChangePassword(), u.getCreatedAt(), u.getUpdatedAt());
+    }
+
+    private static Ref ref(Long id, String name) {
+        return id == null ? null : new Ref(id, name);
     }
 }

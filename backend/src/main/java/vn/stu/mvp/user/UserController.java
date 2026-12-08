@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.stu.mvp.common.PageResponse;
 import vn.stu.mvp.security.JwtService;
 
+/** Hồ sơ nhân sự. Trưởng phòng chỉ thấy nhân viên phòng mình (xem DataScope). */
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -33,26 +34,44 @@ public class UserController {
     @GetMapping
     public PageResponse<UserResponse> findAll(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) EmployeeStatus status,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) Long positionId,
+            @RequestParam(required = false) EmploymentType employmentType,
             @RequestParam(required = false) Long companyId,
-            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.findAll(keyword, companyId, pageable);
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.findAll(new UserService.Filter(keyword, status, departmentId, positionId, employmentType,
+                companyId), pageable, JwtService.userId(jwt));
     }
 
     @GetMapping("/{id}")
-    public UserResponse findById(@PathVariable Long id) {
-        return service.findById(id);
+    public UserResponse findById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.findById(id, JwtService.userId(jwt));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@Valid @RequestBody UserCreateRequest request) {
-        return service.create(request);
+    public UserResponse create(@Valid @RequestBody UserCreateRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return service.create(request, JwtService.userId(jwt));
     }
 
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request,
                                @AuthenticationPrincipal Jwt jwt) {
         return service.update(id, request, JwtService.userId(jwt));
+    }
+
+    @PutMapping("/{id}/status")
+    public UserResponse changeStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest request,
+                                     @AuthenticationPrincipal Jwt jwt) {
+        return service.changeStatus(id, request, JwtService.userId(jwt));
+    }
+
+    @PutMapping("/{id}/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest request) {
+        service.resetPassword(id, request);
     }
 
     @DeleteMapping("/{id}")

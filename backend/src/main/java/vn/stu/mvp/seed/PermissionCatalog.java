@@ -1,0 +1,71 @@
+package vn.stu.mvp.seed;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Danh mục quyền mặc định và vai trò nào được cấp sẵn. SUPER_ADMIN luôn có toàn quyền nên không liệt kê.
+ * Quyền mới thêm vào đây sẽ được tạo khi khởi động và cấp cho các vai trò mặc định đã có
+ * (kể cả trên cơ sở dữ liệu đang chạy), nhưng không đụng tới quyền mà quản trị viên đã chỉnh tay.
+ */
+final class PermissionCatalog {
+
+    static final String HR = "HR";
+    static final String MANAGER = "MANAGER";
+    static final String USER = "USER";
+
+    record Entry(String name, String apiPath, String method, String module, Set<String> roles) {
+    }
+
+    private PermissionCatalog() {
+    }
+
+    static List<Entry> all() {
+        List<Entry> list = new ArrayList<>();
+        // Hồ sơ nhân sự (kèm tài khoản)
+        list.add(new Entry("Xem danh sách nhân sự", "/api/users", "GET", "USER", Set.of(HR, MANAGER)));
+        list.add(new Entry("Xem hồ sơ nhân sự", "/api/users/{id}", "GET", "USER", Set.of(HR, MANAGER)));
+        list.add(new Entry("Thêm nhân sự", "/api/users", "POST", "USER", Set.of(HR)));
+        list.add(new Entry("Sửa hồ sơ nhân sự", "/api/users/{id}", "PUT", "USER", Set.of(HR)));
+        list.add(new Entry("Xóa tài khoản", "/api/users/{id}", "DELETE", "USER", Set.of()));
+        list.add(new Entry("Đổi tình trạng làm việc", "/api/users/{id}/status", "PUT", "USER", Set.of(HR)));
+        list.add(new Entry("Cấp lại mật khẩu tạm", "/api/users/{id}/reset-password", "PUT", "USER", Set.of(HR)));
+        list.add(new Entry("Xem mục hồ sơ (ngân hàng, học vấn…)", "/api/users/{id}/*", "GET", "USER", Set.of(HR, MANAGER)));
+        list.add(new Entry("Thêm mục hồ sơ", "/api/users/{id}/*", "POST", "USER", Set.of(HR)));
+        list.add(new Entry("Sửa mục hồ sơ", "/api/users/{id}/*/{subId}", "PUT", "USER", Set.of(HR)));
+        list.add(new Entry("Xóa mục hồ sơ", "/api/users/{id}/*/{subId}", "DELETE", "USER", Set.of(HR)));
+        list.add(new Entry("Xem danh bạ", "/api/directory", "GET", "DIRECTORY", Set.of(HR, MANAGER, USER)));
+        // Tổ chức
+        crud(list, "DEPARTMENT", "/api/departments", "phòng ban", Set.of(HR, MANAGER, USER), Set.of(HR));
+        crud(list, "POSITION", "/api/positions", "vị trí công việc", Set.of(HR, MANAGER, USER), Set.of(HR));
+        crud(list, "COMPANY", "/api/companies", "công ty", Set.of(HR), Set.of());
+        // Hệ thống
+        crud(list, "ROLE", "/api/roles", "vai trò", Set.of(), Set.of());
+        list.add(new Entry("Xem danh sách vai trò", "/api/roles", "GET", "ROLE", Set.of(HR)));
+        crud(list, "PERMISSION", "/api/permissions", "quyền", Set.of(), Set.of());
+        list.add(new Entry("Xem tổng quan", "/api/dashboard", "GET", "DASHBOARD", Set.of(HR)));
+        // Nghỉ phép
+        list.add(new Entry("Xem danh sách đơn nghỉ phép", "/api/leaves", "GET", "LEAVE", Set.of(HR)));
+        list.add(new Entry("Xem chi tiết đơn nghỉ phép", "/api/leaves/{id}", "GET", "LEAVE", Set.of(HR)));
+        list.add(new Entry("Duyệt / từ chối đơn nghỉ phép", "/api/leaves/{id}/*", "PUT", "LEAVE", Set.of(HR)));
+        return dedupe(list);
+    }
+
+    /** Xem (danh sách + chi tiết) cấp cho viewRoles; thêm / sửa / xóa cấp cho editRoles. */
+    private static void crud(List<Entry> list, String module, String path, String label, Set<String> viewRoles,
+                             Set<String> editRoles) {
+        list.add(new Entry("Xem danh sách " + label, path, "GET", module, viewRoles));
+        list.add(new Entry("Xem chi tiết " + label, path + "/{id}", "GET", module, viewRoles));
+        list.add(new Entry("Thêm " + label, path, "POST", module, editRoles));
+        list.add(new Entry("Sửa " + label, path + "/{id}", "PUT", module, editRoles));
+        list.add(new Entry("Xóa " + label, path + "/{id}", "DELETE", module, editRoles));
+    }
+
+    /** Cùng (đường dẫn, phương thức) khai báo nhiều lần thì lấy lần sau cùng. */
+    private static List<Entry> dedupe(List<Entry> list) {
+        java.util.Map<String, Entry> map = new java.util.LinkedHashMap<>();
+        for (Entry e : list) map.put(e.method() + " " + e.apiPath(), e);
+        return new ArrayList<>(map.values());
+    }
+}

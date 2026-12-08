@@ -7,11 +7,16 @@ import Button from './Button'
 // Mỗi mục menu chỉ hiện khi người dùng có quyền xem danh sách tương ứng.
 const NAV = [
   { to: '/admin', label: 'Tổng quan', end: true },
-  { to: '/admin/employees', label: 'Nhân viên', needs: '/api/employees' },
+  { group: 'Nhân sự' },
+  { to: '/admin/employees', label: 'Hồ sơ nhân sự', needs: '/api/users' },
   { to: '/admin/leaves', label: 'Duyệt nghỉ phép', needs: '/api/leaves' },
+  { group: 'Tổ chức' },
+  { to: '/admin/org', label: 'Sơ đồ tổ chức', needs: '/api/departments' },
+  { to: '/admin/departments', label: 'Phòng ban', needs: '/api/departments', write: true },
+  { to: '/admin/positions', label: 'Vị trí công việc', needs: '/api/positions', write: true },
   { to: '/admin/companies', label: 'Công ty', needs: '/api/companies' },
-  { to: '/admin/users', label: 'Người dùng', needs: '/api/users' },
-  { to: '/admin/roles', label: 'Vai trò', needs: '/api/roles' },
+  { group: 'Hệ thống' },
+  { to: '/admin/roles', label: 'Vai trò', needs: '/api/roles', write: true },
   { to: '/admin/permissions', label: 'Quyền', needs: '/api/permissions' },
 ]
 
@@ -22,7 +27,10 @@ export default function AdminLayout() {
   // Chọn một mục thì đóng menu trên điện thoại
   const closeMenu = () => setMenuOpen(false)
 
-  const items = NAV.filter((item) => !item.needs || can('GET', item.needs))
+  // write: chỉ hiện với người sửa được (Trưởng phòng chỉ xem sơ đồ, không vào trang quản lý phòng ban)
+  const visible = NAV.filter((item) => item.group || ((!item.needs || can('GET', item.needs)) && (!item.write || can('POST', item.needs))))
+  // Bỏ tiêu đề nhóm không còn mục nào bên dưới
+  const items = visible.filter((item, i) => !item.group || (visible[i + 1] && !visible[i + 1].group))
 
   return (
     <div className="min-h-dvh lg:pl-60">
@@ -44,7 +52,9 @@ export default function AdminLayout() {
           </span>
         </Link>
         <nav aria-label="Menu chính" className="flex-1 space-y-1 overflow-y-auto p-3">
-          {items.map((item) => (
+          {items.map((item) => item.group ? (
+            <p key={item.group} className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase first:pt-0">{item.group}</p>
+          ) : (
             <NavLink
               key={item.to}
               to={item.to}
@@ -62,7 +72,7 @@ export default function AdminLayout() {
           <Link to="/" className="block rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-600">
             ← Sang trang nhân viên
           </Link>
-          <p className="px-3 pt-2 text-xs text-slate-400">Phiên bản 2.2.0</p>
+          <p className="px-3 pt-2 text-xs text-slate-400">Phiên bản 2.3.0</p>
         </div>
       </aside>
       {menuOpen && <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={closeMenu} aria-hidden="true" />}

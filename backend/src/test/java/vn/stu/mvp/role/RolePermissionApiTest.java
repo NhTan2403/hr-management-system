@@ -36,9 +36,13 @@ class RolePermissionApiTest extends ApiTestSupport {
 
     @Test
     void seededCatalogueIsListed() throws Exception {
-        mvc.perform(as(get("/api/permissions?keyword=/api/employees&size=50"), admin))
+        mvc.perform(as(get("/api/permissions?keyword=/api/departments&size=50"), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.meta.total").value(5));
+        mvc.perform(as(get("/api/permissions?keyword=/api/employees&size=50"), admin))
+                .andExpect(jsonPath("$.meta.total").value(0));
+        mvc.perform(as(get("/api/roles?keyword=MANAGER"), admin))
+                .andExpect(jsonPath("$.result[0].name").value("MANAGER"));
         mvc.perform(as(get("/api/roles?keyword=HR"), admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result[0].name").value("HR"))

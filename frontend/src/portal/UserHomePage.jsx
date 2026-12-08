@@ -31,8 +31,8 @@ export default function UserHomePage() {
 
   const shortcuts = [
     { to: '/leaves', title: 'Xin nghỉ phép', text: 'Tạo đơn và xem kết quả duyệt' },
-    can('GET', '/api/employees') && { to: '/directory', title: 'Danh bạ nhân viên', text: 'Tìm email, phòng ban đồng nghiệp' },
-    { to: '/profile', title: 'Hồ sơ cá nhân', text: 'Cập nhật thông tin, ảnh, mật khẩu' },
+    can('GET', '/api/directory') && { to: '/directory', title: 'Danh bạ nhân viên', text: 'Tìm email, số điện thoại đồng nghiệp' },
+    { to: '/profile', title: 'Hồ sơ của tôi', text: 'Thông tin cá nhân, công việc, ngân hàng, gia đình' },
   ].filter(Boolean)
 
   return (

@@ -5,7 +5,7 @@ const AuthContext = createContext(null)
 
 // Có một trong các quyền này thì là người quản trị (SUPER_ADMIN, HR…); vai trò USER chỉ có quyền xem.
 const ADMIN_ABILITIES = [
-  ['POST', '/api/employees'],
+  ['POST', '/api/departments'],
   ['POST', '/api/companies'],
   ['GET', '/api/leaves'],
   ['GET', '/api/users'],
@@ -56,6 +56,8 @@ export function AuthProvider({ children }) {
       reloadUser: loadMe,
       /** Người đang đăng nhập có được gọi API này không? Dùng để ẩn/hiện nút và mục menu. */
       can,
+      /** Quản trị viên (toàn quyền), ví dụ để hiện đủ danh sách vai trò khi gán. */
+      superAdmin: Boolean(me?.superAdmin),
       /** Được vào giao diện quản trị khi có ít nhất một quyền quản lý (không chỉ xem). */
       isAdmin: ADMIN_ABILITIES.some(([method, path]) => can(method, path)),
       async login(email, password) {

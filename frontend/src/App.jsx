@@ -11,14 +11,17 @@ import { FullPageMessage } from './components/States'
 import { ToastProvider } from './components/Toast'
 import UserLayout from './components/UserLayout'
 import DashboardPage from './dashboard/DashboardPage'
-import EmployeePage from './employee/EmployeePage'
+import DepartmentPage from './department/DepartmentPage'
+import EmployeeListPage from './employee/EmployeeListPage'
+import EmployeeProfilePage from './employee/EmployeeProfilePage'
 import LeaveReviewPage from './leave/LeaveReviewPage'
 import MyLeavesPage from './leave/MyLeavesPage'
 import PermissionPage from './permission/PermissionPage'
 import DirectoryPage from './portal/DirectoryPage'
 import UserHomePage from './portal/UserHomePage'
 import RolePage from './role/RolePage'
-import UserPage from './user/UserPage'
+import OrgChartPage from './org/OrgChartPage'
+import PositionPage from './position/PositionPage'
 
 function NotFoundPage() {
   const home = useHome()
@@ -49,7 +52,8 @@ export default function App() {
                 <Route element={<UserLayout />}>
                   <Route index element={<UserHomePage />} />
                   <Route path="/leaves" element={<MyLeavesPage />} />
-                  <Route path="/directory" element={<RequirePermission path="/api/employees"><DirectoryPage /></RequirePermission>} />
+                  <Route path="/directory" element={<RequirePermission path="/api/directory"><DirectoryPage /></RequirePermission>} />
+                  <Route path="/org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
@@ -57,10 +61,13 @@ export default function App() {
                   <Route element={<AdminLayout />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="profile" element={<ProfilePage />} />
-                    <Route path="employees" element={<RequirePermission path="/api/employees"><EmployeePage /></RequirePermission>} />
+                    <Route path="employees" element={<RequirePermission path="/api/users"><EmployeeListPage /></RequirePermission>} />
+                    <Route path="employees/:id" element={<RequirePermission path="/api/users"><EmployeeProfilePage /></RequirePermission>} />
+                    <Route path="departments" element={<RequirePermission path="/api/departments"><DepartmentPage /></RequirePermission>} />
+                    <Route path="positions" element={<RequirePermission path="/api/positions"><PositionPage /></RequirePermission>} />
+                    <Route path="org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
                     <Route path="leaves" element={<RequirePermission path="/api/leaves"><LeaveReviewPage /></RequirePermission>} />
                     <Route path="companies" element={<RequirePermission path="/api/companies"><CompanyPage /></RequirePermission>} />
-                    <Route path="users" element={<RequirePermission path="/api/users"><UserPage /></RequirePermission>} />
                     <Route path="roles" element={<RequirePermission path="/api/roles"><RolePage /></RequirePermission>} />
                     <Route path="permissions" element={<RequirePermission path="/api/permissions"><PermissionPage /></RequirePermission>} />
                     <Route path="*" element={<NotFoundPage />} />

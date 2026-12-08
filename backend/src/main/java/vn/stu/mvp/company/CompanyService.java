@@ -8,6 +8,7 @@ import vn.stu.mvp.common.NotFoundException;
 import vn.stu.mvp.common.PageResponse;
 import vn.stu.mvp.common.Sorts;
 import vn.stu.mvp.common.Texts;
+import vn.stu.mvp.department.DepartmentRepository;
 import vn.stu.mvp.user.UserRepository;
 
 @Service
@@ -17,10 +18,13 @@ public class CompanyService {
 
     private final CompanyRepository repository;
     private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
 
-    public CompanyService(CompanyRepository repository, UserRepository userRepository) {
+    public CompanyService(CompanyRepository repository, UserRepository userRepository,
+                          DepartmentRepository departmentRepository) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -52,6 +56,7 @@ public class CompanyService {
     public void delete(Long id) {
         get(id);
         userRepository.clearCompany(id);
+        departmentRepository.clearCompany(id);
         repository.deleteById(id);
     }
 

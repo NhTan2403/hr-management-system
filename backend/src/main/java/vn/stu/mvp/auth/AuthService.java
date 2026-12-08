@@ -28,6 +28,7 @@ import vn.stu.mvp.common.UnauthorizedException;
 import vn.stu.mvp.role.Role;
 import vn.stu.mvp.role.RoleRepository;
 import vn.stu.mvp.security.JwtService;
+import vn.stu.mvp.user.EmployeeStatus;
 import vn.stu.mvp.user.User;
 import vn.stu.mvp.user.UserRepository;
 import vn.stu.mvp.user.UserResponse;
@@ -64,6 +65,9 @@ public class AuthService {
         if (user == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new UnauthorizedException("Email hoặc mật khẩu không đúng");
         }
+        if (user.getStatus() == EmployeeStatus.RESIGNED) {
+            throw new UnauthorizedException("Tài khoản đã ngừng hoạt động do nhân viên đã nghỉ việc");
+        }
         return issueTokens(user);
     }
 
@@ -74,6 +78,9 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException(SESSION_EXPIRED));
         User user = stored.getUser();
         refreshTokenRepository.delete(stored);
+        if (user.getStatus() == EmployeeStatus.RESIGNED) {
+            throw new UnauthorizedException(SESSION_EXPIRED);
+        }
         if (stored.getExpiresAt().isBefore(Instant.now())) {
             throw new UnauthorizedException(SESSION_EXPIRED);
         }
@@ -103,11 +110,21 @@ public class AuthService {
     @Transactional
     public UserResponse updateProfile(Long userId, ProfileRequest request) {
         User user = currentUser(userId);
+        if (request.dateOfBirth() != null && request.dateOfBirth().isAfter(java.time.LocalDate.now().minusYears(15))) {
+            throw new BadRequestException("Nhân viên phải từ đủ 15 tuổi trở lên");
+        }
         user.setName(request.name().trim());
-        user.setAge(request.age());
         user.setGender(request.gender());
+        user.setDateOfBirth(request.dateOfBirth());
+        user.setPhone(Texts.trimToNull(request.phone()));
         user.setAddress(Texts.trimToNull(request.address()));
         user.setAvatar(Texts.trimToNull(request.avatar()));
+        user.setMaritalStatus(request.maritalStatus());
+        user.setIdNumber(Texts.trimToNull(request.idNumber()));
+        user.setIdIssueDate(request.idIssueDate());
+        user.setIdIssuePlace(Texts.trimToNull(request.idIssuePlace()));
+        user.setTaxCode(Texts.trimToNull(request.taxCode()));
+        user.setSocialInsuranceNo(Texts.trimToNull(request.socialInsuranceNo()));
         return UserResponse.from(userRepository.saveAndFlush(user));
     }
 

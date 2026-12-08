@@ -101,12 +101,14 @@ class AuthApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.superAdmin").value(false))
                 .andExpect(jsonPath("$.user.roles[0].name").value("USER"));
-        // Nhân viên chỉ có quyền xem danh bạ
+        // Nhân viên chỉ xem được danh bạ, phòng ban, vị trí (sơ đồ tổ chức)
         mvc.perform(as(get("/api/auth/me"), token))
-                .andExpect(jsonPath("$.permissions.length()").value(1))
-                .andExpect(jsonPath("$.permissions[0].method").value("GET"))
-                .andExpect(jsonPath("$.permissions[0].apiPath").value("/api/employees"));
-        mvc.perform(as(get("/api/employees"), token)).andExpect(status().isOk());
+                .andExpect(jsonPath("$.permissions.length()").value(5))
+                .andExpect(jsonPath("$.permissions[?(@.method != 'GET')]").isEmpty());
+        mvc.perform(as(get("/api/directory"), token)).andExpect(status().isOk());
+        mvc.perform(as(get("/api/departments/tree"), token)).andExpect(status().isOk());
+        mvc.perform(as(json(post("/api/departments"), "{\"code\":\"X\",\"name\":\"X\"}"), token))
+                .andExpect(status().isForbidden());
         mvc.perform(as(get("/api/dashboard"), token)).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/companies"), token)).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/users"), token))
