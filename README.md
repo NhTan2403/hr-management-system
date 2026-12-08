@@ -40,7 +40,7 @@ Mỗi lần push lên `main`:
 2. Render (Auto-Deploy: After CI Checks Pass) chờ workflow trên chạy xanh rồi mới deploy backend; test hỏng thì không deploy. Nếu đặt secret `RENDER_DEPLOY_HOOK` thì workflow gọi thẳng Deploy Hook.
 3. Frontend được deploy lên Vercel (qua kết nối GitHub của Vercel; nếu đặt `VERCEL_TOKEN` thì workflow tự deploy bằng Vercel CLI).
 
-Tài liệu: [Nghiệp vụ, phạm vi, giới hạn](docs/NGHIEP_VU.md) · [API contract](docs/API_CONTRACT.md) · [Database](docs/DATABASE.md) · [Danh sách trang](docs/PAGES.md) · [Tiến độ và quyết định](docs/PROGRESS.md) · [Hướng dẫn đọc code](docs/HUONG_DAN_DOC_CODE.md)
+Tài liệu: [Nghiệp vụ, phạm vi, giới hạn](docs/NGHIEP_VU.md) · [Thiết kế bản 3.0](docs/DESIGN_V3.md) · [API contract](docs/API_CONTRACT.md) · [Database](docs/DATABASE.md) · [Danh sách trang](docs/PAGES.md) · [Tiến độ và quyết định](docs/PROGRESS.md) · [Hướng dẫn đọc code](docs/HUONG_DAN_DOC_CODE.md)
 
 ## Chạy trên máy
 
