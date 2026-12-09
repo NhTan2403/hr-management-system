@@ -14,6 +14,7 @@ const NAV = [
   { to: '/admin/decisions', label: 'Quyết định nhân sự', needs: '/api/decisions' },
   { to: '/admin/payroll', label: 'Kỳ lương', needs: '/api/payroll-periods' },
   { to: '/admin/rewards', label: 'Khen thưởng & vi phạm', needs: '/api/rewards' },
+  { to: '/admin/announcements', label: 'Nội quy & thông báo', needs: '/api/announcements' },
   { group: 'Chấm công & nghỉ phép' },
   { to: '/admin/attendance', label: 'Bảng công', needs: '/api/attendances' },
   { to: '/admin/leaves', label: 'Duyệt nghỉ phép', needs: '/api/leaves' },
