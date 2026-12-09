@@ -7,7 +7,7 @@ import { EMPLOYMENT_TYPE_OPTIONS, GENDER_OPTIONS, MARITAL_OPTIONS } from '../con
 export const EMPTY_EMPLOYEE = {
   name: '', email: '', password: '', employeeCode: '', gender: '', dateOfBirth: '', phone: '', address: '', avatar: '',
   maritalStatus: '', idNumber: '', idIssueDate: '', idIssuePlace: '', companyId: '', departmentId: '', positionId: '',
-  managerId: '', employmentType: '', startDate: '', officialDate: '', baseSalary: '', allowance: '', taxCode: '',
+  managerId: '', shiftId: '', employmentType: '', startDate: '', officialDate: '', baseSalary: '', allowance: '', taxCode: '',
   socialInsuranceNo: '', roleIds: [],
 }
 
@@ -19,7 +19,7 @@ export function employeeToValues(row) {
     name: row.name, email: row.email, employeeCode: s(row.employeeCode), gender: s(row.gender), dateOfBirth: s(row.dateOfBirth),
     phone: s(row.phone), address: s(row.address), avatar: s(row.avatar), maritalStatus: s(row.maritalStatus), idNumber: s(row.idNumber),
     idIssueDate: s(row.idIssueDate), idIssuePlace: s(row.idIssuePlace), companyId: s(row.company?.id), departmentId: s(row.department?.id),
-    positionId: s(row.position?.id), managerId: s(row.manager?.id), employmentType: s(row.employmentType), startDate: s(row.startDate),
+    positionId: s(row.position?.id), managerId: s(row.manager?.id), shiftId: s(row.shift?.id), employmentType: s(row.employmentType), startDate: s(row.startDate),
     officialDate: s(row.officialDate), baseSalary: s(row.baseSalary), allowance: s(row.allowance), taxCode: s(row.taxCode),
     socialInsuranceNo: s(row.socialInsuranceNo), roleIds: row.roles.map((r) => r.id),
   }
@@ -33,7 +33,7 @@ export function employeeToPayload(v, editing) {
     name: v.name, employeeCode: v.employeeCode, gender: nul(v.gender), dateOfBirth: nul(v.dateOfBirth), phone: v.phone,
     address: v.address, avatar: v.avatar, maritalStatus: nul(v.maritalStatus), idNumber: v.idNumber, idIssueDate: nul(v.idIssueDate),
     idIssuePlace: v.idIssuePlace, companyId: num(v.companyId), departmentId: num(v.departmentId), positionId: num(v.positionId),
-    managerId: num(v.managerId), employmentType: nul(v.employmentType), startDate: nul(v.startDate), officialDate: nul(v.officialDate),
+    managerId: num(v.managerId), shiftId: num(v.shiftId), employmentType: nul(v.employmentType), startDate: nul(v.startDate), officialDate: nul(v.officialDate),
     baseSalary: num(v.baseSalary), allowance: num(v.allowance), taxCode: v.taxCode, socialInsuranceNo: v.socialInsuranceNo,
     roleIds: v.roleIds,
   }
@@ -67,6 +67,7 @@ export default function EmployeeForm({ values, set, errors, editing }) {
   const people = useOptions('/api/users')
   const companies = useOptions('/api/companies')
   const roles = useOptions('/api/roles')
+  const shifts = useOptions('/api/shifts')
   const position = positions.items.find((p) => String(p.id) === String(values.positionId))
   const department = departments.items.find((d) => String(d.id) === String(values.departmentId))
   const positionOptions = positionsForDepartment(positions.items, departments.items, values.departmentId, values.positionId)
@@ -104,6 +105,7 @@ export default function EmployeeForm({ values, set, errors, editing }) {
           <SelectField label="Vị trí / chức danh" placeholder={positions.loading ? 'Đang tải…' : '— Chưa chọn —'} disabled={locked} hint={locked ? lockedHint : values.departmentId ? undefined : 'Chọn phòng ban để thấy vị trí riêng của phòng.'} options={positionOptions.map((p) => ({ value: p.id, label: p.department ? `${p.name} (${p.department.name})` : p.name }))} value={values.positionId} onChange={(v) => set('positionId', v)} error={errors.positionId} />
           <SelectField label="Quản lý trực tiếp" placeholder={people.loading ? 'Đang tải…' : '— Không có —'} options={people.items.filter((u) => u.status !== 'RESIGNED' && u.id !== editing?.id).map((u) => ({ value: u.id, label: u.name }))} value={values.managerId} onChange={(v) => set('managerId', v)} error={errors.managerId} />
           <SelectField label="Loại nhân sự" placeholder="— Chưa chọn —" options={EMPLOYMENT_TYPE_OPTIONS} value={values.employmentType} onChange={(v) => set('employmentType', v)} error={errors.employmentType} />
+          <SelectField label="Ca làm việc" placeholder={shifts.loading ? 'Đang tải…' : '— Ca mặc định —'} hint="Để trống: dùng ca đầu tiên trong danh mục ca" options={shifts.items.map((x) => ({ value: x.id, label: `${x.name} (${x.startTime.slice(0, 5)}–${x.endTime.slice(0, 5)})` }))} value={values.shiftId} onChange={(v) => set('shiftId', v)} error={errors.shiftId} />
           <TextField label="Ngày bắt đầu" type="date" value={values.startDate} onChange={(v) => set('startDate', v)} error={errors.startDate} />
           <TextField label="Ngày chính thức" type="date" min={values.startDate || undefined} value={values.officialDate} onChange={(v) => set('officialDate', v)} error={errors.officialDate} />
           {department?.company ? (

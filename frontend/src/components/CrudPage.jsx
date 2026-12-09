@@ -21,6 +21,8 @@ const PAGE_SIZE = 10
  * - rowLabel(row): tên hiển thị trong câu hỏi xác nhận xóa
  * - canDelete(row): trả false để ẩn nút Xóa của một dòng
  * - readOnly: chỉ xem (dùng ở giao diện nhân viên), ẩn mọi nút thêm/sửa/xóa
+ * - searchable: false để ẩn ô tìm kiếm (API không lọc theo từ khóa)
+ * - params: tham số lọc thêm gửi kèm khi tải danh sách (ví dụ { year: 2026 }); toolbar: ô lọc thêm cạnh ô tìm kiếm
  */
 export default function CrudPage({
   resource,
@@ -37,6 +39,9 @@ export default function CrudPage({
   canDelete = () => true,
   modalSize,
   readOnly = false,
+  params: extraParams,
+  toolbar,
+  searchable = true,
 }) {
   const { can } = useAuth()
   const toast = useToast()
@@ -56,7 +61,7 @@ export default function CrudPage({
     setLoading(true)
     setError('')
     try {
-      const params = { page: query.page, size: PAGE_SIZE, sort: query.sort }
+      const params = { page: query.page, size: PAGE_SIZE, sort: query.sort, ...extraParams }
       if (query.keyword) params.keyword = query.keyword
       const response = await http.get(resource, { params })
       if (id !== requestId.current) return // đã có lần tải mới hơn
@@ -71,7 +76,7 @@ export default function CrudPage({
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [resource, query])
+  }, [resource, query, extraParams])
 
   useEffect(() => {
     load()
@@ -181,18 +186,23 @@ export default function CrudPage({
       </div>
 
       <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 p-3">
-          <label className="sr-only" htmlFor="crud-search">
-            Tìm kiếm
-          </label>
-          <input
-            id="crud-search"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={searchPlaceholder || `Tìm ${names.singular}…`}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 sm:max-w-xs"
-          />
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3">
+          {toolbar}
+          {searchable && (
+            <>
+              <label className="sr-only" htmlFor="crud-search">
+                Tìm kiếm
+              </label>
+              <input
+                id="crud-search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={searchPlaceholder || `Tìm ${names.singular}…`}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 sm:max-w-xs"
+              />
+            </>
+          )}
         </div>
         <DataTable
           caption={`Danh sách ${names.singular}`}

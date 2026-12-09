@@ -7,6 +7,10 @@ import ProfilePage from './auth/ProfilePage'
 import CompanyPage from './company/CompanyPage'
 import ContractListPage from './contract/ContractListPage'
 import ContractPrintPage from './contract/ContractPrintPage'
+import HolidayPage from './attendance/HolidayPage'
+import MyAttendancePage from './attendance/MyAttendancePage'
+import ShiftPage from './attendance/ShiftPage'
+import TimesheetPage from './attendance/TimesheetPage'
 import AdminLayout from './components/AdminLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { FullPageMessage } from './components/States'
@@ -16,6 +20,7 @@ import DashboardPage from './dashboard/DashboardPage'
 import DepartmentPage from './department/DepartmentPage'
 import EmployeeListPage from './employee/EmployeeListPage'
 import EmployeeProfilePage from './employee/EmployeeProfilePage'
+import LeaveBalancePage from './leave/LeaveBalancePage'
 import LeaveReviewPage from './leave/LeaveReviewPage'
 import MyLeavesPage from './leave/MyLeavesPage'
 import PermissionPage from './permission/PermissionPage'
@@ -56,6 +61,7 @@ export default function App() {
                 <Route path="/admin/contracts/:id/print" element={<RequirePermission path="/api/contracts"><ContractPrintPage /></RequirePermission>} />
                 <Route element={<UserLayout />}>
                   <Route index element={<UserHomePage />} />
+                  <Route path="/attendance" element={<MyAttendancePage />} />
                   <Route path="/leaves" element={<MyLeavesPage />} />
                   <Route path="/directory" element={<RequirePermission path="/api/directory"><DirectoryPage /></RequirePermission>} />
                   <Route path="/org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
@@ -72,7 +78,11 @@ export default function App() {
                     <Route path="positions" element={<RequirePermission path="/api/positions"><PositionPage /></RequirePermission>} />
                     <Route path="org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
                     <Route path="contracts" element={<RequirePermission path="/api/contracts"><ContractListPage /></RequirePermission>} />
+                    <Route path="attendance" element={<RequirePermission path="/api/attendances"><TimesheetPage /></RequirePermission>} />
                     <Route path="leaves" element={<RequirePermission path="/api/leaves"><LeaveReviewPage /></RequirePermission>} />
+                    <Route path="leave-balances" element={<RequirePermission path="/api/leave-balances"><LeaveBalancePage /></RequirePermission>} />
+                    <Route path="shifts" element={<RequirePermission path="/api/shifts"><ShiftPage /></RequirePermission>} />
+                    <Route path="holidays" element={<RequirePermission path="/api/holidays"><HolidayPage /></RequirePermission>} />
                     <Route path="companies" element={<RequirePermission path="/api/companies"><CompanyPage /></RequirePermission>} />
                     <Route path="roles" element={<RequirePermission path="/api/roles"><RolePage /></RequirePermission>} />
                     <Route path="permissions" element={<RequirePermission path="/api/permissions"><PermissionPage /></RequirePermission>} />

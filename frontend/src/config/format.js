@@ -112,3 +112,51 @@ export function endOfTerm(start, months) {
   end.setUTCDate(end.getUTCDate() - 1)
   return end.toISOString().slice(0, 10)
 }
+
+// ----- Chấm công, nghỉ phép -----
+
+/** Số ngày dạng Việt Nam: 2 -> "2", 1.5 -> "1,5". */
+export function formatDays(value) {
+  if (value === null || value === undefined || value === '') return '0'
+  return String(Number(value)).replace('.', ',')
+}
+
+/** Tháng hiện tại dạng yyyy-MM theo giờ máy người dùng. */
+export function monthIso(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Cộng / trừ tháng: ("2026-01", -1) -> "2025-12". */
+export function addMonths(month, n) {
+  const [y, m] = month.split('-').map(Number)
+  return monthIso(new Date(y, m - 1 + n, 1))
+}
+
+/** "2026-11" -> "Tháng 11/2026" */
+export function monthLabel(month) {
+  const [y, m] = month.split('-')
+  return `Tháng ${Number(m)}/${y}`
+}
+
+/** Mọi ngày trong tháng, dạng yyyy-MM-dd. */
+export function daysOfMonth(month) {
+  const [y, m] = month.split('-').map(Number)
+  const count = new Date(y, m, 0).getDate()
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
+}
+
+export const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+
+/** Thứ trong tuần của ngày yyyy-MM-dd: 0 = Chủ nhật. */
+export function weekday(iso) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d).getDay()
+}
+
+/** "08:05:00" -> "08:05" */
+export function formatTime(value) {
+  return value ? value.slice(0, 5) : '—'
+}
+
+/** Ký hiệu loại nghỉ trên bảng công. */
+export const LEAVE_SYMBOL = { ANNUAL: 'P', SICK: 'Ô', UNPAID: 'KL' }

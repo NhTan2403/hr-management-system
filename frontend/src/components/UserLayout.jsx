@@ -6,6 +6,7 @@ import Button from './Button'
 const NAV = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/profile', label: 'Của tôi' },
+  { to: '/attendance', label: 'Chấm công' },
   { to: '/leaves', label: 'Nghỉ phép' },
   { to: '/directory', label: 'Danh bạ', needs: '/api/directory' },
   { to: '/org', label: 'Sơ đồ tổ chức', needs: '/api/departments' },
@@ -66,7 +67,7 @@ export default function UserLayout() {
       <main id="main" className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-6 text-xs text-slate-400">Hệ Thống Quản Lý Nhân Sự · Phiên bản 2.4.0</footer>
+      <footer className="mx-auto max-w-5xl px-4 pb-6 text-xs text-slate-400">Hệ Thống Quản Lý Nhân Sự · Phiên bản 2.5.0</footer>
     </div>
   )
 }

@@ -2,23 +2,64 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import Button from '../components/Button'
 import DataTable, { Pagination } from '../components/DataTable'
-import { TextAreaField } from '../components/Fields'
+import { SelectField, TextAreaField } from '../components/Fields'
 import Modal from '../components/Modal'
-import { EmptyState } from '../components/States'
+import MonthPicker from '../components/MonthPicker'
+import { EmptyState, ErrorMessage, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
+import useOptions from '../components/useOptions'
 import { errorMessage, http } from '../config/api'
-import { formatDate, formatDateTime, LEAVE_STATUS_OPTIONS, LEAVE_TYPE_LABELS } from '../config/format'
+import { daysOfMonth, formatDate, formatDateTime, LEAVE_STATUS_OPTIONS, LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS, monthIso } from '../config/format'
+import { daysText, LeaveCalendar } from './LeaveParts'
 import LeaveStatus from './LeaveStatus'
 
 const FILTERS = [{ value: '', label: 'Tất cả' }, ...LEAVE_STATUS_OPTIONS]
 
-/** Quản trị viên / nhân sự xem toàn bộ đơn nghỉ và duyệt hoặc từ chối. */
+/** Lịch nghỉ tháng cho người duyệt: đơn đã duyệt và đang chờ. */
+function ReviewCalendar({ departments }) {
+  const [month, setMonth] = useState(monthIso())
+  const [departmentId, setDepartmentId] = useState('')
+  const [state, setState] = useState({ loading: true })
+  const load = useCallback(async () => {
+    setState({ loading: true })
+    try {
+      const days = daysOfMonth(month)
+      const [cal, pre] = await Promise.all([
+        http.get('/api/leaves/calendar', { params: { month, departmentId: departmentId || undefined } }),
+        http.get('/api/me/leaves/preview', { params: { startDate: days[0], endDate: days[days.length - 1] } }),
+      ])
+      setState({ leaves: cal.data, holidays: pre.data.holidays })
+    } catch (e) {
+      setState({ error: errorMessage(e) })
+    }
+  }, [month, departmentId])
+  useEffect(() => { load() }, [load])
+  return (
+    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-end gap-3">
+        <MonthPicker value={month} onChange={setMonth} id="review-month" />
+        <div className="w-full sm:w-56">
+          <SelectField label="Phòng ban" placeholder="Tất cả phòng ban" value={departmentId} onChange={setDepartmentId}
+            options={departments.map((d) => ({ value: String(d.id), label: d.name }))} />
+        </div>
+      </div>
+      {state.loading && <Loading text="Đang tải lịch nghỉ…" />}
+      {state.error && <ErrorMessage message={state.error} onRetry={load} />}
+      {state.leaves && <LeaveCalendar month={month} leaves={state.leaves} holidays={state.holidays} />}
+    </section>
+  )
+}
+
+/** Người duyệt xem đơn nghỉ (Phòng nhân sự: mọi đơn; Trưởng phòng: phòng mình) và duyệt hoặc từ chối. */
 export default function LeaveReviewPage() {
   const { can, user } = useAuth()
   const toast = useToast()
   const canReview = can('PUT', '/api/leaves/0/approve')
+  const allScope = can('GET', '/api/leave-balances')
+  const departments = useOptions('/api/departments')
+  const [tab, setTab] = useState('list')
 
-  const [query, setQuery] = useState({ page: 1, status: 'PENDING', keyword: '' })
+  const [query, setQuery] = useState({ page: 1, status: 'PENDING', keyword: '', type: '', departmentId: '' })
   const [search, setSearch] = useState('')
   const [data, setData] = useState({ result: [], meta: null })
   const [loading, setLoading] = useState(true)
@@ -33,6 +74,8 @@ export default function LeaveReviewPage() {
       const params = { page: query.page, size: 10 }
       if (query.status) params.status = query.status
       if (query.keyword) params.keyword = query.keyword
+      if (query.type) params.type = query.type
+      if (query.departmentId) params.departmentId = query.departmentId
       const response = await http.get('/api/leaves', { params })
       if (id !== requestId.current) return
       if (response.data.result.length === 0 && query.page > 1 && response.data.meta.pages < query.page) {
@@ -90,12 +133,17 @@ export default function LeaveReviewPage() {
   const columns = [
     {
       key: 'user', header: 'Người gửi',
-      render: (r) => <span className="whitespace-nowrap">{r.user.name}<span className="block text-xs text-slate-500">{r.user.email}</span></span>,
+      render: (r) => (
+        <span className="whitespace-nowrap">
+          {r.user.name}
+          <span className="block text-xs text-slate-500">{[r.user.employeeCode, r.user.department?.name].filter(Boolean).join(' · ') || r.user.email}</span>
+        </span>
+      ),
     },
     { key: 'type', header: 'Loại', className: 'whitespace-nowrap', render: (r) => LEAVE_TYPE_LABELS[r.type] },
     {
       key: 'range', header: 'Thời gian', className: 'whitespace-nowrap',
-      render: (r) => <>{formatDate(r.startDate)} – {formatDate(r.endDate)}<span className="block text-xs text-slate-500">{r.days} ngày</span></>,
+      render: (r) => <>{formatDate(r.startDate)} – {formatDate(r.endDate)}<span className="block text-xs text-slate-500">{daysText(r)}</span></>,
     },
     { key: 'reason', header: 'Lý do', render: (r) => <span className="line-clamp-2 min-w-40">{r.reason}</span> },
     { key: 'createdAt', header: 'Gửi lúc', className: 'whitespace-nowrap', render: (r) => formatDateTime(r.createdAt) },
@@ -127,10 +175,23 @@ export default function LeaveReviewPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Duyệt nghỉ phép</h1>
-        <p className="mt-0.5 text-sm text-slate-500">Đơn xin nghỉ do nhân viên gửi từ trang nhân viên.</p>
+        <p className="mt-0.5 text-sm text-slate-500">
+          {allScope ? 'Đơn nghỉ của mọi nhân viên.' : 'Đơn nghỉ của nhân viên các phòng bạn quản lý.'} Duyệt đơn phép năm sẽ trừ vào quỹ phép của nhân viên.
+        </p>
       </div>
 
-      <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div role="tablist" aria-label="Nội dung" className="flex gap-1 border-b border-slate-200">
+        {[['list', 'Đơn nghỉ'], ['calendar', 'Lịch nghỉ']].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === key ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'calendar' && <ReviewCalendar departments={departments.items} />}
+
+      <section hidden={tab !== 'list'} className="rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3">
           <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-1">
             {FILTERS.map((f) => (
@@ -145,13 +206,25 @@ export default function LeaveReviewPage() {
               </button>
             ))}
           </div>
+          <label className="sr-only" htmlFor="leave-type">Loại nghỉ</label>
+          <select id="leave-type" value={query.type} onChange={(e) => setQuery((q) => ({ ...q, type: e.target.value, page: 1 }))}
+            className="rounded-md border border-slate-300 px-2 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200">
+            <option value="">Mọi loại nghỉ</option>
+            {LEAVE_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="leave-dept">Phòng ban</label>
+          <select id="leave-dept" value={query.departmentId} onChange={(e) => setQuery((q) => ({ ...q, departmentId: e.target.value, page: 1 }))}
+            className="max-w-56 rounded-md border border-slate-300 px-2 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200">
+            <option value="">Mọi phòng ban</option>
+            {departments.items.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
           <label className="sr-only" htmlFor="leave-search">Tìm người gửi</label>
           <input
             id="leave-search"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm theo tên, email người gửi…"
+            placeholder="Tìm theo tên, mã nhân viên…"
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200 sm:ml-auto sm:max-w-xs"
           />
         </div>
@@ -185,15 +258,16 @@ export default function LeaveReviewPage() {
               <dt className="text-slate-500">Người gửi</dt><dd>{reviewing.leave.user.name}</dd>
               <dt className="text-slate-500">Loại</dt><dd>{LEAVE_TYPE_LABELS[reviewing.leave.type]}</dd>
               <dt className="text-slate-500">Thời gian</dt>
-              <dd>{formatDate(reviewing.leave.startDate)} – {formatDate(reviewing.leave.endDate)} ({reviewing.leave.days} ngày)</dd>
+              <dd>{formatDate(reviewing.leave.startDate)} – {formatDate(reviewing.leave.endDate)} ({daysText(reviewing.leave)})</dd>
               <dt className="text-slate-500">Lý do</dt><dd className="break-words">{reviewing.leave.reason}</dd>
             </dl>
             <TextAreaField
-              label="Ghi chú gửi nhân viên"
+              label={reviewing.approve ? 'Ghi chú gửi nhân viên' : 'Lý do từ chối'}
+              required={!reviewing.approve}
               maxLength={255}
               value={note}
               onChange={setNote}
-              hint={reviewing.approve ? 'Không bắt buộc' : 'Nên ghi lý do từ chối để nhân viên biết'}
+              hint={reviewing.approve ? 'Không bắt buộc' : 'Nhân viên sẽ thấy lý do này trên đơn của mình'}
             />
             {reviewError && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{reviewError}</p>}
             <div className="flex justify-end gap-2 pt-1">
