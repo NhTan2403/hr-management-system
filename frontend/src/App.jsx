@@ -20,6 +20,7 @@ import DashboardPage from './dashboard/DashboardPage'
 import DecisionListPage from './decision/DecisionListPage'
 import PayrollDetailPage from './payroll/PayrollDetailPage'
 import PayrollListPage from './payroll/PayrollListPage'
+import MyPayslipsPage from './payroll/MyPayslipsPage'
 import DepartmentPage from './department/DepartmentPage'
 import EmployeeListPage from './employee/EmployeeListPage'
 import EmployeeProfilePage from './employee/EmployeeProfilePage'
@@ -66,6 +67,7 @@ export default function App() {
                   <Route index element={<UserHomePage />} />
                   <Route path="/attendance" element={<MyAttendancePage />} />
                   <Route path="/leaves" element={<MyLeavesPage />} />
+                  <Route path="/payslips" element={<MyPayslipsPage />} />
                   <Route path="/directory" element={<RequirePermission path="/api/directory"><DirectoryPage /></RequirePermission>} />
                   <Route path="/org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
                   <Route path="/profile" element={<ProfilePage />} />

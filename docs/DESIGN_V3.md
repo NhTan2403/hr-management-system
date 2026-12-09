@@ -250,7 +250,7 @@ Thâm niên tự tính từ `start_date` (x năm y tháng z ngày), không lưu.
 |:---|:---|
 | period_id FK, user_id FK | UNIQUE (`period_id`, `user_id`) |
 | base_salary, allowance | Chụp từ hồ sơ lúc tính |
-| standard_days, actual_days | Công chuẩn; công thực = công chấm + phép năm được duyệt + ngày lễ |
+| standard_days, actual_days | Công chuẩn (đã trừ ngày lễ); công thực = công chấm + phép năm được duyệt (bản cài đặt không cộng ngày lễ, xem PROGRESS nhật ký 09/12) |
 | gross_salary | base_salary × actual_days / standard_days + allowance |
 | bonus, penalty | Tổng khen thưởng / vi phạm có tiền trong tháng (M8) |
 | insurance | 10,5% × base_salary (BHXH 8% + BHYT 1,5% + BHTN 1%) |

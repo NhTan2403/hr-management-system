@@ -4,8 +4,8 @@
 
 ## Hai giao diện
 
-- **Giao diện nhân viên** (`/`): trang chủ, chấm công (vào / ra ca), nghỉ phép (quỹ phép, gửi / rút đơn, lịch nghỉ của phòng), danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
-- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, hợp đồng, quyết định nhân sự, bảng công, duyệt nghỉ phép, quỹ phép năm, ca làm việc, ngày lễ, phòng ban, vị trí công việc, công ty, vai trò, quyền.
+- **Giao diện nhân viên** (`/`): trang chủ, chấm công (vào / ra ca), nghỉ phép (quỹ phép, gửi / rút đơn, lịch nghỉ của phòng), phiếu lương, danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, hợp đồng, quyết định nhân sự, kỳ lương, bảng công, duyệt nghỉ phép, quỹ phép năm, ca làm việc, ngày lễ, phòng ban, vị trí công việc, công ty, vai trò, quyền.
 
 Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
 
@@ -14,6 +14,7 @@
 - **Đăng nhập** bằng JWT; tự gia hạn phiên; đổi mật khẩu. Không có tự đăng ký: Phòng nhân sự tạo tài khoản khi thêm nhân viên, cấp lại mật khẩu tạm khi cần.
 - **Tổ chức**: phòng ban dạng cây có trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - **Hợp đồng lao động**: thử việc / có thời hạn / không thời hạn, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, bản in; lương và chức danh trong hồ sơ lấy theo hợp đồng.
+- **Lương**: kỳ lương tháng tính từ bảng công và hồ sơ; bảo hiểm, thuế TNCN theo quy định 2026 (thông số trong cấu hình); chốt kỳ, xuất Excel; nhân viên xem phiếu lương.
 - **Quyết định nhân sự**: bổ nhiệm, tăng lương, điều chuyển, giáng chức; nhân viên / Trưởng phòng đề xuất, Phòng nhân sự duyệt, tới ngày hiệu lực hồ sơ tự cập nhật; quá trình công tác và biểu đồ lương.
 - **Hồ sơ nhân sự**: thông tin công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; tình trạng làm việc (đang làm, tạm nghỉ, nghỉ việc). Trưởng phòng chỉ xem nhân viên phòng mình.
 - **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), số ngày chỉ tính ngày làm việc; quỹ phép năm theo thâm niên; Trưởng phòng duyệt đơn phòng mình, Phòng nhân sự duyệt mọi đơn; lịch nghỉ.
@@ -98,6 +99,7 @@ cd backend && SEED_SAMPLE_DATA=true SAMPLE_PASSWORD='<mật khẩu tự chọn>'
 | Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (xem "Đăng nhập lần đầu") |
 | Backend | `ADMIN_RESET_PASSWORD` | Chỉ đặt khi cần lấy lại tài khoản quản trị `ADMIN_EMAIL` (xem "Không còn đăng nhập được tài khoản quản trị"); xóa sau khi đăng nhập |
 | Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. **Nên đặt:** không đặt thì mỗi lần khởi động sinh khóa mới, mọi người bị đăng xuất sau mỗi lần deploy hoặc máy chủ ngủ rồi thức |
+| Backend | `PAYROLL_PERSONAL_DEDUCTION`, `PAYROLL_DEPENDENT_DEDUCTION`, `PAYROLL_INSURANCE_RATE`, `PAYROLL_EMPLOYER_INSURANCE_RATE`, `PAYROLL_INSURANCE_SALARY_CAP`, `PAYROLL_TAX_BRACKETS`, `PAYROLL_FLAT_TAX_RATE`, `PAYROLL_FLAT_TAX_THRESHOLD` | Thông số tính lương; không đặt thì dùng mức năm 2026 (xem `application.yml`) |
 | Backend | `UPLOAD_DIR` | Thư mục lưu ảnh tải lên, mặc định `./uploads` |
 | Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu (chỉ thêm một lần) |
 | Backend | `SAMPLE_PASSWORD` | Mật khẩu chung của tài khoản mẫu; không đặt thì tài khoản mẫu chưa đăng nhập được |

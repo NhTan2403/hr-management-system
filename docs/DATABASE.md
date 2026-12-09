@@ -10,6 +10,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V6__cham_cong_nghi_phep.sql` (bản 2.5.0): thêm `shifts`, `holidays`, `attendances`, `leave_balances`; cột `users.shift_id`, `leave_requests.working_days`; cấp cho vai trò `MANAGER` (nếu đã có) quyền xem và duyệt đơn nghỉ.
 - `V7__cai_dat_he_thong.sql`: bảng `system_settings` (`setting_key` PK, `setting_value`, `updated_at`) — cài đặt hệ thống dạng khóa – giá trị; hiện lưu chuỗi băm BCrypt của giá trị `ADMIN_RESET_PASSWORD` đã áp dụng (khóa `admin-reset:<email>`) để mỗi giá trị chỉ dùng một lần.
 - `V8__quyet_dinh_nhan_su.sql` (bản 2.6.0): bảng `career_decisions`.
+- `V9__luong.sql` (bản 2.7.0): bảng `payroll_periods`, `payslips`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -22,7 +23,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V8): 22 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
+**Đang có trong cơ sở dữ liệu (sau V9): 24 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -46,6 +47,10 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 | users – career_decisions | 1 – 0..N (người được quyết định), 1 – 0..N (người đề xuất), 0..1 – 0..N (người duyệt) | `career_decisions.user_id`, `proposed_by`, `reviewed_by` |
 | departments / positions – career_decisions | 0..1 – 0..N (trước và sau) | `old_department_id`, `new_department_id`, `old_position_id`, `new_position_id` |
+
+| payroll_periods – payslips | 1 – 0..N (mỗi người mỗi kỳ một phiếu) | `payslips.period_id`, UNIQUE (`period_id`, `user_id`) |
+| users – payslips | 1 – 0..N | `payslips.user_id` |
+| users – payroll_periods (người chốt) | 0..1 – 0..N | `payroll_periods.locked_by` |
 
 `holidays`, `system_settings` đứng riêng.
 
@@ -316,6 +321,44 @@ Quyết định nhân sự (bản 2.6.0, migration `V8`).
 - Xóa người dùng: xóa quyết định về họ, bỏ trống `reviewed_by`; người đã lập quyết định cho người khác thì không xóa được (cho nghỉ việc thay vì xóa). Phòng ban, vị trí đã nằm trong quyết định (hoặc hợp đồng, với vị trí) không xóa được.
 - Lương trong hồ sơ (`users.base_salary`, `position_id`, `department_id`) là bản sao của giá trị hiện hành: hợp đồng đang hiệu lực hoặc quyết định đã áp dụng gần nhất.
 
+## payroll_periods
+
+Kỳ lương tháng (bản 2.7.0, `V9`).
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| year, month | INT | NOT NULL, UNIQUE (`year`, `month`) | |
+| standard_days | DECIMAL(4,1) | NOT NULL | Công chuẩn (ngày làm việc, đã trừ ngày lễ) |
+| status | ENUM('DRAFT','LOCKED') | NOT NULL | |
+| locked_by | BIGINT | FK → users(id) | |
+| locked_at, calculated_at | DATETIME(6) | | |
+| personal_deduction, dependent_deduction | BIGINT | NOT NULL | Thông số đã dùng (đồng / tháng) |
+| insurance_rate, employer_insurance_rate | DECIMAL(6,4) | NOT NULL | 0,105 / 0,215 |
+| insurance_salary_cap | BIGINT | NOT NULL | Mức trần lương đóng bảo hiểm |
+| tax_brackets | VARCHAR(255) | NOT NULL | Biểu thuế dạng `mức trên:thuế suất,...` |
+| flat_tax_rate, flat_tax_threshold | DECIMAL(6,4), BIGINT | NOT NULL | Khấu trừ cố định cho thử việc / thực tập |
+| created_at, updated_at | DATETIME(6) | | |
+
+## payslips
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| period_id, user_id | BIGINT NOT NULL, FK | UNIQUE (`period_id`, `user_id`); chỉ mục `user_id` |
+| base_salary, allowance | BIGINT NOT NULL | Chụp từ hồ sơ lúc tính |
+| standard_days, actual_days | DECIMAL(4,1) NOT NULL | Công chuẩn; công thực = công chấm + phép năm |
+| insurance_allowance | BIGINT NOT NULL | Khoản bù bảo hiểm (người không thuộc diện đóng) |
+| gross_salary | BIGINT NOT NULL | Lương theo công + phụ cấp + khoản bù |
+| bonus, penalty | BIGINT NOT NULL | Từ khen thưởng / vi phạm (M8) |
+| insurance | BIGINT NOT NULL | Bảo hiểm người lao động |
+| dependents_count | INT NOT NULL | Người phụ thuộc đăng ký giảm trừ |
+| tax_method | ENUM('FLAT','PROGRESSIVE') NOT NULL | |
+| taxable_income, personal_income_tax, net_salary | BIGINT NOT NULL | |
+| created_at, updated_at | DATETIME(6) | |
+
+- Người đã có phiếu lương không xóa tài khoản được (giữ sổ lương); xóa người chốt kỳ thì bỏ trống `locked_by`.
+
 ## Chuyển dữ liệu ở V4
 
 1. Mỗi giá trị khác nhau của `employees.department` / `employees.position` (chữ tự do cũ) thành một dòng `departments` (mã `PB001`…) / `positions` (mã `VT001`…).
@@ -330,11 +373,12 @@ Quyết định nhân sự (bản 2.6.0, migration `V8`).
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 67 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 74 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
 5. Chưa có ca nào: tạo ca `HC` Hành chính 08:00 – 17:00 (nghỉ 60 phút, cho phép trễ 5 phút) để chấm công được ngay.
 6. Nếu `SEED_SAMPLE_DATA=true` và bảng `attendances` còn trống (`SampleTimeSeeder`): ngày lễ năm 2026 (gồm Tết, nghỉ bù) và các ngày lễ dương lịch cố định năm 2027 — Phòng nhân sự đối chiếu với thông báo của Nhà nước và thêm Tết âm lịch năm sau; ca sớm, ca chiều; chấm công từ đầu tháng trước tới hôm qua (đa số đúng giờ, một ít trễ, về sớm, nửa buổi, quên ra ca, vắng); 19 đơn nghỉ đủ trạng thái (đã duyệt trong năm, sắp tới, chờ duyệt, bị từ chối).
 7. Nếu `SEED_SAMPLE_DATA=true` và bảng `career_decisions` còn trống (`SampleDecisionSeeder`): 7 quyết định — 2 tăng lương đã áp dụng (hồ sơ đổi lương theo), 1 bổ nhiệm đã duyệt chờ hiệu lực, 3 đề xuất chờ duyệt (Trưởng phòng đề xuất, nhân viên tự đề xuất), 1 bị từ chối; ngày hiệu lực sau ngày bắt đầu hợp đồng đang hiệu lực, lương trong khung vị trí.
-8. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
+8. Nếu `SEED_SAMPLE_DATA=true` và chưa có kỳ lương nào (`SamplePayrollSeeder`): kỳ lương tháng trước tính bằng chính nghiệp vụ tính lương từ bảng công và hồ sơ mẫu, rồi chốt.
+9. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).

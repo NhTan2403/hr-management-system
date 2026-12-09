@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.6.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.7.0
 
 ## Đã xong
 
@@ -84,6 +84,15 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.7.0 — Lương (M7)
+- [x] Migration `V9`: `payroll_periods` (kèm thông số đã dùng), `payslips` (gồm khoản bù bảo hiểm, cách tính thuế)
+- [x] Thông số trong `app.payroll.*` (giảm trừ 15,5 / 6,2 triệu, bảo hiểm 10,5% trần 46,8 triệu, phần công ty 21,5%, biểu 5 bậc, khấu trừ 10% từ 5 triệu); kiểm tra khi khởi động
+- [x] Kỳ lương: tạo (tính ngay từ bảng công + hồ sơ), tính lại khi nháp, chốt sau cuối tháng, xóa nháp, xuất Excel; phiếu lương của tôi (kỳ đã chốt)
+- [x] Quy tắc theo Bộ luật Lao động, Luật BHXH 2024, Luật Thuế TNCN 2025 (xem NGHIEP_VU L10): công không cộng ngày lễ, quy tắc 14 ngày, thử việc / thực tập không đóng bảo hiểm và khấu trừ 10%, người nghỉ việc giữa tháng có phiếu
+- [x] Test tính tay cho đủ 5 bậc thuế, bậc 3 có người phụ thuộc và mức trần bảo hiểm, thử việc, quy tắc 14 ngày (96 test); Postman 145 request / 271 kiểm tra
+- [x] Giao diện: Kỳ lương, chi tiết kỳ (phiếu chi tiết từng dòng), trang Phiếu lương của nhân viên; dữ liệu mẫu kỳ lương tháng trước đã chốt
+- [x] Đẩy theo 4 đợt
+
 ### Bản 2.6.0 — Quyết định nhân sự (M4)
 - [x] Migration `V8`: bảng `career_decisions`; chặn xóa phòng ban / vị trí / tài khoản còn được quyết định (hoặc hợp đồng) tham chiếu
 - [x] Bổ nhiệm, tăng lương, điều chuyển, giáng chức: đề xuất → duyệt (cấp số `QD<năm>-<số>`) → áp dụng vào hồ sơ ngay hoặc bằng job khi tới ngày hiệu lực; từ chối có lý do; nghỉ việc thì hủy
@@ -122,6 +131,8 @@ Frontend
 - **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.
 
 ## Việc phải làm khi deploy
+
+Từ 2.6.0 lên 2.7.0: Flyway chạy `V9` (thêm `payroll_periods`, `payslips`); tự thêm 7 quyền `PAYROLL` cho HR. Thông số lương mặc định theo quy định 2026; muốn đổi đặt biến `PAYROLL_*` (xem `application.yml`). Có `SEED_SAMPLE_DATA=true` thì thêm kỳ lương mẫu tháng trước (đã chốt) khi chưa có kỳ nào.
 
 Từ 2.5.1 lên 2.6.0: Flyway chạy `V8` (thêm bảng `career_decisions`); lần khởi động đầu tự thêm 4 quyền `DECISION` cho HR (Trưởng phòng: xem, đề xuất). Có `SEED_SAMPLE_DATA=true` thì thêm quyết định mẫu khi bảng còn trống.
 
@@ -185,6 +196,11 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không tự sửa công, không tự sửa quỹ phép của chính mình | Giống quy tắc không tự duyệt đơn: người sửa dữ liệu chấm công / phép phải là người khác |
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
+| 2026-12-09 | Công thực = công chấm + phép năm, không cộng ngày lễ | Công chuẩn đã trừ ngày lễ; cộng ngày lễ vào tử số sẽ vượt mẫu số. Luật chỉ bắt buộc hưởng nguyên lương ngày lễ, cách quy đổi do doanh nghiệp chọn (thiết kế V3 ghi cộng ngày lễ — đã sửa cho khớp) |
+| 2026-12-09 | Thử việc / thực tập không đóng bảo hiểm, được trả thêm phần công ty đóng, thuế khấu trừ 10% | Luật BHXH 2024, Điều 168 Bộ luật Lao động; thiết kế V3 ghi 10,5% cho mọi người — đã sửa theo quy định |
+| 2026-12-09 | Tính phiếu cho cả người nghỉ việc giữa tháng | Người lao động được trả lương các ngày đã làm (Điều 48 Bộ luật Lao động); thiết kế V3 chỉ ghi ACTIVE / ON_LEAVE |
+| 2026-12-09 | Thông số thuế / bảo hiểm trong cấu hình và lưu vào từng kỳ; thêm cột ngoài thiết kế (`employer_insurance_rate`, `insurance_salary_cap`, `flat_tax_*`, `insurance_allowance`, `tax_method`, `calculated_at`) | Luật đổi thì sửa cấu hình, không sửa code; kỳ đã chốt vẫn giải thích được bằng thông số lúc tính |
+| 2026-12-09 | Chỉ chốt kỳ sau ngày cuối tháng; kỳ tháng hiện tại tạo được để xem trước | Tránh chốt khi bảng công chưa đủ |
 | 2026-12-09 | Quyết định chụp lại giá trị cũ cả lúc lập và lúc duyệt; ngày hiệu lực không trước quyết định đã áp dụng gần nhất | Giữa lúc lập và lúc duyệt hồ sơ có thể đổi (quyết định khác); kiểm tra theo giá trị mới nhất để không "tăng lương" thành giảm lương; cấm hồi tố trước quyết định đã áp dụng để lịch sử lương không đảo thứ tự |
 | 2026-12-09 | Trưởng phòng đề xuất được nhưng không thấy lương hiện tại | Thiết kế V3 không cho Trưởng phòng xem lương; Trưởng phòng chỉ thấy mức lương mình đề xuất |
 | 2026-12-09 | Rút đề xuất qua `DELETE /api/me/decisions/{id}` (người lập), không thêm quyền xóa chung | Chỉ người lập mới có lý do rút; quyết định đã xử lý là hồ sơ, không xóa |

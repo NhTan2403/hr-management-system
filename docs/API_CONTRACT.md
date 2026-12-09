@@ -347,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 67, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 74, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -356,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.6.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.7.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -515,6 +515,42 @@ Quy tắc (400 nếu sai): bổ nhiệm phải đổi vị trí; tăng lương c
 | DELETE | `/api/me/decisions/{id}` | Rút đề xuất **do mình lập** còn chờ duyệt → 204 (không phải người lập → 404, đã xử lý → 400) |
 | GET | `/api/me/salary-history` | Lịch sử lương của tôi |
 
+## 14. Lương
+
+Kỳ lương (`Period`): `{ id, year, month, standardDays, status: "DRAFT" | "LOCKED", lockedBy, lockedAt, calculatedAt, headcount, totalIncome, totalInsurance, totalTax, totalNet, settings: { personalDeduction, dependentDeduction, insuranceRate, employerInsuranceRate, insuranceSalaryCap, taxBrackets, flatTaxRate, flatTaxThreshold }, createdAt }`. `settings` là thông số đã dùng khi tính (chép từ cấu hình lúc tạo / tính lại; kỳ đã chốt giữ nguyên).
+
+Phiếu lương (`Payslip`): `{ id, periodId, year, month, periodStatus, employee: { id, employeeCode, name, avatar, department, position }, baseSalary, allowance, standardDays, actualDays, earnedSalary, insuranceAllowance, grossSalary, bonus, penalty, insurance, dependentsCount, familyDeduction, taxMethod: "PROGRESSIVE" | "FLAT", taxableIncome, personalIncomeTax, netSalary }` (tiền: đồng).
+
+Cách tính:
+
+- **Công:** công chuẩn = số ngày làm việc trong tháng (thứ Hai – thứ Sáu, đã trừ ngày lễ); công thực = công chấm + ngày nghỉ phép năm đã duyệt, không vượt công chuẩn. Ngày lễ đã nằm sẵn trong lương tháng nên không cộng vào công thực (Điều 112 Bộ luật Lao động 2019: nghỉ lễ hưởng nguyên lương; cách quy đổi do quy chế lương của doanh nghiệp).
+- **Lương theo công** = lương × công thực ÷ công chuẩn. **Tổng thu nhập** = lương theo công + phụ cấp (+ khoản bù bảo hiểm); thu nhập trong kỳ = tổng + thưởng − phạt.
+- **Bảo hiểm người lao động** = 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%) × min(lương, mức trần 46.800.000đ = 20 lần lương cơ sở). Chỉ người có hợp đồng lao động (toàn thời gian, bán thời gian); tháng có từ 14 ngày làm việc không hưởng lương trở lên (vào làm / nghỉ việc giữa tháng, nghỉ không lương, vắng) thì không đóng.
+- **Thử việc (hợp đồng thử việc riêng), thực tập:** không thuộc diện đóng bảo hiểm bắt buộc; được trả thêm khoản bằng phần bảo hiểm công ty phải đóng (21,5%) tính trên lương theo công (Điều 168 Bộ luật Lao động 2019).
+- **Thuế TNCN** (hợp đồng lao động): thu nhập tính thuế = thu nhập − bảo hiểm − 15.500.000 − 6.200.000 × số người phụ thuộc đăng ký giảm trừ (không âm), áp biểu lũy tiến từng phần 5 bậc theo tháng: đến 10 triệu 5%; trên 10 đến 30 triệu 10%; trên 30 đến 60 triệu 20%; trên 60 đến 100 triệu 30%; trên 100 triệu 35%. Thử việc / thực tập: khấu trừ 10% trên thu nhập khi từ 5.000.000đ trở lên.
+- **Thực lĩnh** = thu nhập − bảo hiểm − thuế. Người nghỉ việc giữa tháng vẫn có phiếu lương theo công đã làm.
+- **Nguồn:** Nghị quyết 110/2025/UBTVQH15 (giảm trừ gia cảnh, áp dụng từ kỳ tính thuế 2026); Luật Thuế thu nhập cá nhân số 109/2025/QH15 (Điều 9 biểu thuế 5 bậc, Điều 10 giảm trừ; thu nhập từ tiền lương áp dụng từ kỳ tính thuế 2026); Luật Bảo hiểm xã hội 2024, Nghị định 158/2025/NĐ-CP (đối tượng đóng, quy tắc 14 ngày); Bộ luật Lao động 2019 (Điều 48, 112, 168). Tổng hợp từ bài viết của thuvienphapluat.vn, Báo Chính phủ, Tuổi Trẻ, KPMG — **cần đối chiếu văn bản gốc** trước khi dùng thật, nhất là mức trần lương đóng bảo hiểm và ngưỡng khấu trừ 10%.
+- Mọi thông số trên nằm trong `application.yml` (`app.payroll.*`, đổi bằng biến môi trường `PAYROLL_*`), không viết cứng trong code; mỗi kỳ lương lưu lại thông số đã dùng.
+
+### 14a. Kỳ lương — `/api/payroll-periods` 🛡 (Phòng nhân sự)
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/payroll-periods?year=` | Kỳ lương (mới nhất trước) kèm tổng |
+| GET | `/api/payroll-periods/{id}` | Chi tiết |
+| POST | `/api/payroll-periods` | `{ year, month }` → 201: tạo kỳ và tính phiếu cho mọi người có lương làm việc trong tháng (có mã NV hoặc phòng ban, vào làm trước cuối tháng, chưa nghỉ việc hoặc nghỉ trong / sau tháng đó) |
+| PUT | `/api/payroll-periods/{id}/recalculate` | Tính lại toàn bộ (bảng công, hồ sơ, thông số hiện hành) khi còn nháp |
+| PUT | `/api/payroll-periods/{id}/lock` | Chốt (chỉ sau ngày cuối tháng, phải có phiếu) |
+| DELETE | `/api/payroll-periods/{id}` | Xóa kỳ nháp → 204 |
+| GET | `/api/payroll-periods/{id}/payslips?keyword=&departmentId=&page=&size=` | Phiếu lương của kỳ (theo mã NV) |
+| GET | `/api/payroll-periods/{id}/export` | Tệp Excel `bang-luong-<năm>-<tháng>.xlsx` (có dòng tổng) |
+
+Lỗi: tháng chưa tới, tháng / năm sai → 400; trùng kỳ → 409; tính lại / chốt / xóa kỳ đã chốt, chốt khi tháng chưa kết thúc hoặc chưa có phiếu → 400.
+
+### 14b. Phiếu lương của tôi — `/api/me/payslips` 🔑
+
+`GET /api/me/payslips` → phiếu lương của tôi ở các kỳ **đã chốt**, mới nhất trước.
+
 ## Phân quyền
 
 Mô hình: **Người dùng ↔ Vai trò ↔ Quyền**, trong đó mỗi quyền là một cặp (`method`, `apiPath`).
@@ -526,10 +562,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự. Gán được vai trò `USER`, `MANAGER` |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel). Gán được vai trò `USER`, `MANAGER` |
 | `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công, xem và đề xuất quyết định nhân sự cho phòng mình; xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối) — tổng 67. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel) — tổng 74. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

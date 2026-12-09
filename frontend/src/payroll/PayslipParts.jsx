@@ -24,11 +24,10 @@ export function PayslipBreakdown({ p, settings }) {
     ['Thưởng', formatMoney(p.bonus)],
     ['Phạt', p.penalty ? `− ${formatMoney(p.penalty)}` : formatMoney(0)],
     ['Bảo hiểm (BHXH, BHYT, BHTN)', p.insurance ? `− ${formatMoney(p.insurance)}` : formatMoney(0),
-      p.insurance ? settings && `${percent(settings.insuranceRate)} lương, tối đa trên ${formatMoney(settings.insuranceSalaryCap)}`
+      p.insurance ? (settings ? `${percent(settings.insuranceRate)} lương, tối đa trên ${formatMoney(settings.insuranceSalaryCap)}` : '10,5% lương (BHXH 8%, BHYT 1,5%, BHTN 1%)')
         : p.taxMethod === 'FLAT' ? 'Thử việc / thực tập: không đóng' : 'Tháng có từ 14 ngày không hưởng lương: không đóng'],
     p.taxMethod === 'PROGRESSIVE'
-      ? ['Giảm trừ gia cảnh', settings ? `${formatMoney(settings.personalDeduction + p.dependentsCount * settings.dependentDeduction)}` : '—',
-        `Bản thân + ${p.dependentsCount} người phụ thuộc`]
+      ? ['Giảm trừ gia cảnh', formatMoney(p.familyDeduction), `Bản thân + ${p.dependentsCount} người phụ thuộc`]
       : null,
     ['Thu nhập tính thuế', formatMoney(p.taxableIncome), p.taxMethod === 'FLAT' ? 'Khấu trừ cố định trên tổng thu nhập' : 'Không âm'],
     ['Thuế TNCN', p.personalIncomeTax ? `− ${formatMoney(p.personalIncomeTax)}` : formatMoney(0),

@@ -59,16 +59,18 @@ public final class PayrollDtos {
     public record PayslipResponse(Long id, Long periodId, int year, int month, PayrollStatus periodStatus, Employee employee,
                                   long baseSalary, long allowance, BigDecimal standardDays, BigDecimal actualDays,
                                   long earnedSalary, long insuranceAllowance, long grossSalary, long bonus, long penalty,
-                                  long insurance, int dependentsCount, TaxMethod taxMethod, long taxableIncome,
-                                  long personalIncomeTax, long netSalary) {
+                                  long insurance, int dependentsCount, long familyDeduction, TaxMethod taxMethod,
+                                  long taxableIncome, long personalIncomeTax, long netSalary) {
 
         static PayslipResponse from(Payslip s) {
             PayrollPeriod p = s.getPeriod();
             long earned = s.getGrossSalary() - s.getAllowance() - s.getInsuranceAllowance();
+            long deduction = s.getTaxMethod() == TaxMethod.PROGRESSIVE
+                    ? p.getPersonalDeduction() + (long) s.getDependentsCount() * p.getDependentDeduction() : 0;
             return new PayslipResponse(s.getId(), p.getId(), p.getYear(), p.getMonth(), p.getStatus(), Employee.of(s.getUser()),
                     s.getBaseSalary(), s.getAllowance(), s.getStandardDays(), s.getActualDays(), earned,
                     s.getInsuranceAllowance(), s.getGrossSalary(), s.getBonus(), s.getPenalty(), s.getInsurance(),
-                    s.getDependentsCount(), s.getTaxMethod(), s.getTaxableIncome(), s.getPersonalIncomeTax(), s.getNetSalary());
+                    s.getDependentsCount(), deduction, s.getTaxMethod(), s.getTaxableIncome(), s.getPersonalIncomeTax(), s.getNetSalary());
         }
     }
 }

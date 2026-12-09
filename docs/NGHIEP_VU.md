@@ -1,6 +1,6 @@
 # Nghiệp vụ, phạm vi và giới hạn
 
-Mô tả các luồng nghiệp vụ của bản 2.6.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
+Mô tả các luồng nghiệp vụ của bản 2.7.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
 
 ## 1. Tác nhân
 
@@ -322,6 +322,37 @@ stateDiagram-v2
 - Trưởng phòng không thấy lương hiện tại của nhân viên (đề xuất tăng lương vẫn nhập lương mới; hệ thống kiểm tra mức tăng).
 - Code chính: [`decision/DecisionService.java`](../backend/src/main/java/vn/stu/mvp/decision/DecisionService.java) (`create`, `approve`, `reject`, `runDaily`, `salaryHistory`), [`decision/DecisionJob.java`](../backend/src/main/java/vn/stu/mvp/decision/DecisionJob.java), giao diện [`decision/`](../frontend/src/decision).
 
+### L10. Kỳ lương
+
+```mermaid
+sequenceDiagram
+    actor NS as Phòng nhân sự
+    actor NV as Nhân viên
+    participant HT as Hệ thống
+
+    NS->>HT: Sửa xong bảng công tháng, tạo kỳ lương tháng
+    HT->>HT: Lấy lương, phụ cấp, người phụ thuộc từ hồ sơ; công thực từ bảng công; thông số từ cấu hình
+    HT-->>NS: Phiếu lương nháp từng người, tổng chi phí
+    opt Có sai sót (thiếu công, đổi lương…)
+        NS->>HT: Sửa bảng công / hồ sơ rồi Tính lại
+    end
+    NS->>HT: Chốt kỳ (sau ngày cuối tháng)
+    HT-->>NS: Kỳ đã chốt: không sửa, không tính lại
+    NV->>HT: Xem phiếu lương của mình
+    HT-->>NV: Phiếu các kỳ đã chốt, giải thích từng dòng
+```
+
+- **Công:** công chuẩn = số ngày làm việc trong tháng (thứ Hai – thứ Sáu, đã trừ ngày lễ); công thực = công chấm + ngày nghỉ phép năm đã duyệt, không vượt công chuẩn. Ngày lễ đã nằm sẵn trong lương tháng nên không cộng vào công thực (Điều 112 Bộ luật Lao động 2019: nghỉ lễ hưởng nguyên lương; cách quy đổi do quy chế lương của doanh nghiệp).
+- **Lương theo công** = lương × công thực ÷ công chuẩn. **Tổng thu nhập** = lương theo công + phụ cấp (+ khoản bù bảo hiểm); thu nhập trong kỳ = tổng + thưởng − phạt.
+- **Bảo hiểm người lao động** = 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%) × min(lương, mức trần 46.800.000đ = 20 lần lương cơ sở). Chỉ người có hợp đồng lao động (toàn thời gian, bán thời gian); tháng có từ 14 ngày làm việc không hưởng lương trở lên (vào làm / nghỉ việc giữa tháng, nghỉ không lương, vắng) thì không đóng.
+- **Thử việc (hợp đồng thử việc riêng), thực tập:** không thuộc diện đóng bảo hiểm bắt buộc; được trả thêm khoản bằng phần bảo hiểm công ty phải đóng (21,5%) tính trên lương theo công (Điều 168 Bộ luật Lao động 2019).
+- **Thuế TNCN** (hợp đồng lao động): thu nhập tính thuế = thu nhập − bảo hiểm − 15.500.000 − 6.200.000 × số người phụ thuộc đăng ký giảm trừ (không âm), áp biểu lũy tiến từng phần 5 bậc theo tháng: đến 10 triệu 5%; trên 10 đến 30 triệu 10%; trên 30 đến 60 triệu 20%; trên 60 đến 100 triệu 30%; trên 100 triệu 35%. Thử việc / thực tập: khấu trừ 10% trên thu nhập khi từ 5.000.000đ trở lên.
+- **Thực lĩnh** = thu nhập − bảo hiểm − thuế. Người nghỉ việc giữa tháng vẫn có phiếu lương theo công đã làm.
+- **Nguồn:** Nghị quyết 110/2025/UBTVQH15 (giảm trừ gia cảnh, áp dụng từ kỳ tính thuế 2026); Luật Thuế thu nhập cá nhân số 109/2025/QH15 (Điều 9 biểu thuế 5 bậc, Điều 10 giảm trừ; thu nhập từ tiền lương áp dụng từ kỳ tính thuế 2026); Luật Bảo hiểm xã hội 2024, Nghị định 158/2025/NĐ-CP (đối tượng đóng, quy tắc 14 ngày); Bộ luật Lao động 2019 (Điều 48, 112, 168). Tổng hợp từ bài viết của thuvienphapluat.vn, Báo Chính phủ, Tuổi Trẻ, KPMG — **cần đối chiếu văn bản gốc** trước khi dùng thật, nhất là mức trần lương đóng bảo hiểm và ngưỡng khấu trừ 10%.
+- Mọi thông số trên nằm trong `application.yml` (`app.payroll.*`, đổi bằng biến môi trường `PAYROLL_*`), không viết cứng trong code; mỗi kỳ lương lưu lại thông số đã dùng.
+
+- Code chính: [`payroll/PayrollCalculator.java`](../backend/src/main/java/vn/stu/mvp/payroll/PayrollCalculator.java) (công thức, ví dụ tính tay ở `PayrollCalculatorTest`), [`payroll/TaxTable.java`](../backend/src/main/java/vn/stu/mvp/payroll/TaxTable.java), [`payroll/PayrollService.java`](../backend/src/main/java/vn/stu/mvp/payroll/PayrollService.java), giao diện [`payroll/`](../frontend/src/payroll).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -361,6 +392,13 @@ stateDiagram-v2
 | QT-QĐ7 | Không tự duyệt / từ chối quyết định về mình; từ chối phải có lý do; duyệt thì cấp số không trùng và kiểm tra lại theo hồ sơ hiện tại | `DecisionService.approve`, `reject`, `nextNumber` |
 | QT-QĐ8 | Nghỉ việc thì hủy đề xuất chờ và quyết định chưa tới ngày hiệu lực | `DecisionService.cancelOnResign` |
 | QT-QĐ9 | Không xóa phòng ban / vị trí đã có trong quyết định (vị trí: cả hợp đồng); không xóa tài khoản đã lập quyết định cho người khác | `DepartmentService.delete`, `PositionService.delete`, `UserService.delete` |
+| QT-L1 | Mỗi tháng một kỳ lương; không lập kỳ cho tháng chưa tới; mỗi người mỗi kỳ một phiếu | `PayrollService.create`; UNIQUE (`year`, `month`), (`period_id`, `user_id`) |
+| QT-L2 | Chỉ tính lại / xóa kỳ còn nháp; chỉ chốt sau ngày cuối tháng và khi đã có phiếu; kỳ đã chốt không đổi | `PayrollService.recalculate`, `delete`, `lock` |
+| QT-L3 | Công thực = công chấm + phép năm, không vượt công chuẩn (đã trừ ngày lễ) | `PayrollCalculator.compute`, `AttendanceService.monthTotals` |
+| QT-L4 | Bảo hiểm 10,5% trên lương (tối đa mức trần) cho người có hợp đồng lao động; tháng từ 14 ngày không hưởng lương không đóng; thử việc / thực tập không đóng, được trả thêm phần công ty đóng | `PayrollCalculator.compute` |
+| QT-L5 | Thuế lũy tiến 5 bậc sau giảm trừ (không âm); thử việc / thực tập khấu trừ 10% từ 5 triệu | `TaxTable.tax`, `PayrollCalculator.compute` |
+| QT-L6 | Thông số thuế, bảo hiểm đọc từ cấu hình, kiểm tra khi khởi động, lưu vào kỳ | `PayrollSettings`, `PayrollPeriod.useSettings` |
+| QT-L7 | Nhân viên chỉ thấy phiếu lương của mình ở kỳ đã chốt; người đã có phiếu lương không xóa tài khoản được | `PayrollService.mine`, `UserService.delete` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -399,6 +437,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Phân quyền theo vai trò, cấu hình trên giao diện, có hiệu lực ngay.
 - Hồ sơ nhân sự đầy đủ (công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp), tình trạng làm việc, danh bạ.
 - Hợp đồng lao động: lập, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, danh sách chưa có hợp đồng, bản in.
+- Lương: kỳ lương tháng từ bảng công và hồ sơ, bảo hiểm, thuế TNCN theo quy định 2026, chốt kỳ, phiếu lương của tôi, xuất Excel.
 - Quyết định nhân sự: bổ nhiệm, tăng lương, điều chuyển, giáng chức; đề xuất – duyệt – tự áp dụng theo ngày hiệu lực; quá trình công tác và biểu đồ lương trên hồ sơ.
 - Cơ cấu tổ chức: phòng ban dạng cây, trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - Công ty thành viên.
@@ -412,7 +451,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Tuyển dụng.
 - Chấm công bằng máy vân tay / khuôn mặt, GPS, ca qua nửa đêm, làm thêm giờ.
 - Nghỉ nửa ngày (đơn tính theo ngày nguyên); chuyển phép năm cũ sang năm sau tự động (Phòng nhân sự cộng tay vào số ngày được cấp).
-- Lương, thuế thu nhập cá nhân, bảo hiểm.
+- Quyết toán thuế năm, báo cáo nộp cơ quan thuế / bảo hiểm, phần bảo hiểm công ty đóng trên phiếu lương.
 - KPI, đánh giá, đào tạo.
 
 ## 6. Giới hạn hiện tại
@@ -427,12 +466,12 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 82 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 96 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: bảng lương (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: khen thưởng – vi phạm (đưa thưởng / phạt vào kỳ lương) (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

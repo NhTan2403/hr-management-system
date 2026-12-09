@@ -10,6 +10,6 @@ public class VersionController {
 
     @GetMapping("/api/version")
     public Map<String, String> version() {
-        return Map.of("version", "2.6.0");
+        return Map.of("version", "2.7.0");
     }
 }
