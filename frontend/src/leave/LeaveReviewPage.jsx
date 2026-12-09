@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import Button from '../components/Button'
 import DataTable, { Pagination } from '../components/DataTable'
-import { SelectField, TextAreaField } from '../components/Fields'
+import { TextAreaField } from '../components/Fields'
 import Modal from '../components/Modal'
 import MonthPicker from '../components/MonthPicker'
 import { EmptyState, ErrorMessage, Loading } from '../components/States'
@@ -36,12 +36,14 @@ function ReviewCalendar({ departments }) {
   useEffect(() => { load() }, [load])
   return (
     <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <MonthPicker value={month} onChange={setMonth} id="review-month" />
-        <div className="w-full sm:w-56">
-          <SelectField label="Phòng ban" placeholder="Tất cả phòng ban" value={departmentId} onChange={setDepartmentId}
-            options={departments.map((d) => ({ value: String(d.id), label: d.name }))} />
-        </div>
+        <label className="sr-only" htmlFor="review-cal-dept">Phòng ban</label>
+        <select id="review-cal-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}
+          className="max-w-56 rounded-md border border-slate-300 px-2 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200">
+          <option value="">Mọi phòng ban</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
       </div>
       {state.loading && <Loading text="Đang tải lịch nghỉ…" />}
       {state.error && <ErrorMessage message={state.error} onRetry={load} />}

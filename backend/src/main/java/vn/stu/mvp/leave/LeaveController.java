@@ -136,7 +136,8 @@ public class LeaveController {
     }
 
     @PutMapping("/api/leave-balances/{id}")
-    public BalanceResponse updateBalance(@PathVariable Long id, @Valid @RequestBody BalanceUpdateRequest request) {
-        return balances.update(id, request);
+    public BalanceResponse updateBalance(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                         @Valid @RequestBody BalanceUpdateRequest request) {
+        return balances.update(id, request, JwtService.userId(jwt));
     }
 }

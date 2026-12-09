@@ -13,7 +13,7 @@ import { formatDays } from '../config/format'
 
 /** Phòng nhân sự xem quỹ phép năm của từng nhân viên và chỉnh số ngày được cấp. */
 export default function LeaveBalancePage() {
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const toast = useToast()
   const canEdit = can('PUT', '/api/leave-balances/0')
   const departments = useOptions('/api/departments')
@@ -114,7 +114,8 @@ export default function LeaveBalancePage() {
   if (canEdit) {
     columns.push({
       key: '_actions', header: <span className="sr-only">Thao tác</span>, className: 'text-right',
-      render: (r) => <Button variant="ghost" size="sm" className="text-brand-700" onClick={() => open(r)}>Sửa</Button>,
+      // Không tự sửa số ngày phép của chính mình
+      render: (r) => r.user.id !== user.id && <Button variant="ghost" size="sm" className="text-brand-700" onClick={() => open(r)}>Sửa</Button>,
     })
   }
 

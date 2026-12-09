@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import { Pagination } from '../components/DataTable'
-import { SelectField, TextAreaField, TextField } from '../components/Fields'
+import { TextAreaField, TextField } from '../components/Fields'
 import Modal from '../components/Modal'
 import MonthPicker from '../components/MonthPicker'
 import { EmptyState, ErrorMessage, Loading } from '../components/States'
@@ -89,7 +89,7 @@ function EditDayModal({ editing, onClose, onSaved }) {
 
 /** Bảng công tháng: Phòng nhân sự xem toàn bộ và sửa công; Trưởng phòng xem nhân viên phòng mình. */
 export default function TimesheetPage() {
-  const { can } = useAuth()
+  const { can, user } = useAuth()
   const toast = useToast()
   const canEdit = can('PUT', '/api/attendances/0')
   const canExport = can('GET', '/api/attendances/export')
@@ -181,11 +181,12 @@ export default function TimesheetPage() {
       <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3">
           <MonthPicker value={month} onChange={(m) => update({ month: m })} />
-          <div className="w-full sm:w-56">
-            <SelectField label="Phòng ban" placeholder="Tất cả phòng ban" value={departmentId}
-              options={departments.items.map((d) => ({ value: String(d.id), label: d.name }))}
-              onChange={(v) => update({ departmentId: v })} />
-          </div>
+          <label className="sr-only" htmlFor="ts-dept">Phòng ban</label>
+          <select id="ts-dept" value={departmentId} onChange={(e) => update({ departmentId: e.target.value })}
+            className="max-w-56 rounded-md border border-slate-300 px-2 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200">
+            <option value="">Mọi phòng ban</option>
+            {departments.items.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
           <div className="w-full sm:ml-auto sm:max-w-xs">
             <label className="sr-only" htmlFor="ts-search">Tìm nhân viên</label>
             <input id="ts-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo tên hoặc mã nhân viên…"
@@ -240,7 +241,8 @@ export default function TimesheetPage() {
                       const info = dayInfo(d, row, data.holidays, data.today)
                       const r = info.record
                       const flag = r && (r.lateMinutes > 0 || r.earlyMinutes > 0)
-                      const editable = canEdit && EDITABLE.has(info.kind)
+                      // Không tự sửa công của chính mình
+                      const editable = canEdit && EDITABLE.has(info.kind) && row.employee.id !== user.id
                       const title = [formatDate(d), info.label, r?.lateMinutes ? `trễ ${r.lateMinutes} phút` : '', r?.earlyMinutes ? `sớm ${r.earlyMinutes} phút` : '', r?.note ? `Ghi chú: ${r.note}` : ''].filter(Boolean).join(' · ')
                       const content = (
                         <>

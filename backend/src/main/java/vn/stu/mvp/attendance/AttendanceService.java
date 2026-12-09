@@ -63,6 +63,7 @@ public class AttendanceService {
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(1);
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter VN_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String SELF_EDIT = "Không tự sửa công của chính mình; hãy nhờ người khác trong Phòng nhân sự";
 
     public record Filter(YearMonth month, String keyword, Long departmentId) {
     }
@@ -243,6 +244,7 @@ public class AttendanceService {
     @Transactional
     public DayRecord create(CreateRequest request, Long callerId) {
         User user = user(request.userId());
+        if (user.getId().equals(callerId)) throw new BadRequestException(SELF_EDIT);
         if (!scope.canSee(callerId, user)) throw new ForbiddenException("Nhân viên này không thuộc phạm vi bạn quản lý");
         if (repository.findByUserIdAndWorkDate(user.getId(), request.workDate()).isPresent()) {
             throw new ConflictException("Ngày " + VN_DATE.format(request.workDate())
@@ -260,6 +262,7 @@ public class AttendanceService {
     @Transactional
     public DayRecord update(Long id, UpdateRequest request, Long callerId) {
         Attendance a = repository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy ngày công có id " + id));
+        if (a.getUser().getId().equals(callerId)) throw new BadRequestException(SELF_EDIT);
         if (!scope.canSee(callerId, a.getUser())) throw new ForbiddenException("Nhân viên này không thuộc phạm vi bạn quản lý");
         checkEditableDay(a.getUser(), a.getWorkDate());
         if (a.getShift() == null) a.setShift(shiftOf(a.getUser()).orElse(null));

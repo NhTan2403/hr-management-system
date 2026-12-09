@@ -161,6 +161,9 @@ class AttendanceApiTest extends ApiTestSupport {
         mvc.perform(as(json(post("/api/attendances"), body.formatted(emp, MONDAY.plusDays(7))), admin)).andExpect(status().isBadRequest());
         mvc.perform(as(json(post("/api/attendances"), body.formatted(emp, MONDAY.minusDays(2))), admin)).andExpect(status().isBadRequest());
         mvc.perform(as(json(post("/api/attendances"), body.formatted(emp, "2026-09-30")), admin)).andExpect(status().isBadRequest());
+        // Không tự sửa công của chính mình
+        long adminId = ((Number) read(mvc.perform(as(get("/api/auth/me"), admin)).andReturn(), "$.user.id")).longValue();
+        mvc.perform(as(json(post("/api/attendances"), body.formatted(adminId, tuesday)), admin)).andExpect(status().isBadRequest());
 
         mvc.perform(as(get("/api/attendances?month=2026-11&keyword=" + code), admin))
                 .andExpect(jsonPath("$.result[0].totals.workDays").value(1.5))

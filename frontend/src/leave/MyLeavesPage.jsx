@@ -182,7 +182,7 @@ export default function MyLeavesPage() {
         : <span className="text-slate-400">—</span>,
     },
     {
-      key: '_actions', header: <span className="sr-only">Thao tác</span>, className: 'text-right',
+      key: '_actions', header: <span className="sr-only">Thao tác</span>, className: 'text-right whitespace-nowrap',
       render: (r) => r.status === 'PENDING' && (
         <Button variant="ghost" size="sm" className="text-red-600" onClick={() => { setCancelError(''); setCancelling(r) }}>
           Rút đơn

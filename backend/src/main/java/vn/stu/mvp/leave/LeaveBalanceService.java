@@ -133,9 +133,12 @@ public class LeaveBalanceService {
     }
 
     @Transactional
-    public BalanceResponse update(Long id, BalanceUpdateRequest request) {
+    public BalanceResponse update(Long id, BalanceUpdateRequest request, Long callerId) {
         LeaveBalance b = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy quỹ phép có id " + id));
+        if (b.getUser().getId().equals(callerId)) {
+            throw new BadRequestException("Không tự sửa số ngày phép của chính mình; hãy nhờ người khác trong Phòng nhân sự");
+        }
         BigDecimal days = request.entitledDays();
         if (days.multiply(BigDecimal.valueOf(2)).stripTrailingZeros().scale() > 0) {
             throw new BadRequestException("Số ngày phép phải là số nguyên hoặc lẻ nửa ngày (ví dụ 12 hoặc 12,5)");

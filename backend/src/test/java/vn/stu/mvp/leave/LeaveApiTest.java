@@ -163,6 +163,9 @@ class LeaveApiTest extends ApiTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result[?(@.id==" + balance + ")].usedDays").value(2.0));
         mvc.perform(as(get("/api/leave-balances"), user)).andExpect(status().isForbidden());
+        // Không tự sửa quỹ phép của chính mình
+        long own = balanceId(admin, start.getYear());
+        mvc.perform(as(json(put("/api/leave-balances/" + own), "{\"entitledDays\":20}"), admin)).andExpect(status().isBadRequest());
     }
 
     @Test
