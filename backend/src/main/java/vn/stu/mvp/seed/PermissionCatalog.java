@@ -43,6 +43,11 @@ final class PermissionCatalog {
         // Hợp đồng (GET /api/contracts/{id} cũng khớp /stats, /uncovered)
         crud(list, "CONTRACT", "/api/contracts", "hợp đồng", Set.of(HR), Set.of(HR));
         list.add(new Entry("Kích hoạt / chấm dứt hợp đồng", "/api/contracts/{id}/*", "PUT", "CONTRACT", Set.of(HR)));
+        // Quyết định nhân sự (Trưởng phòng: phòng mình; GET /api/decisions/{id} cũng khớp /stats)
+        list.add(new Entry("Xem danh sách quyết định nhân sự", "/api/decisions", "GET", "DECISION", Set.of(HR, MANAGER)));
+        list.add(new Entry("Xem chi tiết quyết định nhân sự", "/api/decisions/{id}", "GET", "DECISION", Set.of(HR, MANAGER)));
+        list.add(new Entry("Đề xuất quyết định nhân sự", "/api/decisions", "POST", "DECISION", Set.of(HR, MANAGER)));
+        list.add(new Entry("Duyệt / từ chối quyết định nhân sự", "/api/decisions/{id}/*", "PUT", "DECISION", Set.of(HR)));
         // Hệ thống
         crud(list, "ROLE", "/api/roles", "vai trò", Set.of(), Set.of());
         list.add(new Entry("Xem danh sách vai trò", "/api/roles", "GET", "ROLE", Set.of(HR)));

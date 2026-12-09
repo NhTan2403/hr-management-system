@@ -71,6 +71,7 @@ public class UserService {
     private final vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances;
     private final vn.stu.mvp.leave.LeaveService leaveService;
     private final vn.stu.mvp.decision.CareerDecisionRepository decisions;
+    private final vn.stu.mvp.decision.DecisionService decisionService;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -81,8 +82,10 @@ public class UserService {
                        ContractService contractService, vn.stu.mvp.attendance.ShiftRepository shiftRepository,
                        vn.stu.mvp.attendance.AttendanceRepository attendances,
                        vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances, vn.stu.mvp.leave.LeaveService leaveService,
-                       vn.stu.mvp.decision.CareerDecisionRepository decisions) {
+                       vn.stu.mvp.decision.CareerDecisionRepository decisions,
+                       vn.stu.mvp.decision.DecisionService decisionService) {
         this.decisions = decisions;
+        this.decisionService = decisionService;
         this.repository = repository;
         this.companyRepository = companyRepository;
         this.departmentRepository = departmentRepository;
@@ -200,6 +203,7 @@ public class UserService {
             }
             contractService.endForResignation(id, request.date());
             leaveService.rejectPendingOnResign(id);
+            decisionService.cancelOnResign(id);
             user.setResignDate(request.date());
             user.setResignReason(request.reason().trim());
             refreshTokenRepository.deleteByUserId(id);
