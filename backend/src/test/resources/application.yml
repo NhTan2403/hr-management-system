@@ -21,6 +21,15 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
 app:
+  payroll:
+    personal-deduction: 15500000
+    dependent-deduction: 6200000
+    insurance-rate: 0.105
+    employer-insurance-rate: 0.215
+    insurance-salary-cap: 46800000
+    tax-brackets: "10000000:0.05,30000000:0.10,60000000:0.20,100000000:0.30,:0.35"
+    flat-tax-rate: 0.10
+    flat-tax-threshold: 5000000
   cors:
     allowed-origins: http://localhost:5173
   jwt:

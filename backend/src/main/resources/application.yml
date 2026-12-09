@@ -47,6 +47,22 @@ app:
     refresh-token-days: 7
   upload:
     base-dir: ${UPLOAD_DIR:./uploads}
+  # Thông số tính lương (M7). Đổi được bằng biến môi trường khi luật thay đổi; kỳ lương lưu lại thông số đã dùng.
+  # Mặc định theo Nghị quyết 110/2025/UBTVQH15 và biểu thuế 5 bậc áp dụng năm 2026 (cần đối chiếu văn bản gốc).
+  payroll:
+    personal-deduction: ${PAYROLL_PERSONAL_DEDUCTION:15500000}
+    dependent-deduction: ${PAYROLL_DEPENDENT_DEDUCTION:6200000}
+    # Bảo hiểm người lao động đóng: BHXH 8% + BHYT 1,5% + BHTN 1%
+    insurance-rate: ${PAYROLL_INSURANCE_RATE:0.105}
+    # Phần người sử dụng lao động đóng (BHXH 17,5% + BHYT 3% + BHTN 1%): trả thêm cho người không thuộc diện đóng
+    employer-insurance-rate: ${PAYROLL_EMPLOYER_INSURANCE_RATE:0.215}
+    # Mức trần tiền lương đóng bảo hiểm (20 lần mức lương cơ sở 2.340.000đ)
+    insurance-salary-cap: ${PAYROLL_INSURANCE_SALARY_CAP:46800000}
+    # Biểu thuế lũy tiến theo tháng "mức trên:thuế suất", bậc cuối để trống mức trên
+    tax-brackets: ${PAYROLL_TAX_BRACKETS:10000000:0.05,30000000:0.10,60000000:0.20,100000000:0.30,:0.35}
+    # Thử việc, thực tập (không có hợp đồng lao động từ 3 tháng): khấu trừ cố định khi thu nhập đạt ngưỡng
+    flat-tax-rate: ${PAYROLL_FLAT_TAX_RATE:0.10}
+    flat-tax-threshold: ${PAYROLL_FLAT_TAX_THRESHOLD:5000000}
   seed:
     # Tài khoản quản trị đầu tiên, chỉ tạo khi bảng users còn trống.
     # Không đặt ADMIN_PASSWORD thì mật khẩu tạm được sinh ngẫu nhiên và in ra log một lần.

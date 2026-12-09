@@ -72,6 +72,8 @@ public class UserService {
     private final vn.stu.mvp.leave.LeaveService leaveService;
     private final vn.stu.mvp.decision.CareerDecisionRepository decisions;
     private final vn.stu.mvp.decision.DecisionService decisionService;
+    private final vn.stu.mvp.payroll.PayslipRepository payslips;
+    private final vn.stu.mvp.payroll.PayrollPeriodRepository payrollPeriods;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -83,7 +85,10 @@ public class UserService {
                        vn.stu.mvp.attendance.AttendanceRepository attendances,
                        vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances, vn.stu.mvp.leave.LeaveService leaveService,
                        vn.stu.mvp.decision.CareerDecisionRepository decisions,
-                       vn.stu.mvp.decision.DecisionService decisionService) {
+                       vn.stu.mvp.decision.DecisionService decisionService,
+                       vn.stu.mvp.payroll.PayslipRepository payslips, vn.stu.mvp.payroll.PayrollPeriodRepository payrollPeriods) {
+        this.payslips = payslips;
+        this.payrollPeriods = payrollPeriods;
         this.decisions = decisions;
         this.decisionService = decisionService;
         this.repository = repository;
@@ -237,6 +242,10 @@ public class UserService {
         if (hasSuperAdmin(user.getRoles()) && repository.countByRoleName(Role.SUPER_ADMIN) <= 1) {
             throw new BadRequestException("Hệ thống phải còn ít nhất một tài khoản SUPER_ADMIN");
         }
+        if (payslips.existsByUserId(id)) {
+            throw new BadRequestException("Nhân viên đã có phiếu lương nên không xóa được (cần giữ sổ lương); "
+                    + "hãy cho nghỉ việc thay vì xóa");
+        }
         if (decisions.existsByProposedByIdAndUserIdNot(id, id)) {
             throw new BadRequestException("Tài khoản đã lập quyết định nhân sự cho người khác nên không xóa được; "
                     + "hãy cho nghỉ việc thay vì xóa");
@@ -244,6 +253,7 @@ public class UserService {
         refreshTokenRepository.deleteByUserId(id);
         decisions.deleteByUserId(id);
         decisions.clearReviewer(id);
+        payrollPeriods.clearLockedBy(id);
         leaveRequestRepository.deleteByUserId(id);
         leaveRequestRepository.clearReviewer(id);
         leaveBalances.deleteByUserId(id);
