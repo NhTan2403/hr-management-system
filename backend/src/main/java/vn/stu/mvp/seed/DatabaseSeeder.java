@@ -45,12 +45,14 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final SampleDataSeeder sampleData;
+    private final vn.stu.mvp.attendance.ShiftRepository shifts;
     private final String adminEmail;
     private final String adminPassword;
     private final boolean sampleDataEnabled;
 
     public DatabaseSeeder(PermissionRepository permissions, RoleRepository roles, UserRepository users,
                           PasswordEncoder passwordEncoder, SampleDataSeeder sampleData,
+                          vn.stu.mvp.attendance.ShiftRepository shifts,
                           @Value("${app.seed.admin-email}") String adminEmail,
                           @Value("${app.seed.admin-password:}") String adminPassword,
                           @Value("${app.seed.sample-data:false}") boolean sampleDataEnabled) {
@@ -59,6 +61,7 @@ public class DatabaseSeeder implements ApplicationRunner {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.sampleData = sampleData;
+        this.shifts = shifts;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
         this.sampleDataEnabled = sampleDataEnabled;
@@ -74,6 +77,7 @@ public class DatabaseSeeder implements ApplicationRunner {
             seedRole(roleName, catalog, all, created);
         }
         seedAdmin();
+        seedDefaultShift();
         if (sampleDataEnabled) {
             sampleData.seed();
             sampleData.seedContracts();
@@ -120,6 +124,19 @@ public class DatabaseSeeder implements ApplicationRunner {
             role.getPermissions().addAll(toAdd);
             roles.save(role);
         }
+    }
+
+    /** Hệ thống mới chưa có ca nào: tạo ca hành chính để nhân viên chấm công được ngay (Phòng nhân sự sửa sau). */
+    private void seedDefaultShift() {
+        if (shifts.count() > 0) return;
+        vn.stu.mvp.attendance.Shift s = new vn.stu.mvp.attendance.Shift();
+        s.setCode("HC");
+        s.setName("Hành chính");
+        s.setStartTime(java.time.LocalTime.of(8, 0));
+        s.setEndTime(java.time.LocalTime.of(17, 0));
+        s.setBreakMinutes(60);
+        s.setLateGraceMinutes(5);
+        shifts.save(s);
     }
 
     private static String key(String method, String path) {

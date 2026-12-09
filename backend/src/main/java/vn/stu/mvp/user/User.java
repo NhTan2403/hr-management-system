@@ -76,6 +76,11 @@ public class User extends AuditedEntity {
     @JoinColumn(name = "manager_id")
     private User manager;
 
+    /** Ca làm việc mặc định; trống = ca đầu tiên trong danh mục. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shift_id")
+    private vn.stu.mvp.attendance.Shift shift;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "employment_type")
     private EmploymentType employmentType;
@@ -162,6 +167,8 @@ public class User extends AuditedEntity {
     public void setPosition(Position position) { this.position = position; }
     public User getManager() { return manager; }
     public void setManager(User manager) { this.manager = manager; }
+    public vn.stu.mvp.attendance.Shift getShift() { return shift; }
+    public void setShift(vn.stu.mvp.attendance.Shift shift) { this.shift = shift; }
     public EmploymentType getEmploymentType() { return employmentType; }
     public void setEmploymentType(EmploymentType employmentType) { this.employmentType = employmentType; }
     public LocalDate getStartDate() { return startDate; }

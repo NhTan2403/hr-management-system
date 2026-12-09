@@ -66,6 +66,10 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final ContractRepository contracts;
     private final ContractService contractService;
+    private final vn.stu.mvp.attendance.ShiftRepository shiftRepository;
+    private final vn.stu.mvp.attendance.AttendanceRepository attendances;
+    private final vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances;
+    private final vn.stu.mvp.leave.LeaveService leaveService;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -73,7 +77,9 @@ public class UserService {
                        RefreshTokenRepository refreshTokenRepository, LeaveRequestRepository leaveRequestRepository,
                        ProfileItemService profileItems, DependentRepository dependents, DataScope scope,
                        PasswordEncoder passwordEncoder, ContractRepository contracts,
-                       ContractService contractService) {
+                       ContractService contractService, vn.stu.mvp.attendance.ShiftRepository shiftRepository,
+                       vn.stu.mvp.attendance.AttendanceRepository attendances,
+                       vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances, vn.stu.mvp.leave.LeaveService leaveService) {
         this.repository = repository;
         this.companyRepository = companyRepository;
         this.departmentRepository = departmentRepository;
@@ -88,6 +94,10 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
         this.contracts = contracts;
         this.contractService = contractService;
+        this.shiftRepository = shiftRepository;
+        this.attendances = attendances;
+        this.leaveBalances = leaveBalances;
+        this.leaveService = leaveService;
     }
 
     @Transactional(readOnly = true)
@@ -186,6 +196,7 @@ public class UserService {
                         + ", hãy chọn trưởng phòng khác trước khi cho nghỉ việc");
             }
             contractService.endForResignation(id, request.date());
+            leaveService.rejectPendingOnResign(id);
             user.setResignDate(request.date());
             user.setResignReason(request.reason().trim());
             refreshTokenRepository.deleteByUserId(id);
@@ -222,6 +233,8 @@ public class UserService {
         refreshTokenRepository.deleteByUserId(id);
         leaveRequestRepository.deleteByUserId(id);
         leaveRequestRepository.clearReviewer(id);
+        leaveBalances.deleteByUserId(id);
+        attendances.deleteByUserId(id);
         profileItems.deleteAllOf(id);
         contracts.deleteByUserId(id);
         departmentRepository.clearManager(id);
@@ -322,6 +335,8 @@ public class UserService {
         user.setDepartment(department);
         user.setPosition(position);
         user.setManager(manager);
+        user.setShift(r.shiftId() == null ? null : shiftRepository.findById(r.shiftId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy ca làm việc có id " + r.shiftId())));
         user.setEmploymentType(r.employmentType());
         user.setStartDate(r.startDate());
         user.setOfficialDate(r.officialDate());

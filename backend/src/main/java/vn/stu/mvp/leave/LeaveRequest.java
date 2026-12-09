@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import vn.stu.mvp.common.AuditedEntity;
 import vn.stu.mvp.user.User;
 
-/** Đơn xin nghỉ phép: người dùng gửi, quản trị viên / nhân sự duyệt hoặc từ chối. */
+/** Đơn xin nghỉ: nhân viên gửi, Trưởng phòng (phòng mình) hoặc Phòng nhân sự duyệt / từ chối. */
 @Entity
 @Table(name = "leave_requests")
 public class LeaveRequest extends AuditedEntity {
@@ -42,6 +42,10 @@ public class LeaveRequest extends AuditedEntity {
 
     @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
+
+    /** Số ngày làm việc của đơn: không tính thứ Bảy, Chủ nhật, ngày lễ (tính lúc gửi đơn). */
+    @Column(name = "working_days", precision = 4, scale = 1)
+    private java.math.BigDecimal workingDays;
 
     @Column(nullable = false, length = 500)
     private String reason;
@@ -69,6 +73,8 @@ public class LeaveRequest extends AuditedEntity {
     public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
     public LocalDate getEndDate() { return endDate; }
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+    public java.math.BigDecimal getWorkingDays() { return workingDays; }
+    public void setWorkingDays(java.math.BigDecimal workingDays) { this.workingDays = workingDays; }
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
     public Status getStatus() { return status; }

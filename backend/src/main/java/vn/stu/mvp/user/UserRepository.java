@@ -46,6 +46,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     long countByStatusNot(EmployeeStatus status);
 
+    java.util.List<User> findByStatusNot(EmployeeStatus status);
+
+    long countByShiftId(Long shiftId);
+
+    java.util.List<User> findByDepartmentIdAndStatusNot(Long departmentId, EmployeeStatus status);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update User u set u.company = :company where u.department.id = :departmentId")
     void moveDepartmentToCompany(@Param("departmentId") Long departmentId, @Param("company") vn.stu.mvp.company.Company company);

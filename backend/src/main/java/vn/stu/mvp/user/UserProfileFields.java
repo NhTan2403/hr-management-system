@@ -19,6 +19,8 @@ public interface UserProfileFields {
     Long departmentId();
     Long positionId();
     Long managerId();
+    /** Ca mặc định; để trống thì dùng ca đầu tiên trong danh mục. */
+    Long shiftId();
     EmploymentType employmentType();
     LocalDate startDate();
     LocalDate officialDate();

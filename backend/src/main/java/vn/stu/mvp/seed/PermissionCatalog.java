@@ -48,10 +48,19 @@ final class PermissionCatalog {
         list.add(new Entry("Xem danh sách vai trò", "/api/roles", "GET", "ROLE", Set.of(HR)));
         crud(list, "PERMISSION", "/api/permissions", "quyền", Set.of(), Set.of());
         list.add(new Entry("Xem tổng quan", "/api/dashboard", "GET", "DASHBOARD", Set.of(HR)));
-        // Nghỉ phép
-        list.add(new Entry("Xem danh sách đơn nghỉ phép", "/api/leaves", "GET", "LEAVE", Set.of(HR)));
-        list.add(new Entry("Xem chi tiết đơn nghỉ phép", "/api/leaves/{id}", "GET", "LEAVE", Set.of(HR)));
-        list.add(new Entry("Duyệt / từ chối đơn nghỉ phép", "/api/leaves/{id}/*", "PUT", "LEAVE", Set.of(HR)));
+        // Nghỉ phép (Trưởng phòng: phạm vi phòng mình; GET /api/leaves/{id} cũng khớp /calendar)
+        list.add(new Entry("Xem danh sách đơn nghỉ phép", "/api/leaves", "GET", "LEAVE", Set.of(HR, MANAGER)));
+        list.add(new Entry("Xem chi tiết đơn nghỉ / lịch nghỉ", "/api/leaves/{id}", "GET", "LEAVE", Set.of(HR, MANAGER)));
+        list.add(new Entry("Duyệt / từ chối đơn nghỉ phép", "/api/leaves/{id}/*", "PUT", "LEAVE", Set.of(HR, MANAGER)));
+        list.add(new Entry("Xem quỹ phép năm", "/api/leave-balances", "GET", "LEAVE", Set.of(HR)));
+        list.add(new Entry("Sửa số ngày phép được cấp", "/api/leave-balances/{id}", "PUT", "LEAVE", Set.of(HR)));
+        // Chấm công (Trưởng phòng xem bảng công phòng mình)
+        list.add(new Entry("Xem bảng công", "/api/attendances", "GET", "ATTENDANCE", Set.of(HR, MANAGER)));
+        list.add(new Entry("Xuất bảng công Excel", "/api/attendances/export", "GET", "ATTENDANCE", Set.of(HR)));
+        list.add(new Entry("Thêm công cho ngày chưa chấm", "/api/attendances", "POST", "ATTENDANCE", Set.of(HR)));
+        list.add(new Entry("Sửa công", "/api/attendances/{id}", "PUT", "ATTENDANCE", Set.of(HR)));
+        crud(list, "SHIFT", "/api/shifts", "ca làm việc", Set.of(HR), Set.of(HR));
+        crud(list, "HOLIDAY", "/api/holidays", "ngày lễ", Set.of(HR), Set.of(HR));
         return dedupe(list);
     }
 

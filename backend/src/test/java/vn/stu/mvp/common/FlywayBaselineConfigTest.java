@@ -13,7 +13,7 @@ class FlywayBaselineConfigTest {
 
     private static JdbcDataSource dataSource(String name) {
         JdbcDataSource ds = new JdbcDataSource();
-        ds.setURL("jdbc:h2:mem:" + name + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
+        ds.setURL("jdbc:h2:mem:" + name + ";MODE=MySQL;NON_KEYWORDS=YEAR,MONTH;DB_CLOSE_DELAY=-1");
         return ds;
     }
 

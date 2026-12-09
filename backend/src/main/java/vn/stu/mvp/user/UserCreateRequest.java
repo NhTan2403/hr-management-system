@@ -34,6 +34,7 @@ public record UserCreateRequest(
         Long departmentId,
         Long positionId,
         Long managerId,
+        Long shiftId,
         EmploymentType employmentType,
         LocalDate startDate,
         LocalDate officialDate,
