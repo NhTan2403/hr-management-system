@@ -52,6 +52,8 @@ app:
     # Không đặt ADMIN_PASSWORD thì mật khẩu tạm được sinh ngẫu nhiên và in ra log một lần.
     admin-email: ${ADMIN_EMAIL:admin@example.com}
     admin-password: ${ADMIN_PASSWORD:}
+    # Đặt lại mật khẩu (hoặc tạo) tài khoản quản trị ADMIN_EMAIL khi khởi động; mỗi giá trị chỉ dùng một lần.
+    admin-reset-password: ${ADMIN_RESET_PASSWORD:}
     sample-data: ${SEED_SAMPLE_DATA:false}
     # Mật khẩu chung của các tài khoản mẫu (@saomai.vn). Không đặt thì tài khoản mẫu chưa đăng nhập được.
     sample-password: ${SAMPLE_PASSWORD:}

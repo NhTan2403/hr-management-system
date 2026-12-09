@@ -69,6 +69,16 @@ Lần chạy đầu tiên, backend tự tạo 4 vai trò (`SUPER_ADMIN`, `HR`, `
 - Email: `admin@example.com` (đổi bằng biến `ADMIN_EMAIL`).
 - Mật khẩu: lấy từ biến `ADMIN_PASSWORD`. Nếu không đặt, backend sinh mật khẩu tạm ngẫu nhiên và in **một lần** ra log, ở dòng bắt đầu bằng `Đã tạo tài khoản quản trị`. Đăng nhập xong hãy đổi mật khẩu ở trang Hồ sơ.
 
+### Không còn đăng nhập được tài khoản quản trị
+
+Tài khoản quản trị đầu tiên chỉ được tạo khi bảng `users` còn trống, nên một cơ sở dữ liệu đã có người dùng (ví dụ nâng cấp từ bản cũ) có thể không có tài khoản quản trị nào dùng được. Cách lấy lại:
+
+1. Đặt biến môi trường `ADMIN_EMAIL` (email tài khoản quản trị) và `ADMIN_RESET_PASSWORD` (mật khẩu tạm, 8–72 ký tự), rồi khởi động lại / deploy lại backend.
+2. Lúc khởi động, nếu đã có tài khoản email đó: đặt mật khẩu mới, thêm vai trò `SUPER_ADMIN`, đưa về trạng thái đang làm việc, đăng xuất mọi phiên cũ. Nếu chưa có: tạo tài khoản `SUPER_ADMIN`. Cả hai trường hợp đều phải đổi mật khẩu ở lần đăng nhập đầu. Log ghi một dòng `... bằng ADMIN_RESET_PASSWORD` kèm email (không ghi mật khẩu); giá trị sai (quá ngắn / dài, email sai) chỉ ghi lỗi vào log, ứng dụng vẫn chạy.
+3. Đăng nhập, đổi mật khẩu, rồi **xóa biến `ADMIN_RESET_PASSWORD`**.
+
+Mỗi giá trị `ADMIN_RESET_PASSWORD` chỉ áp dụng **một lần** (backend lưu chuỗi băm của giá trị đã dùng trong bảng `system_settings`): nếu quên xóa biến, máy chủ khởi động lại (deploy, ngủ rồi thức trên gói miễn phí) sẽ không đặt lại mật khẩu bạn vừa đổi, chỉ ghi nhắc xóa biến vào log. Muốn đặt lại lần nữa thì dùng một giá trị khác.
+
 Tài khoản nhân viên do Phòng nhân sự / quản trị viên tạo khi thêm nhân viên ở trang **Hồ sơ nhân sự** (`/admin/employees`) với mật khẩu tạm; người được cấp phải đổi mật khẩu ở lần đăng nhập đầu. Hệ thống không có chức năng tự đăng ký.
 
 Tài khoản quản trị đầu tiên chỉ được tạo khi bảng `users` còn trống. Muốn có sẵn dữ liệu mẫu (2 công ty, 10 phòng ban, 11 vị trí, 27 nhân viên đủ hồ sơ) để thử giao diện, đặt thêm mật khẩu chung cho các tài khoản mẫu (email dạng `ten.ho@saomai.vn`, ví dụ `maianh.tran@saomai.vn` là trưởng phòng nhân sự):
@@ -85,7 +95,8 @@ cd backend && SEED_SAMPLE_DATA=true SAMPLE_PASSWORD='<mật khẩu tự chọn>'
 | Backend | `DB_USER`, `DB_PASSWORD` | Tài khoản MySQL |
 | Backend | `FRONTEND_URL` | Địa chỉ frontend được phép gọi API (CORS), nhiều địa chỉ cách nhau bằng dấu phẩy |
 | Backend | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tài khoản quản trị đầu tiên (xem "Đăng nhập lần đầu") |
-| Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. Không đặt thì mỗi lần khởi động sinh khóa mới (vẫn dùng được với một máy chủ) |
+| Backend | `ADMIN_RESET_PASSWORD` | Chỉ đặt khi cần lấy lại tài khoản quản trị `ADMIN_EMAIL` (xem "Không còn đăng nhập được tài khoản quản trị"); xóa sau khi đăng nhập |
+| Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. **Nên đặt:** không đặt thì mỗi lần khởi động sinh khóa mới, mọi người bị đăng xuất sau mỗi lần deploy hoặc máy chủ ngủ rồi thức |
 | Backend | `UPLOAD_DIR` | Thư mục lưu ảnh tải lên, mặc định `./uploads` |
 | Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu (chỉ thêm một lần) |
 | Backend | `SAMPLE_PASSWORD` | Mật khẩu chung của tài khoản mẫu; không đặt thì tài khoản mẫu chưa đăng nhập được |

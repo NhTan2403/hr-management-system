@@ -26,7 +26,8 @@ import vn.stu.mvp.user.UserRepository;
  * Chạy mỗi lần khởi động, chỉ thêm thứ còn thiếu:
  * 1. Quyền trong {@link PermissionCatalog}; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
  * 2. Bốn vai trò SUPER_ADMIN, HR, MANAGER, USER (đã có thì giữ nguyên quyền quản trị viên đã chỉnh).
- * 3. Tài khoản quản trị đầu tiên khi bảng users còn trống.
+ * 3. Tài khoản quản trị đầu tiên khi bảng users còn trống; có ADMIN_RESET_PASSWORD thì đặt lại / tạo tài khoản
+ *    quản trị ADMIN_EMAIL (xem {@link AdminPasswordReset}).
  * 4. Dữ liệu mẫu nếu bật SEED_SAMPLE_DATA (xem {@link SampleDataSeeder}); hợp đồng mẫu thêm riêng khi bảng hợp đồng trống.
  */
 @Component
@@ -47,6 +48,8 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final SampleDataSeeder sampleData;
     private final vn.stu.mvp.attendance.ShiftRepository shifts;
     private final SampleTimeSeeder sampleTime;
+    private final AdminPasswordReset adminReset;
+    private final String adminResetPassword;
     private final String adminEmail;
     private final String adminPassword;
     private final boolean sampleDataEnabled;
@@ -54,6 +57,8 @@ public class DatabaseSeeder implements ApplicationRunner {
     public DatabaseSeeder(PermissionRepository permissions, RoleRepository roles, UserRepository users,
                           PasswordEncoder passwordEncoder, SampleDataSeeder sampleData,
                           vn.stu.mvp.attendance.ShiftRepository shifts, SampleTimeSeeder sampleTime,
+                          AdminPasswordReset adminReset,
+                          @Value("${app.seed.admin-reset-password:}") String adminResetPassword,
                           @Value("${app.seed.admin-email}") String adminEmail,
                           @Value("${app.seed.admin-password:}") String adminPassword,
                           @Value("${app.seed.sample-data:false}") boolean sampleDataEnabled) {
@@ -64,6 +69,8 @@ public class DatabaseSeeder implements ApplicationRunner {
         this.sampleData = sampleData;
         this.shifts = shifts;
         this.sampleTime = sampleTime;
+        this.adminReset = adminReset;
+        this.adminResetPassword = adminResetPassword;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
         this.sampleDataEnabled = sampleDataEnabled;
@@ -79,6 +86,7 @@ public class DatabaseSeeder implements ApplicationRunner {
             seedRole(roleName, catalog, all, created);
         }
         seedAdmin();
+        adminReset.apply(adminEmail, adminResetPassword);
         seedDefaultShift();
         if (sampleDataEnabled) {
             sampleData.seed();

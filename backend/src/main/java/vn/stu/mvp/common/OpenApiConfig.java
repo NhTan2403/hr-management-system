@@ -16,7 +16,7 @@ public class OpenApiConfig {
     OpenAPI openApi() {
         String scheme = "bearer-jwt";
         return new OpenAPI()
-                .info(new Info().title("Hệ Thống Quản Lý Nhân Sự API").version("2.5.0"))
+                .info(new Info().title("Hệ Thống Quản Lý Nhân Sự API").version("2.5.1"))
                 .components(new Components().addSecuritySchemes(scheme,
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList(scheme));

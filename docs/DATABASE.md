@@ -8,6 +8,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V4__to_chuc_va_ho_so_nhan_su.sql` (bản 2.3.0): thêm `departments`, `positions`; thêm các cột hồ sơ vào `users`; thêm 5 bảng con của hồ sơ; chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees` và cột `users.age` (xem [Chuyển dữ liệu ở V4](#chuyển-dữ-liệu-ở-v4)).
 - `V5__hop_dong.sql` (bản 2.4.0): thêm bảng `contracts`.
 - `V6__cham_cong_nghi_phep.sql` (bản 2.5.0): thêm `shifts`, `holidays`, `attendances`, `leave_balances`; cột `users.shift_id`, `leave_requests.working_days`; cấp cho vai trò `MANAGER` (nếu đã có) quyền xem và duyệt đơn nghỉ.
+- `V7__cai_dat_he_thong.sql`: bảng `system_settings` (`setting_key` PK, `setting_value`, `updated_at`) — cài đặt hệ thống dạng khóa – giá trị; hiện lưu chuỗi băm BCrypt của giá trị `ADMIN_RESET_PASSWORD` đã áp dụng (khóa `admin-reset:<email>`) để mỗi giá trị chỉ dùng một lần.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
