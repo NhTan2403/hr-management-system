@@ -75,6 +75,8 @@ public class UserService {
     private final vn.stu.mvp.payroll.PayslipRepository payslips;
     private final vn.stu.mvp.payroll.PayrollPeriodRepository payrollPeriods;
     private final vn.stu.mvp.reward.RewardDisciplineRepository rewards;
+    private final vn.stu.mvp.announcement.AnnouncementRepository announcements;
+    private final vn.stu.mvp.announcement.AnnouncementReadRepository announcementReads;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -88,8 +90,12 @@ public class UserService {
                        vn.stu.mvp.decision.CareerDecisionRepository decisions,
                        vn.stu.mvp.decision.DecisionService decisionService,
                        vn.stu.mvp.payroll.PayslipRepository payslips, vn.stu.mvp.payroll.PayrollPeriodRepository payrollPeriods,
-                       vn.stu.mvp.reward.RewardDisciplineRepository rewards) {
+                       vn.stu.mvp.reward.RewardDisciplineRepository rewards,
+                       vn.stu.mvp.announcement.AnnouncementRepository announcements,
+                       vn.stu.mvp.announcement.AnnouncementReadRepository announcementReads) {
         this.rewards = rewards;
+        this.announcements = announcements;
+        this.announcementReads = announcementReads;
         this.payslips = payslips;
         this.payrollPeriods = payrollPeriods;
         this.decisions = decisions;
@@ -259,6 +265,8 @@ public class UserService {
         payrollPeriods.clearLockedBy(id);
         rewards.deleteByUserId(id);
         rewards.clearCreatedBy(id);
+        announcementReads.deleteByUserId(id);
+        announcements.clearCreatedBy(id);
         leaveRequestRepository.deleteByUserId(id);
         leaveRequestRepository.clearReviewer(id);
         leaveBalances.deleteByUserId(id);
