@@ -21,7 +21,7 @@ cd frontend && npm run lint && npm run build
 
 ## Quy ước backend
 
-- Mỗi tính năng một package dưới `vn.stu.mvp`: `user` (hồ sơ nhân sự kèm tài khoản), `department`, `position`, `profile`, `directory`, `company`, `role`, `permission`, `leave` (đơn nghỉ, quỹ phép), `attendance` (ca, ngày lễ, chấm công), `contract`, `auth`, `dashboard`, `file`; dùng chung ở `common`, `security`, `seed`.
+- Mỗi tính năng một package dưới `vn.stu.mvp`: `user` (hồ sơ nhân sự kèm tài khoản), `department`, `position`, `profile`, `directory`, `company`, `role`, `permission`, `leave` (đơn nghỉ, quỹ phép), `attendance` (ca, ngày lễ, chấm công), `contract`, `decision` (quyết định nhân sự), `auth`, `dashboard`, `file`; dùng chung ở `common`, `security`, `seed`.
 - Trong mỗi package: `X` (entity), `XRepository`, `XRequest` / `XResponse` (record), `XService`, `XController`. Tham khảo `company/` làm mẫu.
 - Controller không trả entity: luôn qua record `XResponse.from(entity)`. Không bao giờ đưa `password` vào response.
 - Quan hệ luôn `FetchType.LAZY`. Service đánh dấu `@Transactional`.

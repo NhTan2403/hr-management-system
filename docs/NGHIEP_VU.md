@@ -1,6 +1,6 @@
 # Nghiệp vụ, phạm vi và giới hạn
 
-Mô tả các luồng nghiệp vụ của bản 2.5.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
+Mô tả các luồng nghiệp vụ của bản 2.6.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
 
 ## 1. Tác nhân
 
@@ -279,6 +279,49 @@ sequenceDiagram
 - Bảng công tháng: công chuẩn = số ngày làm việc trong tháng; công tính lương = công chấm + ngày nghỉ phép năm đã duyệt; thống kê lần / phút đi trễ, về sớm, quên ra ca, vắng không phép. Dữ liệu này là đầu vào cho kỳ lương (module Lương).
 - Code chính: [`attendance/AttendanceService.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceService.java), [`attendance/AttendanceCalc.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceCalc.java), [`attendance/WorkCalendar.java`](../backend/src/main/java/vn/stu/mvp/attendance/WorkCalendar.java), giao diện [`attendance/`](../frontend/src/attendance).
 
+### L9. Quyết định nhân sự (bổ nhiệm, tăng lương, điều chuyển, giáng chức)
+
+```mermaid
+sequenceDiagram
+    actor DX as Người đề xuất (nhân viên cho mình / Trưởng phòng cho phòng mình / Phòng nhân sự)
+    actor NS as Phòng nhân sự
+    participant HT as Hệ thống
+
+    DX->>HT: Lập đề xuất (loại, phòng / vị trí / lương mới, ngày hiệu lực, lý do)
+    HT->>HT: Chụp phòng ban, vị trí, lương hiện tại; kiểm tra QT-QĐ1 … QT-QĐ6
+    HT-->>DX: Đề xuất Chờ duyệt
+    opt Người lập đổi ý
+        DX->>HT: Rút đề xuất
+    end
+    NS->>HT: Duyệt (cấp số quyết định) hoặc Từ chối (bắt buộc lý do)
+    HT->>HT: Kiểm tra lại theo hồ sơ hiện tại, QT-QĐ7
+    alt Ngày hiệu lực ≤ hôm nay
+        HT->>HT: Áp dụng ngay vào hồ sơ
+    else Ngày hiệu lực sau hôm nay
+        HT->>HT: Job hằng ngày áp dụng khi tới ngày
+    end
+    HT-->>DX: Quyết định Đã áp dụng; hồ sơ, biểu đồ lương cập nhật
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> ChoDuyet: Lập đề xuất hợp lệ
+    ChoDuyet --> [*]: Người lập rút
+    ChoDuyet --> TuChoi: Phòng nhân sự từ chối / nhân viên nghỉ việc
+    ChoDuyet --> DaDuyet: Duyệt, ngày hiệu lực sau hôm nay
+    ChoDuyet --> DaApDung: Duyệt, ngày hiệu lực ≤ hôm nay
+    DaDuyet --> DaApDung: Tới ngày hiệu lực (job)
+    DaDuyet --> TuChoi: Nhân viên nghỉ việc trước ngày hiệu lực
+    ChoDuyet: Chờ duyệt (PENDING)
+    DaDuyet: Đã duyệt, chờ hiệu lực (APPROVED)
+    DaApDung: Đã áp dụng (APPLIED)
+    TuChoi: Từ chối (REJECTED)
+```
+
+- Hợp đồng và quyết định cùng là nguồn của lương, vị trí trong hồ sơ: giá trị hiện hành là của hợp đồng đang hiệu lực hoặc quyết định đã áp dụng gần nhất. Đổi lương / vị trí giữa kỳ hợp đồng dùng quyết định, không cần lập hợp đồng mới.
+- Trưởng phòng không thấy lương hiện tại của nhân viên (đề xuất tăng lương vẫn nhập lương mới; hệ thống kiểm tra mức tăng).
+- Code chính: [`decision/DecisionService.java`](../backend/src/main/java/vn/stu/mvp/decision/DecisionService.java) (`create`, `approve`, `reject`, `runDaily`, `salaryHistory`), [`decision/DecisionJob.java`](../backend/src/main/java/vn/stu/mvp/decision/DecisionJob.java), giao diện [`decision/`](../frontend/src/decision).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -309,6 +352,15 @@ sequenceDiagram
 | QT-HD6 | Chỉ sửa / xóa hợp đồng Nháp; chỉ chấm dứt hợp đồng đang hiệu lực, ngày chấm dứt không sau ngày hết hạn | `ContractService.update`, `delete`, `terminate` |
 | QT-HD7 | Lương, phụ cấp, chức danh trong hồ sơ lấy theo hợp đồng đã áp dụng, không sửa tay | `ContractService.applyToProfile`, `UserService.apply` |
 | QT-HD8 | Nghỉ việc thì hợp đồng đang hiệu lực chấm dứt theo ngày nghỉ | `ContractService.endForResignation` |
+| QT-QĐ1 | Bổ nhiệm phải đổi vị trí; tăng lương chỉ đổi lương và lương mới cao hơn; điều chuyển phải đổi phòng ban; giáng chức có lương mới thấp hơn | `DecisionService.validate` |
+| QT-QĐ2 | Vị trí sau quyết định dùng chung hoặc thuộc phòng sau quyết định (kể cả phòng cha); lương trong khung vị trí | `DecisionService.validate` |
+| QT-QĐ3 | Người đang là trưởng phòng không điều chuyển được | `DecisionService.validate` |
+| QT-QĐ4 | Ngày hiệu lực không trước ngày vào làm, không trước quyết định đã áp dụng gần nhất, tối đa một năm tới | `DecisionService.validate` |
+| QT-QĐ5 | Mỗi người tối đa một đề xuất chờ duyệt cho mỗi loại; không lập cho người đã nghỉ việc | `DecisionService.create` |
+| QT-QĐ6 | Nhân viên chỉ đề xuất cho mình; Trưởng phòng cho nhân viên phòng mình; chỉ người lập rút được đề xuất còn chờ | `DecisionService.create`, `withdraw` |
+| QT-QĐ7 | Không tự duyệt / từ chối quyết định về mình; từ chối phải có lý do; duyệt thì cấp số không trùng và kiểm tra lại theo hồ sơ hiện tại | `DecisionService.approve`, `reject`, `nextNumber` |
+| QT-QĐ8 | Nghỉ việc thì hủy đề xuất chờ và quyết định chưa tới ngày hiệu lực | `DecisionService.cancelOnResign` |
+| QT-QĐ9 | Không xóa phòng ban / vị trí đã có trong quyết định (vị trí: cả hợp đồng); không xóa tài khoản đã lập quyết định cho người khác | `DepartmentService.delete`, `PositionService.delete`, `UserService.delete` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -347,6 +399,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Phân quyền theo vai trò, cấu hình trên giao diện, có hiệu lực ngay.
 - Hồ sơ nhân sự đầy đủ (công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp), tình trạng làm việc, danh bạ.
 - Hợp đồng lao động: lập, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, danh sách chưa có hợp đồng, bản in.
+- Quyết định nhân sự: bổ nhiệm, tăng lương, điều chuyển, giáng chức; đề xuất – duyệt – tự áp dụng theo ngày hiệu lực; quá trình công tác và biểu đồ lương trên hồ sơ.
 - Cơ cấu tổ chức: phòng ban dạng cây, trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - Công ty thành viên.
 - Nghỉ phép: gửi, rút, duyệt (Trưởng phòng theo phòng, Phòng nhân sự toàn bộ), từ chối có lý do; quỹ phép năm theo thâm niên; lịch nghỉ.
@@ -364,7 +417,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 
 ## 6. Giới hạn hiện tại
 
-- **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới; quyết định tăng lương, điều chuyển (phụ lục hợp đồng) làm ở module Quyết định nhân sự.
+- **Quyết định không sinh văn bản / phụ lục hợp đồng để in;** chỉ ghi nhận và cập nhật hồ sơ.
 - **Bản PDF do trình duyệt in ra** từ mẫu chung, chưa có mẫu riêng cho từng công ty.
 - **Thêm / xóa ngày lễ không tính lại đơn nghỉ đã gửi;** đơn giữ số ngày làm việc tính lúc gửi.
 - **Người đang tạm nghỉ không bị tính vắng cả tháng** vì chưa lưu ngày bắt đầu tạm nghỉ.
@@ -374,12 +427,12 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 71 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 82 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: quyết định nhân sự (tăng lương, điều chuyển, bổ nhiệm), bảng lương (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: bảng lương (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

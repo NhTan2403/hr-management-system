@@ -111,7 +111,7 @@ export default function EmployeeDecisions({ employee, mine = false, onChanged })
         </Card>
       )}
 
-      <DecisionFormModal open={proposing} employee={mine ? null : employee} self={mine} onClose={() => setProposing(false)}
+      <DecisionFormModal open={proposing} employee={employee} self={mine} onClose={() => setProposing(false)}
         onSaved={() => { setProposing(false); load() }} />
       <ReviewModal reviewing={reviewing} onClose={() => setReviewing(null)} onDone={() => { setReviewing(null); changed() }} />
       <ConfirmDialog open={withdrawing !== null} title="Rút đề xuất?" confirmText="Rút đề xuất"

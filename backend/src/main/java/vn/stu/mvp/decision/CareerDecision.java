@@ -105,6 +105,12 @@ public class CareerDecision extends AuditedEntity {
         return newSalary != null ? newSalary : oldSalary;
     }
 
+    /** Lương sau quyết định nằm trong khung lương của vị trí sau quyết định. */
+    public boolean targetPositionAccepts() {
+        Position p = targetPosition();
+        return p == null || p.acceptsSalary(targetSalary());
+    }
+
     public Long getId() { return id; }
     public String getDecisionNo() { return decisionNo; }
     public void setDecisionNo(String decisionNo) { this.decisionNo = decisionNo; }

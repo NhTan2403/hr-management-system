@@ -30,6 +30,7 @@ vn/stu/mvp/
 ├── attendance/  chấm công: ca làm việc, ngày lễ, vào / ra ca, bảng công, xuất Excel
 ├── user/        hồ sơ nhân sự kèm tài khoản: thêm, sửa, tình trạng làm việc, cấp lại mật khẩu
 ├── contract/    hợp đồng lao động: quy tắc, kích hoạt, chấm dứt, job hằng ngày
+├── decision/    quyết định nhân sự: đề xuất, duyệt, áp dụng vào hồ sơ, lịch sử lương
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
 ├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
 ├── position/    vị trí công việc, khung lương
@@ -63,6 +64,7 @@ src/
 ├── profile/     các mục hồ sơ dùng chung cho trang quản trị và trang "Của tôi"
 ├── org/         sơ đồ tổ chức
 ├── contract/    trang hợp đồng, form, tab hợp đồng trong hồ sơ, bản in
+├── decision/    trang quyết định nhân sự, form đề xuất, tab quá trình công tác, biểu đồ lương
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi", trang duyệt đơn, quỹ phép năm
 ├── attendance/  chấm công của tôi, bảng công, ca làm việc, ngày lễ
 ├── dashboard/   trang tổng quan của quản trị
@@ -109,6 +111,7 @@ Các chức năng khác (`department/`, `position/`, `company/`, …) đi cùng 
 | Mục hồ sơ (ngân hàng, học vấn…) | [`profile/ProfileItemService.java`](../backend/src/main/java/vn/stu/mvp/profile/ProfileItemService.java) · [`frontend/src/profile/profileKinds.js`](../frontend/src/profile/profileKinds.js) |
 | Quỹ phép, số ngày làm việc của đơn | [`leave/LeavePolicy.java`](../backend/src/main/java/vn/stu/mvp/leave/LeavePolicy.java), [`leave/LeaveBalanceService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveBalanceService.java), [`attendance/WorkCalendar.java`](../backend/src/main/java/vn/stu/mvp/attendance/WorkCalendar.java) · [`LeaveBalancePage.jsx`](../frontend/src/leave/LeaveBalancePage.jsx) |
 | Chấm công, tính trễ / sớm / công, bảng công | [`attendance/AttendanceService.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceService.java), [`attendance/AttendanceCalc.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceCalc.java) · [`MyAttendancePage.jsx`](../frontend/src/attendance/MyAttendancePage.jsx), [`TimesheetPage.jsx`](../frontend/src/attendance/TimesheetPage.jsx) |
+| Quyết định nhân sự, áp dụng vào hồ sơ | [`decision/DecisionService.java`](../backend/src/main/java/vn/stu/mvp/decision/DecisionService.java) · [`frontend/src/decision/`](../frontend/src/decision) |
 | Hợp đồng, job hết hạn | [`contract/ContractService.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractService.java), [`contract/ContractJob.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractJob.java) · [`frontend/src/contract/`](../frontend/src/contract) |
 | Phòng ban, vị trí, sơ đồ tổ chức | [`department/DepartmentService.java`](../backend/src/main/java/vn/stu/mvp/department/DepartmentService.java), [`position/PositionService.java`](../backend/src/main/java/vn/stu/mvp/position/PositionService.java) · [`OrgChartPage.jsx`](../frontend/src/org/OrgChartPage.jsx) |
 | Tải ảnh lên | [`file/FileStorageService.java`](../backend/src/main/java/vn/stu/mvp/file/FileStorageService.java) · [`frontend/src/components/ImageUpload.jsx`](../frontend/src/components/ImageUpload.jsx) |

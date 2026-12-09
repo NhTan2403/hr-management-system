@@ -8,6 +8,7 @@ import { GENDER_OPTIONS, MARITAL_OPTIONS } from '../config/format'
 import Modal from '../components/Modal'
 import { ErrorMessage, Loading } from '../components/States'
 import EmployeeContracts from '../contract/EmployeeContracts'
+import EmployeeDecisions from '../decision/EmployeeDecisions'
 import ProfileView from '../profile/ProfileView'
 import { useAuth } from './AuthContext'
 
@@ -179,6 +180,7 @@ export default function ProfilePage() {
         actions={<Button variant="secondary" size="sm" onClick={() => setEditing(true)}>Sửa thông tin cá nhân</Button>}
         extraTabs={[
           { key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} mine /> },
+          { key: 'decisions', label: 'Quá trình công tác', render: () => <EmployeeDecisions employee={employee} mine onChanged={load} /> },
           { key: 'password', label: 'Đổi mật khẩu', render: () => <div className="max-w-2xl"><PasswordForm /></div> },
         ]}
       />

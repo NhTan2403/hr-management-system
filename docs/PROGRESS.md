@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.5.1
+> Cập nhật lần cuối: 2026-12-09 — bản 2.6.0
 
 ## Đã xong
 
@@ -84,6 +84,16 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.6.0 — Quyết định nhân sự (M4)
+- [x] Migration `V8`: bảng `career_decisions`; chặn xóa phòng ban / vị trí / tài khoản còn được quyết định (hoặc hợp đồng) tham chiếu
+- [x] Bổ nhiệm, tăng lương, điều chuyển, giáng chức: đề xuất → duyệt (cấp số `QD<năm>-<số>`) → áp dụng vào hồ sơ ngay hoặc bằng job khi tới ngày hiệu lực; từ chối có lý do; nghỉ việc thì hủy
+- [x] Quy tắc theo loại, khung lương, vị trí hợp phòng, trưởng phòng, ngày hiệu lực; mỗi loại một đề xuất chờ; không tự duyệt
+- [x] Phạm vi: nhân viên tự đề xuất (rút được), Trưởng phòng đề xuất cho phòng mình (không thấy lương cũ), Phòng nhân sự duyệt
+- [x] Lịch sử lương từ hợp đồng và quyết định; giao diện: trang Quyết định nhân sự, tab Quá trình công tác (dòng thời gian, biểu đồ lương) ở hồ sơ quản trị và trang "Của tôi"
+- [x] Dữ liệu mẫu 7 quyết định khớp với hợp đồng và lương trong hồ sơ
+- [x] 82 test tự động (thêm 7); Postman 134 request / 250 kiểm tra đạt trên cơ sở dữ liệu trống; `V8` chạy thử trên MySQL
+- [x] Đẩy theo 4 đợt (bảng → API → giao diện quản trị → giao diện nhân viên, dữ liệu mẫu, tài liệu)
+
 ### Bản 2.5.1 — Lấy lại tài khoản quản trị
 - [x] Biến `ADMIN_RESET_PASSWORD` (cùng `ADMIN_EMAIL`): lúc khởi động đặt lại mật khẩu hoặc tạo tài khoản `SUPER_ADMIN`, bắt đổi mật khẩu, kích hoạt lại, đăng xuất phiên cũ; mỗi giá trị chỉ áp dụng một lần (migration `V7`, bảng `system_settings`); giá trị sai chỉ ghi lỗi vào log
 - [x] 4 test (không đặt biến, tài khoản đã có, chưa có, giá trị sai); chạy thử khởi động trên MySQL 8.4
@@ -107,12 +117,13 @@ Frontend
 - **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
-- **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới cho tới khi có module Quyết định nhân sự.
 - **Đơn phép năm cũ của thực tập sinh còn chờ duyệt** không duyệt được nữa (thực tập sinh không có phép năm): Phòng nhân sự từ chối và hướng dẫn gửi lại đơn nghỉ không lương.
 - **Ngày lễ năm sau phải nhập tay;** thêm / xóa ngày lễ không tính lại đơn đã gửi.
 - **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.
 
 ## Việc phải làm khi deploy
+
+Từ 2.5.1 lên 2.6.0: Flyway chạy `V8` (thêm bảng `career_decisions`); lần khởi động đầu tự thêm 4 quyền `DECISION` cho HR (Trưởng phòng: xem, đề xuất). Có `SEED_SAMPLE_DATA=true` thì thêm quyết định mẫu khi bảng còn trống.
 
 Từ 2.5.0 lên 2.5.1: Flyway chạy `V7` (thêm bảng `system_settings`). Không có tài khoản quản trị dùng được thì làm theo README mục "Không còn đăng nhập được tài khoản quản trị"; nên đặt luôn `JWT_SECRET`.
 
@@ -174,5 +185,9 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không tự sửa công, không tự sửa quỹ phép của chính mình | Giống quy tắc không tự duyệt đơn: người sửa dữ liệu chấm công / phép phải là người khác |
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
+| 2026-12-09 | Quyết định chụp lại giá trị cũ cả lúc lập và lúc duyệt; ngày hiệu lực không trước quyết định đã áp dụng gần nhất | Giữa lúc lập và lúc duyệt hồ sơ có thể đổi (quyết định khác); kiểm tra theo giá trị mới nhất để không "tăng lương" thành giảm lương; cấm hồi tố trước quyết định đã áp dụng để lịch sử lương không đảo thứ tự |
+| 2026-12-09 | Trưởng phòng đề xuất được nhưng không thấy lương hiện tại | Thiết kế V3 không cho Trưởng phòng xem lương; Trưởng phòng chỉ thấy mức lương mình đề xuất |
+| 2026-12-09 | Rút đề xuất qua `DELETE /api/me/decisions/{id}` (người lập), không thêm quyền xóa chung | Chỉ người lập mới có lý do rút; quyết định đã xử lý là hồ sơ, không xóa |
+| 2026-12-09 | Chặn xóa phòng ban / vị trí / tài khoản còn được quyết định hoặc hợp đồng tham chiếu | Trước đây xóa vị trí đã có trong hợp đồng ra lỗi 500 (khóa ngoại); lịch sử nhân sự phải giữ |
 | 2026-12-09 | Đặt lại mật khẩu quản trị bằng biến `ADMIN_RESET_PASSWORD`, mỗi giá trị chỉ áp dụng một lần | Cơ sở dữ liệu có người dùng từ bản cũ chưa từng có tài khoản quản trị; host không có cửa sổ dòng lệnh. Gói miễn phí ngủ / thức liên tục nên nếu áp dụng mỗi lần khởi động, quên xóa biến sẽ đặt lại mật khẩu vừa đổi; lưu chuỗi băm của giá trị đã dùng để chặn việc đó |
 | 2026-12-09 | H2 trong test bật `NON_KEYWORDS=YEAR,MONTH` | Giữ tên cột `year`, `month` như thiết kế (`leave_balances`, `payroll_periods`); MySQL / TiDB không coi đây là từ khóa cấm |

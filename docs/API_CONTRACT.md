@@ -347,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 63, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 67, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -356,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.5.1" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.6.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -467,6 +467,54 @@ Lỗi thêm / sửa: thiếu lý do (`note`), ngày chưa tới, cuối tuần /
 
 ---
 
+## 13. Quyết định nhân sự
+
+Một quyết định (`Decision`):
+
+```json
+{
+  "id": 4, "decisionNo": "QD2026-0003",
+  "employee": { "id": 24, "employeeCode": "NV023", "name": "Hồ Văn Lộc", "avatar": null,
+                "department": { "id": 9, "name": "Phòng Kiểm thử chất lượng" }, "position": { "id": 9, "name": "Kỹ sư kiểm thử" } },
+  "type": "APPOINTMENT",
+  "oldDepartment": { "id": 9, "name": "Phòng Kiểm thử chất lượng" }, "newDepartment": null,
+  "oldPosition": { "id": 9, "name": "Kỹ sư kiểm thử" }, "newPosition": { "id": 3, "name": "Trưởng nhóm" },
+  "oldSalary": 17000000, "newSalary": 21000000, "salaryVisible": true,
+  "effectiveDate": "2027-01-01", "reason": "Bổ nhiệm trưởng nhóm kiểm thử tự động",
+  "status": "APPROVED", "proposedBy": { "id": 23, "name": "Cao Thị Bích Ngọc" },
+  "reviewedBy": { "id": 3, "name": "Trần Thị Mai Anh" }, "reviewedAt": "...", "reviewNote": "Đồng ý",
+  "appliedAt": null, "createdAt": "..."
+}
+```
+
+- `type`: `APPOINTMENT` (bổ nhiệm), `SALARY_INCREASE` (tăng lương), `TRANSFER` (điều chuyển), `DEMOTION` (giáng chức). `status`: `PENDING` → `APPROVED` → `APPLIED`; `PENDING` → `REJECTED`.
+- `old*` chụp phòng ban, vị trí, lương lúc lập đề xuất (chụp lại lúc duyệt); `new*` trống = giữ nguyên. `decisionNo` cấp khi duyệt, dạng `QD<năm>-<số>`.
+- Áp dụng = chép phòng ban (kèm công ty của phòng), vị trí, lương mới vào hồ sơ; quản lý trực tiếp đang là trưởng phòng cũ thì chuyển sang trưởng phòng mới. Duyệt mà ngày hiệu lực ≤ hôm nay thì áp dụng ngay; còn lại job 1 giờ 10 sáng (và lúc khởi động) áp dụng khi tới ngày.
+- Lương: Phòng nhân sự và chính chủ thấy `oldSalary`, `newSalary`; Trưởng phòng không thấy `oldSalary` (`salaryVisible: false`), chỉ thấy `newSalary` của đề xuất do mình lập.
+
+### 13a. Danh sách, đề xuất, duyệt — `/api/decisions` 🛡
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/decisions?status=&type=&departmentId=&userId=&keyword=&page=&size=&sort=` | Quyết định trong phạm vi (Trưởng phòng: phòng mình, không gồm của chính mình); tìm theo tên, mã NV, số quyết định. Sắp xếp: `id`, `effectiveDate`, `createdAt`, `decisionNo`, `status`, `type` |
+| GET | `/api/decisions/stats` | `{ "pending", "approved", "applied", "rejected" }` trong phạm vi (quyền như xem chi tiết) |
+| GET | `/api/decisions/{id}` | Chi tiết |
+| POST | `/api/decisions` | Đề xuất `{ userId, type, newDepartmentId, newPositionId, newSalary, effectiveDate, reason }` → 201 |
+| PUT | `/api/decisions/{id}/approve` | Duyệt, body tùy chọn `{ "note" }` |
+| PUT | `/api/decisions/{id}/reject` | Từ chối, **bắt buộc** `{ "note" }` |
+| GET | `/api/users/{id}/salary-history` | Lương theo thời gian `[{ date, salary, source: "CONTRACT" / "DECISION", label }]`; chỉ Phòng nhân sự xem được lương người khác (quyền `GET /api/users/{id}/*`) |
+
+Quy tắc (400 nếu sai): bổ nhiệm phải đổi vị trí; tăng lương chỉ đổi lương, lương mới cao hơn hiện tại; điều chuyển phải đổi phòng ban; giáng chức có lương mới thấp hơn hiện tại; vị trí sau quyết định dùng chung hoặc thuộc phòng sau quyết định (kể cả phòng cha); lương sau quyết định trong khung của vị trí; người đang là trưởng phòng không điều chuyển được (đổi trưởng phòng trước); ngày hiệu lực không trước ngày vào làm, không trước quyết định đã áp dụng gần nhất, tối đa một năm tới; không lập cho người đã nghỉ việc; không tự duyệt / từ chối quyết định về chính mình; từ chối phải có lý do. Đã có đề xuất cùng loại đang chờ → 409. Đề xuất cho người ngoài phạm vi → 403. Nghỉ việc: đề xuất chờ và quyết định chưa tới ngày tự chuyển `REJECTED` ("Tự động hủy do nhân viên nghỉ việc").
+
+### 13b. Của tôi — `/api/me/decisions` 🔑
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/me/decisions` | Mọi quyết định về tôi, mới nhất trước |
+| POST | `/api/me/decisions` | Tự đề xuất cho mình (như trên, không có `userId`) → 201 |
+| DELETE | `/api/me/decisions/{id}` | Rút đề xuất **do mình lập** còn chờ duyệt → 204 (không phải người lập → 404, đã xử lý → 400) |
+| GET | `/api/me/salary-history` | Lịch sử lương của tôi |
+
 ## Phân quyền
 
 Mô hình: **Người dùng ↔ Vai trò ↔ Quyền**, trong đó mỗi quyền là một cặp (`method`, `apiPath`).
@@ -478,10 +526,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel). Gán được vai trò `USER`, `MANAGER` |
-| `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công của phòng mình; xem phòng ban, vị trí, danh bạ |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự. Gán được vai trò `USER`, `MANAGER` |
+| `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công, xem và đề xuất quyết định nhân sự cho phòng mình; xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY` — tổng 63. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối) — tổng 67. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

@@ -404,7 +404,7 @@ Thứ tự làm: M2 + M1 → M3 → M6 + M5 → M4 → M7 → M8 → M10 → M9 
 | M2 | `GET`, `POST /api/users/{id}/*`, `PUT`, `DELETE /api/users/{id}/*/{subId}` (bảng con) | | | ✔ |
 | M2 | `GET /api/directory` (danh bạ) | ✔ | ✔ | ✔ |
 | M3 | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` `/api/contracts`; `PUT /api/contracts/{id}/*` (kích hoạt, chấm dứt). Bản in / PDF dựng ở giao diện | | | ✔ |
-| M4 | `GET /api/decisions`, `GET /api/decisions/{id}`, `POST /api/decisions` | | ✔ | ✔ |
+| M4 | `GET /api/decisions`, `GET /api/decisions/{id}` (cả `/stats`), `POST /api/decisions` | | ✔ | ✔ |
 | M4 | `PUT /api/decisions/{id}/*` (duyệt / từ chối) | | | ✔ |
 | M5 | `GET /api/attendances` (bảng công) | | ✔ | ✔ |
 | M5 | `POST /api/attendances`, `PUT /api/attendances/{id}`, `GET /api/attendances/export`, CRUD `/api/shifts`, `/api/holidays` | | | ✔ |
