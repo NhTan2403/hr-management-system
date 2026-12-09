@@ -51,7 +51,7 @@ Thiết kế: `docs/DESIGN_V3.md` (ERD 27 bảng, 11 module). Bản này làm 2 
 
 Cơ sở dữ liệu
 - [x] Migration `V4`: bảng `departments` (cây, trưởng phòng, công ty), `positions` (khung lương), cột hồ sơ trong `users`, 5 bảng con của hồ sơ
-- [x] Gộp `employees` vào `users` (ghép theo email, người chưa có tài khoản được tạo tài khoản khóa); bỏ `employees`, `users.age`. Đã chạy thử trên bản sao dữ liệu MySQL
+- [x] Gộp `employees` vào `users` (ghép theo email, người chưa có tài khoản được tạo tài khoản khóa); bỏ `employees`, `users.age`. Đã chạy thử trên bản sao dữ liệu MySQL 8 và trên TiDB v8.5 (cơ sở dữ liệu giả lập bản 2.2.0: baseline rồi chạy V2 → V4)
 
 Backend
 - [x] Phòng ban: CRUD, cây (`/api/departments/tree`), chặn vòng, chặn xóa khi còn phòng con / nhân viên
@@ -81,7 +81,6 @@ Frontend
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - **Lương, phụ cấp, vị trí vẫn sửa tay trên hồ sơ** và chưa có lịch sử thay đổi; từ module Hợp đồng sẽ lấy theo hợp đồng / quyết định.
 - **Trưởng phòng chưa duyệt đơn nghỉ** của phòng mình (đơn nghỉ vẫn do Phòng nhân sự duyệt).
-- **Migration V4 chưa chạy thử trên TiDB** (đã chạy trên MySQL 8); cần thử trước khi deploy.
 
 ## Việc phải làm khi deploy
 

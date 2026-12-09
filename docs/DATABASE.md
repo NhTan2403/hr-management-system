@@ -200,7 +200,7 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 4. Bỏ quyền của API `/api/employees` cũ; vai trò `HR` được cấp quyền thêm / sửa nhân sự và xem vai trò.
 5. Bỏ bảng `employees` và cột `users.age` (thay bằng `date_of_birth`).
 
-Đã chạy thử trên bản sao dữ liệu MySQL 8.
+Đã chạy thử trên bản sao dữ liệu MySQL 8 và trên TiDB v8.5 (ghép email có chữ hoa / khoảng trắng, gộp tên phòng thừa khoảng trắng, bỏ email trùng, tài khoản `{disabled}` đăng nhập trả 401).
 
 ## Dữ liệu khởi tạo
 
