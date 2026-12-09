@@ -32,8 +32,11 @@ public class DepartmentService {
     private final CompanyRepository companies;
     private final PositionRepository positions;
 
+    private final vn.stu.mvp.decision.CareerDecisionRepository decisions;
+
     public DepartmentService(DepartmentRepository repository, UserRepository users, CompanyRepository companies,
-                             PositionRepository positions) {
+                             PositionRepository positions, vn.stu.mvp.decision.CareerDecisionRepository decisions) {
+        this.decisions = decisions;
         this.repository = repository;
         this.users = users;
         this.companies = companies;
@@ -99,6 +102,9 @@ public class DepartmentService {
         }
         if (users.existsByDepartmentId(id)) {
             throw new BadRequestException("Phòng ban còn nhân viên, hãy điều chuyển nhân viên sang phòng khác trước");
+        }
+        if (decisions.existsByOldDepartmentIdOrNewDepartmentId(id, id)) {
+            throw new BadRequestException("Phòng ban đã có trong quyết định nhân sự (lịch sử điều chuyển) nên không xóa được");
         }
         positions.clearDepartment(id);
         repository.deleteById(id);

@@ -15,6 +15,8 @@ public interface ContractRepository extends JpaRepository<Contract, Long>, JpaSp
 
     boolean existsByContractNoIgnoreCase(String contractNo);
 
+    boolean existsByPositionId(Long positionId);
+
     boolean existsByContractNoIgnoreCaseAndIdNot(String contractNo, Long id);
 
     Optional<Contract> findTopByContractNoStartingWithOrderByContractNoDesc(String prefix);

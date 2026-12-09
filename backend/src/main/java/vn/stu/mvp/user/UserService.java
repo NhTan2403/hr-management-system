@@ -70,6 +70,7 @@ public class UserService {
     private final vn.stu.mvp.attendance.AttendanceRepository attendances;
     private final vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances;
     private final vn.stu.mvp.leave.LeaveService leaveService;
+    private final vn.stu.mvp.decision.CareerDecisionRepository decisions;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -79,7 +80,9 @@ public class UserService {
                        PasswordEncoder passwordEncoder, ContractRepository contracts,
                        ContractService contractService, vn.stu.mvp.attendance.ShiftRepository shiftRepository,
                        vn.stu.mvp.attendance.AttendanceRepository attendances,
-                       vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances, vn.stu.mvp.leave.LeaveService leaveService) {
+                       vn.stu.mvp.leave.LeaveBalanceRepository leaveBalances, vn.stu.mvp.leave.LeaveService leaveService,
+                       vn.stu.mvp.decision.CareerDecisionRepository decisions) {
+        this.decisions = decisions;
         this.repository = repository;
         this.companyRepository = companyRepository;
         this.departmentRepository = departmentRepository;
@@ -230,7 +233,13 @@ public class UserService {
         if (hasSuperAdmin(user.getRoles()) && repository.countByRoleName(Role.SUPER_ADMIN) <= 1) {
             throw new BadRequestException("Hệ thống phải còn ít nhất một tài khoản SUPER_ADMIN");
         }
+        if (decisions.existsByProposedByIdAndUserIdNot(id, id)) {
+            throw new BadRequestException("Tài khoản đã lập quyết định nhân sự cho người khác nên không xóa được; "
+                    + "hãy cho nghỉ việc thay vì xóa");
+        }
         refreshTokenRepository.deleteByUserId(id);
+        decisions.deleteByUserId(id);
+        decisions.clearReviewer(id);
         leaveRequestRepository.deleteByUserId(id);
         leaveRequestRepository.clearReviewer(id);
         leaveBalances.deleteByUserId(id);

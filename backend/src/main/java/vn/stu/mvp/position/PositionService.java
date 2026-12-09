@@ -23,7 +23,13 @@ public class PositionService {
     private final DepartmentRepository departments;
     private final UserRepository users;
 
-    public PositionService(PositionRepository repository, DepartmentRepository departments, UserRepository users) {
+    private final vn.stu.mvp.decision.CareerDecisionRepository decisions;
+    private final vn.stu.mvp.contract.ContractRepository contracts;
+
+    public PositionService(PositionRepository repository, DepartmentRepository departments, UserRepository users,
+                           vn.stu.mvp.decision.CareerDecisionRepository decisions, vn.stu.mvp.contract.ContractRepository contracts) {
+        this.decisions = decisions;
+        this.contracts = contracts;
         this.repository = repository;
         this.departments = departments;
         this.users = users;
@@ -67,6 +73,9 @@ public class PositionService {
         get(id);
         if (users.existsByPositionId(id)) {
             throw new BadRequestException("Vị trí đang được gán cho nhân viên, hãy chuyển họ sang vị trí khác trước");
+        }
+        if (contracts.existsByPositionId(id) || decisions.existsByOldPositionIdOrNewPositionId(id, id)) {
+            throw new BadRequestException("Vị trí đã có trong hợp đồng hoặc quyết định nhân sự nên không xóa được; hãy sửa tên nếu cần");
         }
         repository.deleteById(id);
     }
