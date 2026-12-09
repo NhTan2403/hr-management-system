@@ -93,6 +93,8 @@ public class LeaveBalanceService {
         Set<Long> has = new HashSet<>(repository.userIdsWithBalance(year));
         int created = 0;
         for (User u : users.findByStatusNot(EmployeeStatus.RESIGNED)) {
+            // Tài khoản hệ thống (không mã nhân viên, không phòng ban) không có quỹ phép
+            if (u.getEmployeeCode() == null && u.getDepartment() == null) continue;
             if (!has.contains(u.getId()) && ensure(u, year).isPresent()) created++;
         }
         return created;

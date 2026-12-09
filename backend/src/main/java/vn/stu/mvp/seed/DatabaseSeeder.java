@@ -46,13 +46,14 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final SampleDataSeeder sampleData;
     private final vn.stu.mvp.attendance.ShiftRepository shifts;
+    private final SampleTimeSeeder sampleTime;
     private final String adminEmail;
     private final String adminPassword;
     private final boolean sampleDataEnabled;
 
     public DatabaseSeeder(PermissionRepository permissions, RoleRepository roles, UserRepository users,
                           PasswordEncoder passwordEncoder, SampleDataSeeder sampleData,
-                          vn.stu.mvp.attendance.ShiftRepository shifts,
+                          vn.stu.mvp.attendance.ShiftRepository shifts, SampleTimeSeeder sampleTime,
                           @Value("${app.seed.admin-email}") String adminEmail,
                           @Value("${app.seed.admin-password:}") String adminPassword,
                           @Value("${app.seed.sample-data:false}") boolean sampleDataEnabled) {
@@ -62,6 +63,7 @@ public class DatabaseSeeder implements ApplicationRunner {
         this.passwordEncoder = passwordEncoder;
         this.sampleData = sampleData;
         this.shifts = shifts;
+        this.sampleTime = sampleTime;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
         this.sampleDataEnabled = sampleDataEnabled;
@@ -81,6 +83,7 @@ public class DatabaseSeeder implements ApplicationRunner {
         if (sampleDataEnabled) {
             sampleData.seed();
             sampleData.seedContracts();
+            sampleTime.seed();
         }
     }
 

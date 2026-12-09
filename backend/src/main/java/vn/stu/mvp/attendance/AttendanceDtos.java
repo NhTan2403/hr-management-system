@@ -34,8 +34,8 @@ public final class AttendanceDtos {
                          int earlyCount, int earlyMinutes, int missingCheckOut, int absentDays) {
     }
 
-    /** leaves: ngày làm việc có đơn nghỉ đã duyệt → loại nghỉ. */
-    public record Row(Employee employee, String shift, LocalDate startDate, LocalDate resignDate,
+    /** leaves: ngày làm việc có đơn nghỉ đã duyệt → loại nghỉ. Người đang tạm nghỉ (ON_LEAVE) không tính vắng. */
+    public record Row(Employee employee, vn.stu.mvp.user.EmployeeStatus status, String shift, LocalDate startDate, LocalDate resignDate,
                       List<DayRecord> records, Map<LocalDate, LeaveRequest.Type> leaves, Totals totals) {
     }
 

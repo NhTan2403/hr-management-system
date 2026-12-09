@@ -324,7 +324,7 @@ public class AttendanceService {
             List<DayRecord> recs = records.getOrDefault(u.getId(), List.of()).stream()
                     .sorted(java.util.Comparator.comparing(Attendance::getWorkDate)).map(this::record).toList();
             Map<LocalDate, LeaveRequest.Type> lv = leaveDays.getOrDefault(u.getId(), Map.of());
-            rows.add(new Row(employee(u), shiftOf(u).map(Shift::getName).orElse(null), u.getStartDate(), u.getResignDate(),
+            rows.add(new Row(employee(u), u.getStatus(), shiftOf(u).map(Shift::getName).orElse(null), u.getStartDate(), u.getResignDate(),
                     recs, lv, totals(u, m, recs, lv, holidays, today)));
         }
         return rows;
@@ -343,7 +343,9 @@ public class AttendanceService {
             if (r.checkIn() != null && r.checkOut() == null && r.date().isBefore(today)) missing++;
         }
         int absent = 0;
-        for (LocalDate d = m.atDay(1); !d.isAfter(m.atEndOfMonth()) && d.isBefore(today); d = d.plusDays(1)) {
+        // Người đang tạm nghỉ không bị tính vắng (chưa lưu ngày bắt đầu tạm nghỉ)
+        LocalDate stop = u.getStatus() == EmployeeStatus.ON_LEAVE ? m.atDay(1) : today;
+        for (LocalDate d = m.atDay(1); !d.isAfter(m.atEndOfMonth()) && d.isBefore(stop); d = d.plusDays(1)) {
             if (WorkCalendar.isWeekend(d) || holidays.containsKey(d) || lv.containsKey(d) || checked.contains(d)) continue;
             if (employed(u.getStartDate(), u.getResignDate(), d)) absent++;
         }
