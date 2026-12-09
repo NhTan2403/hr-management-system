@@ -58,6 +58,9 @@ final class PermissionCatalog {
         list.add(new Entry("Xuất bảng lương Excel", "/api/payroll-periods/{id}/export", "GET", "PAYROLL", Set.of(HR)));
         // Khen thưởng & vi phạm (GET /api/rewards/{id} cũng khớp /summary)
         crud(list, "REWARD", "/api/rewards", "khen thưởng / vi phạm", Set.of(HR), Set.of(HR));
+        // Nội quy, chính sách, thông báo (bài đã công bố xem qua /api/me/announcements)
+        crud(list, "ANNOUNCEMENT", "/api/announcements", "nội quy / thông báo", Set.of(HR), Set.of(HR));
+        list.add(new Entry("Xem ai đã đọc nội quy / thông báo", "/api/announcements/{id}/reads", "GET", "ANNOUNCEMENT", Set.of(HR)));
         // Báo cáo (chỉ xem, xuất Excel)
         list.add(new Entry("Xem và xuất báo cáo", "/api/reports/**", "GET", "REPORT", Set.of(HR)));
         // Hệ thống
