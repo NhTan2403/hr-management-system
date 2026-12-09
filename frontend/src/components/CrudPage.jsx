@@ -19,8 +19,9 @@ const PAGE_SIZE = 10
  * - emptyValues, toValues(row), toPayload(values, editing): chuyển đổi giữa dòng dữ liệu và form
  * - Form: component nhận { values, set, errors, editing, row } và vẽ các ô nhập (row: dòng đang sửa, null khi thêm mới)
  * - rowLabel(row): tên hiển thị trong câu hỏi xác nhận xóa
- * - canDelete(row): trả false để ẩn nút Xóa của một dòng
+ * - canDelete(row): trả false để ẩn nút Xóa của một dòng; canEdit(row): trả false để ẩn nút Sửa
  * - readOnly: chỉ xem (dùng ở giao diện nhân viên), ẩn mọi nút thêm/sửa/xóa
+ * - onChanged(): gọi sau khi thêm / sửa / xóa thành công; summary: nội dung giữa tiêu đề và bảng (thẻ số liệu…)
  * - searchable: false để ẩn ô tìm kiếm (API không lọc theo từ khóa)
  * - params: tham số lọc thêm gửi kèm khi tải danh sách (ví dụ { year: 2026 }); toolbar: ô lọc thêm cạnh ô tìm kiếm
  */
@@ -37,11 +38,14 @@ export default function CrudPage({
   Form,
   rowLabel,
   canDelete = () => true,
+  canEdit = () => true,
   modalSize,
   readOnly = false,
   params: extraParams,
   toolbar,
   searchable = true,
+  onChanged,
+  summary,
 }) {
   const { can } = useAuth()
   const toast = useToast()
@@ -121,6 +125,7 @@ export default function CrudPage({
       else await http.post(resource, payload)
       setEditing(null)
       toast(isEdit ? `Đã lưu thay đổi ${names.singular}.` : `Đã thêm ${names.singular}.`)
+      onChanged?.()
       if (isEdit || query.page === 1) await load()
       else setQuery((q) => ({ ...q, page: 1 }))
     } catch (e) {
@@ -145,6 +150,7 @@ export default function CrudPage({
       await http.delete(`${resource}/${deleting.id}`)
       setDeleting(null)
       toast(`Đã xóa ${names.singular}.`)
+      onChanged?.()
       await load()
     } catch (e) {
       setDeleteError(errorMessage(e))
@@ -159,7 +165,7 @@ export default function CrudPage({
     className: 'text-right whitespace-nowrap',
     render: (row) => (
       <>
-        {canUpdate && (
+        {canUpdate && canEdit(row) && (
           <Button variant="ghost" size="sm" className="text-brand-700" onClick={() => openForm(row)}>
             Sửa
           </Button>
@@ -184,6 +190,8 @@ export default function CrudPage({
         </div>
         {canCreate && <Button onClick={() => openForm(null)}>+ Thêm {names.singular}</Button>}
       </div>
+
+      {summary}
 
       <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3">

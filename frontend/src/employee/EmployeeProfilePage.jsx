@@ -10,6 +10,7 @@ import { errorMessage, fieldErrors, http } from '../config/api'
 import { EMPLOYEE_STATUS_OPTIONS, todayIso } from '../config/format'
 import EmployeeContracts from '../contract/EmployeeContracts'
 import EmployeeDecisions from '../decision/EmployeeDecisions'
+import EmployeeRewards from '../reward/EmployeeRewards'
 import ProfileView from '../profile/ProfileView'
 import EmployeeForm, { employeeToPayload, employeeToValues } from './EmployeeForm'
 
@@ -167,6 +168,7 @@ export default function EmployeeProfilePage() {
         extraTabs={[
           ...(can('GET', '/api/contracts') ? [{ key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} onChanged={load} /> }] : []),
           ...(can('GET', '/api/decisions') ? [{ key: 'decisions', label: 'Quá trình công tác', render: () => <EmployeeDecisions employee={employee} onChanged={load} /> }] : []),
+          ...(can('GET', '/api/rewards') ? [{ key: 'rewards', label: 'Khen thưởng', render: () => <EmployeeRewards employee={employee} /> }] : []),
         ]}
       />
 

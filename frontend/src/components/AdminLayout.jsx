@@ -12,6 +12,7 @@ const NAV = [
   { to: '/admin/contracts', label: 'Hợp đồng', needs: '/api/contracts' },
   { to: '/admin/decisions', label: 'Quyết định nhân sự', needs: '/api/decisions' },
   { to: '/admin/payroll', label: 'Kỳ lương', needs: '/api/payroll-periods' },
+  { to: '/admin/rewards', label: 'Khen thưởng & vi phạm', needs: '/api/rewards' },
   { group: 'Chấm công & nghỉ phép' },
   { to: '/admin/attendance', label: 'Bảng công', needs: '/api/attendances' },
   { to: '/admin/leaves', label: 'Duyệt nghỉ phép', needs: '/api/leaves' },
