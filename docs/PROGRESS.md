@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.7.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.8.0
 
 ## Đã xong
 
@@ -84,6 +84,13 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.8.0 — Khen thưởng & vi phạm (M8)
+- [x] Migration `V10`: `rewards_disciplines`
+- [x] Ghi khen thưởng / vi phạm (Phòng nhân sự), lọc loại / tháng lương / phòng ban, tổng tiền; nhân viên xem của mình
+- [x] Nối vào kỳ lương: thưởng cộng thu nhập (tính thuế); vi phạm là bồi thường khấu trừ sau thuế, tối đa 30% (Bộ luật Lao động cấm phạt tiền); kỳ nháp tính lại lấy số mới, kỳ đã chốt không đổi và khóa khoản của tháng đó
+- [x] Giao diện: trang Khen thưởng & vi phạm, tab trong hồ sơ và "Của tôi", dòng khấu trừ trên phiếu lương; dữ liệu mẫu 7 mục (vào kỳ lương mẫu đã chốt)
+- [x] 99 test; Postman 155 request / 290 kiểm tra; đẩy theo 4 đợt
+
 ### Bản 2.7.0 — Lương (M7)
 - [x] Migration `V9`: `payroll_periods` (kèm thông số đã dùng), `payslips` (gồm khoản bù bảo hiểm, cách tính thuế)
 - [x] Thông số trong `app.payroll.*` (giảm trừ 15,5 / 6,2 triệu, bảo hiểm 10,5% trần 46,8 triệu, phần công ty 21,5%, biểu 5 bậc, khấu trừ 10% từ 5 triệu); kiểm tra khi khởi động
@@ -131,6 +138,8 @@ Frontend
 - **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.
 
 ## Việc phải làm khi deploy
+
+Từ 2.7.0 lên 2.8.0: Flyway chạy `V10` (thêm `rewards_disciplines`); tự thêm 5 quyền `REWARD` cho HR. Cách tính khấu trừ trên phiếu lương đổi (trừ sau thuế, tối đa 30%); kỳ đã chốt giữ nguyên, kỳ nháp bấm Tính lại.
 
 Từ 2.6.0 lên 2.7.0: Flyway chạy `V9` (thêm `payroll_periods`, `payslips`); tự thêm 7 quyền `PAYROLL` cho HR. Thông số lương mặc định theo quy định 2026; muốn đổi đặt biến `PAYROLL_*` (xem `application.yml`). Có `SEED_SAMPLE_DATA=true` thì thêm kỳ lương mẫu tháng trước (đã chốt) khi chưa có kỳ nào.
 
@@ -196,6 +205,8 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không tự sửa công, không tự sửa quỹ phép của chính mình | Giống quy tắc không tự duyệt đơn: người sửa dữ liệu chấm công / phép phải là người khác |
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
+| 2026-12-09 | Vi phạm có tiền = bồi thường thiệt hại khấu trừ vào lương: trừ sau thuế, tối đa 30% lương thực trả; không giảm thu nhập tính thuế | Bộ luật Lao động 2019 cấm phạt tiền thay kỷ luật (Điều 127), cho khấu trừ bồi thường tối đa 30% (Điều 102, 129); thiết kế V3 để "phạt" trừ trước thuế — đã sửa theo luật |
+| 2026-12-09 | `payroll_month` là chuỗi `YYYY-MM`, không khóa ngoại tới kỳ lương; khóa khoản khi kỳ của tháng đó đã chốt | Ghi thưởng / phạt trước khi lập kỳ; vẫn bảo đảm kỳ đã chốt không đổi |
 | 2026-12-09 | Công thực = công chấm + phép năm, không cộng ngày lễ | Công chuẩn đã trừ ngày lễ; cộng ngày lễ vào tử số sẽ vượt mẫu số. Luật chỉ bắt buộc hưởng nguyên lương ngày lễ, cách quy đổi do doanh nghiệp chọn (thiết kế V3 ghi cộng ngày lễ — đã sửa cho khớp) |
 | 2026-12-09 | Thử việc / thực tập không đóng bảo hiểm, được trả thêm phần công ty đóng, thuế khấu trừ 10% | Luật BHXH 2024, Điều 168 Bộ luật Lao động; thiết kế V3 ghi 10,5% cho mọi người — đã sửa theo quy định |
 | 2026-12-09 | Tính phiếu cho cả người nghỉ việc giữa tháng | Người lao động được trả lương các ngày đã làm (Điều 48 Bộ luật Lao động); thiết kế V3 chỉ ghi ACTIVE / ON_LEAVE |

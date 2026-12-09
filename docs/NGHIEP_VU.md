@@ -1,6 +1,6 @@
 # Nghiệp vụ, phạm vi và giới hạn
 
-Mô tả các luồng nghiệp vụ của bản 2.7.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
+Mô tả các luồng nghiệp vụ của bản 2.8.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
 
 ## 1. Tác nhân
 
@@ -343,15 +343,23 @@ sequenceDiagram
 ```
 
 - **Công:** công chuẩn = số ngày làm việc trong tháng (thứ Hai – thứ Sáu, đã trừ ngày lễ); công thực = công chấm + ngày nghỉ phép năm đã duyệt, không vượt công chuẩn. Ngày lễ đã nằm sẵn trong lương tháng nên không cộng vào công thực (Điều 112 Bộ luật Lao động 2019: nghỉ lễ hưởng nguyên lương; cách quy đổi do quy chế lương của doanh nghiệp).
-- **Lương theo công** = lương × công thực ÷ công chuẩn. **Tổng thu nhập** = lương theo công + phụ cấp (+ khoản bù bảo hiểm); thu nhập trong kỳ = tổng + thưởng − phạt.
+- **Lương theo công** = lương × công thực ÷ công chuẩn. **Tổng thu nhập** = lương theo công + phụ cấp (+ khoản bù bảo hiểm); thu nhập trong kỳ = tổng + thưởng (khen thưởng có tiền của tháng, M8).
 - **Bảo hiểm người lao động** = 10,5% (BHXH 8%, BHYT 1,5%, BHTN 1%) × min(lương, mức trần 46.800.000đ = 20 lần lương cơ sở). Chỉ người có hợp đồng lao động (toàn thời gian, bán thời gian); tháng có từ 14 ngày làm việc không hưởng lương trở lên (vào làm / nghỉ việc giữa tháng, nghỉ không lương, vắng) thì không đóng.
 - **Thử việc (hợp đồng thử việc riêng), thực tập:** không thuộc diện đóng bảo hiểm bắt buộc; được trả thêm khoản bằng phần bảo hiểm công ty phải đóng (21,5%) tính trên lương theo công (Điều 168 Bộ luật Lao động 2019).
 - **Thuế TNCN** (hợp đồng lao động): thu nhập tính thuế = thu nhập − bảo hiểm − 15.500.000 − 6.200.000 × số người phụ thuộc đăng ký giảm trừ (không âm), áp biểu lũy tiến từng phần 5 bậc theo tháng: đến 10 triệu 5%; trên 10 đến 30 triệu 10%; trên 30 đến 60 triệu 20%; trên 60 đến 100 triệu 30%; trên 100 triệu 35%. Thử việc / thực tập: khấu trừ 10% trên thu nhập khi từ 5.000.000đ trở lên.
-- **Thực lĩnh** = thu nhập − bảo hiểm − thuế. Người nghỉ việc giữa tháng vẫn có phiếu lương theo công đã làm.
+- **Khấu trừ bồi thường thiệt hại** (vi phạm có tiền, M8): luật cấm phạt tiền thay kỷ luật (Điều 127 Bộ luật Lao động 2019); chỉ khấu trừ bồi thường, trừ sau thuế (không giảm thu nhập tính thuế), mỗi tháng tối đa 30% tiền lương thực trả sau bảo hiểm và thuế (Điều 102, 129).
+- **Thực lĩnh** = thu nhập − bảo hiểm − thuế − khấu trừ. Người nghỉ việc giữa tháng vẫn có phiếu lương theo công đã làm.
 - **Nguồn:** Nghị quyết 110/2025/UBTVQH15 (giảm trừ gia cảnh, áp dụng từ kỳ tính thuế 2026); Luật Thuế thu nhập cá nhân số 109/2025/QH15 (Điều 9 biểu thuế 5 bậc, Điều 10 giảm trừ; thu nhập từ tiền lương áp dụng từ kỳ tính thuế 2026); Luật Bảo hiểm xã hội 2024, Nghị định 158/2025/NĐ-CP (đối tượng đóng, quy tắc 14 ngày); Bộ luật Lao động 2019 (Điều 48, 112, 168). Tổng hợp từ bài viết của thuvienphapluat.vn, Báo Chính phủ, Tuổi Trẻ, KPMG — **cần đối chiếu văn bản gốc** trước khi dùng thật, nhất là mức trần lương đóng bảo hiểm và ngưỡng khấu trừ 10%.
 - Mọi thông số trên nằm trong `application.yml` (`app.payroll.*`, đổi bằng biến môi trường `PAYROLL_*`), không viết cứng trong code; mỗi kỳ lương lưu lại thông số đã dùng.
 
 - Code chính: [`payroll/PayrollCalculator.java`](../backend/src/main/java/vn/stu/mvp/payroll/PayrollCalculator.java) (công thức, ví dụ tính tay ở `PayrollCalculatorTest`), [`payroll/TaxTable.java`](../backend/src/main/java/vn/stu/mvp/payroll/TaxTable.java), [`payroll/PayrollService.java`](../backend/src/main/java/vn/stu/mvp/payroll/PayrollService.java), giao diện [`payroll/`](../frontend/src/payroll).
+
+### L11. Khen thưởng & vi phạm
+
+- Phòng nhân sự ghi khen thưởng / vi phạm vào hồ sơ (nội dung, ngày quyết định, số tiền nếu có, tháng đưa vào lương). Nhân viên xem của mình ở trang "Của tôi".
+- Thưởng có tiền cộng vào thu nhập tháng lương đã chọn (tính thuế). Vi phạm có tiền là **bồi thường thiệt hại khấu trừ vào lương**, không phải phạt tiền: trừ sau thuế, tối đa 30% tiền lương thực trả của tháng (Điều 102, 127, 129 Bộ luật Lao động 2019).
+- Kỳ lương của tháng đó còn nháp thì bấm **Tính lại** để cập nhật; kỳ đã chốt không đổi và khóa các khoản thuộc tháng đó.
+- Code chính: [`reward/RewardService.java`](../backend/src/main/java/vn/stu/mvp/reward/RewardService.java), [`reward/RewardPayrollAdjustments.java`](../backend/src/main/java/vn/stu/mvp/reward/RewardPayrollAdjustments.java), giao diện [`reward/`](../frontend/src/reward).
 
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
@@ -399,6 +407,9 @@ sequenceDiagram
 | QT-L5 | Thuế lũy tiến 5 bậc sau giảm trừ (không âm); thử việc / thực tập khấu trừ 10% từ 5 triệu | `TaxTable.tax`, `PayrollCalculator.compute` |
 | QT-L6 | Thông số thuế, bảo hiểm đọc từ cấu hình, kiểm tra khi khởi động, lưu vào kỳ | `PayrollSettings`, `PayrollPeriod.useSettings` |
 | QT-L7 | Nhân viên chỉ thấy phiếu lương của mình ở kỳ đã chốt; người đã có phiếu lương không xóa tài khoản được | `PayrollService.mine`, `UserService.delete` |
+| QT-K1 | Số tiền ≥ 0; có tiền phải chọn tháng lương, không trước tháng quyết định; ngày quyết định không sau hôm nay; không ghi mới cho người đã nghỉ việc | `RewardService.apply` |
+| QT-K2 | Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt | `RewardService.checkNotLocked` |
+| QT-K3 | Khấu trừ bồi thường trừ sau thuế, tối đa 30% lương thực trả sau bảo hiểm và thuế | `PayrollCalculator.compute` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -437,6 +448,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Phân quyền theo vai trò, cấu hình trên giao diện, có hiệu lực ngay.
 - Hồ sơ nhân sự đầy đủ (công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp), tình trạng làm việc, danh bạ.
 - Hợp đồng lao động: lập, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, danh sách chưa có hợp đồng, bản in.
+- Khen thưởng & vi phạm: ghi vào hồ sơ, đưa thưởng / khấu trừ bồi thường vào kỳ lương.
 - Lương: kỳ lương tháng từ bảng công và hồ sơ, bảo hiểm, thuế TNCN theo quy định 2026, chốt kỳ, phiếu lương của tôi, xuất Excel.
 - Quyết định nhân sự: bổ nhiệm, tăng lương, điều chuyển, giáng chức; đề xuất – duyệt – tự áp dụng theo ngày hiệu lực; quá trình công tác và biểu đồ lương trên hồ sơ.
 - Cơ cấu tổ chức: phòng ban dạng cây, trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
@@ -466,12 +478,12 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 96 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 99 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: khen thưởng – vi phạm (đưa thưởng / phạt vào kỳ lương) (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: báo cáo, nội quy – thông báo, tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

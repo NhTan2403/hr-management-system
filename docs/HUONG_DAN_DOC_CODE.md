@@ -32,6 +32,7 @@ vn/stu/mvp/
 ├── contract/    hợp đồng lao động: quy tắc, kích hoạt, chấm dứt, job hằng ngày
 ├── decision/    quyết định nhân sự: đề xuất, duyệt, áp dụng vào hồ sơ, lịch sử lương
 ├── payroll/     lương: kỳ lương, tính phiếu (bảo hiểm, thuế), chốt, xuất Excel
+├── reward/      khen thưởng & vi phạm, nối vào kỳ lương
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
 ├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
 ├── position/    vị trí công việc, khung lương
@@ -67,6 +68,7 @@ src/
 ├── contract/    trang hợp đồng, form, tab hợp đồng trong hồ sơ, bản in
 ├── decision/    trang quyết định nhân sự, form đề xuất, tab quá trình công tác, biểu đồ lương
 ├── payroll/     kỳ lương, chi tiết kỳ, phiếu lương của tôi
+├── reward/      khen thưởng & vi phạm, tab trong hồ sơ
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi", trang duyệt đơn, quỹ phép năm
 ├── attendance/  chấm công của tôi, bảng công, ca làm việc, ngày lễ
 ├── dashboard/   trang tổng quan của quản trị

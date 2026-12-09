@@ -9,6 +9,7 @@ import Modal from '../components/Modal'
 import { ErrorMessage, Loading } from '../components/States'
 import EmployeeContracts from '../contract/EmployeeContracts'
 import EmployeeDecisions from '../decision/EmployeeDecisions'
+import EmployeeRewards from '../reward/EmployeeRewards'
 import ProfileView from '../profile/ProfileView'
 import { useAuth } from './AuthContext'
 
@@ -181,6 +182,7 @@ export default function ProfilePage() {
         extraTabs={[
           { key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} mine /> },
           { key: 'decisions', label: 'Quá trình công tác', render: () => <EmployeeDecisions employee={employee} mine onChanged={load} /> },
+          { key: 'rewards', label: 'Khen thưởng', render: () => <EmployeeRewards employee={employee} mine /> },
           { key: 'password', label: 'Đổi mật khẩu', render: () => <div className="max-w-2xl"><PasswordForm /></div> },
         ]}
       />

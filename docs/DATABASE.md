@@ -11,6 +11,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V7__cai_dat_he_thong.sql`: bảng `system_settings` (`setting_key` PK, `setting_value`, `updated_at`) — cài đặt hệ thống dạng khóa – giá trị; hiện lưu chuỗi băm BCrypt của giá trị `ADMIN_RESET_PASSWORD` đã áp dụng (khóa `admin-reset:<email>`) để mỗi giá trị chỉ dùng một lần.
 - `V8__quyet_dinh_nhan_su.sql` (bản 2.6.0): bảng `career_decisions`.
 - `V9__luong.sql` (bản 2.7.0): bảng `payroll_periods`, `payslips`.
+- `V10__khen_thuong_vi_pham.sql` (bản 2.8.0): bảng `rewards_disciplines`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -23,7 +24,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V9): 24 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
+**Đang có trong cơ sở dữ liệu (sau V10): 25 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -50,6 +51,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 | payroll_periods – payslips | 1 – 0..N (mỗi người mỗi kỳ một phiếu) | `payslips.period_id`, UNIQUE (`period_id`, `user_id`) |
 | users – payslips | 1 – 0..N | `payslips.user_id` |
+| users – rewards_disciplines | 1 – 0..N (người được ghi), 0..1 – 0..N (người ghi) | `rewards_disciplines.user_id`, `created_by` |
 | users – payroll_periods (người chốt) | 0..1 – 0..N | `payroll_periods.locked_by` |
 
 `holidays`, `system_settings` đứng riêng.
@@ -359,6 +361,25 @@ Kỳ lương tháng (bản 2.7.0, `V9`).
 
 - Người đã có phiếu lương không xóa tài khoản được (giữ sổ lương); xóa người chốt kỳ thì bỏ trống `locked_by`.
 
+## rewards_disciplines
+
+Khen thưởng & vi phạm (bản 2.8.0, `V10`).
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| user_id | BIGINT NOT NULL, FK → users | Chỉ mục |
+| kind | ENUM('DISCIPLINE','REWARD') NOT NULL | |
+| title | VARCHAR(200) NOT NULL | |
+| decision_date | DATE NOT NULL | Không sau hôm nay |
+| amount | BIGINT NOT NULL | ≥ 0; thưởng hoặc bồi thường khấu trừ |
+| payroll_month | CHAR(7) | `YYYY-MM`, bắt buộc khi có tiền; chỉ mục. Không phải khóa ngoại tới kỳ lương (kỳ có thể chưa lập) |
+| description | VARCHAR(1000) | |
+| created_by | BIGINT, FK → users | |
+| created_at, updated_at | DATETIME(6) | |
+
+- Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt. Xóa người dùng xóa luôn các mục của họ; xóa người ghi thì bỏ trống `created_by`.
+
 ## Chuyển dữ liệu ở V4
 
 1. Mỗi giá trị khác nhau của `employees.department` / `employees.position` (chữ tự do cũ) thành một dòng `departments` (mã `PB001`…) / `positions` (mã `VT001`…).
@@ -373,12 +394,13 @@ Kỳ lương tháng (bản 2.7.0, `V9`).
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 74 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 79 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
 5. Chưa có ca nào: tạo ca `HC` Hành chính 08:00 – 17:00 (nghỉ 60 phút, cho phép trễ 5 phút) để chấm công được ngay.
 6. Nếu `SEED_SAMPLE_DATA=true` và bảng `attendances` còn trống (`SampleTimeSeeder`): ngày lễ năm 2026 (gồm Tết, nghỉ bù) và các ngày lễ dương lịch cố định năm 2027 — Phòng nhân sự đối chiếu với thông báo của Nhà nước và thêm Tết âm lịch năm sau; ca sớm, ca chiều; chấm công từ đầu tháng trước tới hôm qua (đa số đúng giờ, một ít trễ, về sớm, nửa buổi, quên ra ca, vắng); 19 đơn nghỉ đủ trạng thái (đã duyệt trong năm, sắp tới, chờ duyệt, bị từ chối).
 7. Nếu `SEED_SAMPLE_DATA=true` và bảng `career_decisions` còn trống (`SampleDecisionSeeder`): 7 quyết định — 2 tăng lương đã áp dụng (hồ sơ đổi lương theo), 1 bổ nhiệm đã duyệt chờ hiệu lực, 3 đề xuất chờ duyệt (Trưởng phòng đề xuất, nhân viên tự đề xuất), 1 bị từ chối; ngày hiệu lực sau ngày bắt đầu hợp đồng đang hiệu lực, lương trong khung vị trí.
-8. Nếu `SEED_SAMPLE_DATA=true` và chưa có kỳ lương nào (`SamplePayrollSeeder`): kỳ lương tháng trước tính bằng chính nghiệp vụ tính lương từ bảng công và hồ sơ mẫu, rồi chốt.
-9. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
+8. Nếu `SEED_SAMPLE_DATA=true` và bảng `rewards_disciplines` còn trống (`SampleRewardSeeder`, chạy trước kỳ lương mẫu): 7 khen thưởng / vi phạm — thưởng và một khoản bồi thường vào lương tháng trước, thưởng tháng này, giấy khen và nhắc nhở không có tiền.
+9. Nếu `SEED_SAMPLE_DATA=true` và chưa có kỳ lương nào (`SamplePayrollSeeder`): kỳ lương tháng trước tính bằng chính nghiệp vụ tính lương từ bảng công và hồ sơ mẫu, rồi chốt.
+10. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
