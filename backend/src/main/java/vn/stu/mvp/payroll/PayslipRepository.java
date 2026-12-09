@@ -27,7 +27,7 @@ public interface PayslipRepository extends JpaRepository<Payslip, Long>, JpaSpec
             select count(s), coalesce(sum(s.grossSalary + s.bonus - s.penalty), 0), coalesce(sum(s.insurance), 0),
                    coalesce(sum(s.personalIncomeTax), 0), coalesce(sum(s.netSalary), 0)
             from Payslip s where s.period.id = :periodId""")
-    Object[] totals(@Param("periodId") Long periodId);
+    List<Object[]> totals(@Param("periodId") Long periodId);
 
     boolean existsByUserId(Long userId);
 

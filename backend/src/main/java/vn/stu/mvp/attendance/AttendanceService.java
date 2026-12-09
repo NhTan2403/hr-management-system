@@ -305,6 +305,15 @@ public class AttendanceService {
         a.setWorkValue(r.workValue());
     }
 
+    /** Tổng hợp công tháng của nhiều người (dùng cho kỳ lương): id nhân viên → tổng hợp. */
+    @Transactional(readOnly = true)
+    public Map<Long, Totals> monthTotals(List<User> list, YearMonth m) {
+        Map<LocalDate, String> holidays = calendar.holidays(m.atDay(1), m.atEndOfMonth());
+        Map<Long, Totals> result = new HashMap<>();
+        for (Row r : buildRows(list, m, holidays)) result.put(r.employee().id(), r.totals());
+        return result;
+    }
+
     // ---------- Dựng dòng bảng công ----------
 
     private List<Row> buildRows(List<User> list, YearMonth m, Map<LocalDate, String> holidays) {

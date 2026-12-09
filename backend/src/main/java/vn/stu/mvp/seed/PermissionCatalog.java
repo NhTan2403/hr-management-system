@@ -48,6 +48,14 @@ final class PermissionCatalog {
         list.add(new Entry("Xem chi tiết quyết định nhân sự", "/api/decisions/{id}", "GET", "DECISION", Set.of(HR, MANAGER)));
         list.add(new Entry("Đề xuất quyết định nhân sự", "/api/decisions", "POST", "DECISION", Set.of(HR, MANAGER)));
         list.add(new Entry("Duyệt / từ chối quyết định nhân sự", "/api/decisions/{id}/*", "PUT", "DECISION", Set.of(HR)));
+        // Lương (Phòng nhân sự)
+        list.add(new Entry("Xem danh sách kỳ lương", "/api/payroll-periods", "GET", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Xem chi tiết kỳ lương", "/api/payroll-periods/{id}", "GET", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Tạo kỳ lương (tính phiếu lương)", "/api/payroll-periods", "POST", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Xóa kỳ lương nháp", "/api/payroll-periods/{id}", "DELETE", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Tính lại / chốt kỳ lương", "/api/payroll-periods/{id}/*", "PUT", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Xem phiếu lương của kỳ", "/api/payroll-periods/{id}/payslips", "GET", "PAYROLL", Set.of(HR)));
+        list.add(new Entry("Xuất bảng lương Excel", "/api/payroll-periods/{id}/export", "GET", "PAYROLL", Set.of(HR)));
         // Hệ thống
         crud(list, "ROLE", "/api/roles", "vai trò", Set.of(), Set.of());
         list.add(new Entry("Xem danh sách vai trò", "/api/roles", "GET", "ROLE", Set.of(HR)));
