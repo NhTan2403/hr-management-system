@@ -93,7 +93,7 @@ Frontend
 - [x] Giao diện: trang Chấm công, Nghỉ phép (quỹ phép, xem trước số ngày, lịch nghỉ phòng), trang chủ nhân viên có chấm công hôm nay và phép còn lại; quản trị: Bảng công, Duyệt nghỉ phép (lọc, lịch nghỉ), Quỹ phép năm, Ca làm việc, Ngày lễ; ô Ca làm việc trong hồ sơ
 - [x] Dữ liệu mẫu: ngày lễ 2026 – 2027, 3 ca, chấm công từ đầu tháng trước, 19 đơn nghỉ đủ trạng thái
 - [x] 71 test tự động (thêm 13: nghỉ phép, chấm công, cách tính công); bộ Postman 117 request / 218 kiểm tra đạt trên cơ sở dữ liệu trống
-- [x] Nâng cấp thử từ cơ sở dữ liệu 2.4.0 (MySQL): `V6` chạy được, dữ liệu cũ giữ nguyên
+- [x] Nâng cấp thử từ cơ sở dữ liệu 2.4.0 trên MySQL 8.4 và TiDB v8.5 (kèm đơn nghỉ cũ: phép năm đã duyệt, đơn chờ vắt qua năm mới, đơn phép năm của thực tập sinh): `V6` chạy được, đơn cũ được tính bù số ngày làm việc và trừ đúng quỹ phép, dữ liệu mẫu tạo được trên TiDB
 - [x] Rà trên trình duyệt: nhân viên vào ca, gửi đơn vắt qua năm mới (trừ quỹ từng năm), Trưởng phòng chỉ thấy / duyệt đơn phòng mình và xem bảng công phòng mình, Phòng nhân sự sửa công, xem quỹ phép; giao diện điện thoại
 
 ## Chưa làm / hạn chế đã biết
@@ -104,7 +104,7 @@ Frontend
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới cho tới khi có module Quyết định nhân sự.
-- **Chưa chạy thử `V6` trên TiDB** (chỉ có câu lệnh tạo bảng, thêm cột, `INSERT ... SELECT` — TiDB hỗ trợ).
+- **Đơn phép năm cũ của thực tập sinh còn chờ duyệt** không duyệt được nữa (thực tập sinh không có phép năm): Phòng nhân sự từ chối và hướng dẫn gửi lại đơn nghỉ không lương.
 - **Ngày lễ năm sau phải nhập tay;** thêm / xóa ngày lễ không tính lại đơn đã gửi.
 - **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.
 

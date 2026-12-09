@@ -29,6 +29,8 @@ public class LeaveJob {
     public void onStartup() {
         int filled = leaves.backfillWorkingDays();
         if (filled > 0) log.info("Nghỉ phép: tính bù số ngày làm việc cho {} đơn cũ", filled);
+        int cleaned = balances.cleanSystemAccounts();
+        if (cleaned > 0) log.info("Nghỉ phép: xóa {} quỹ phép của tài khoản hệ thống", cleaned);
         run();
     }
 

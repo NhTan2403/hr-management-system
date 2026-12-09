@@ -100,6 +100,12 @@ public class LeaveBalanceService {
         return created;
     }
 
+    /** Xóa quỹ phép tạo nhầm cho tài khoản hệ thống (xem LeaveBalanceRepository). */
+    @Transactional
+    public int cleanSystemAccounts() {
+        return repository.deleteUnusedOfSystemAccounts();
+    }
+
     /** Tính lại số ngày đã dùng sau khi duyệt đơn phép năm. */
     @Transactional
     public void recomputeUsed(User user, int year) {
