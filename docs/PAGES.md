@@ -13,7 +13,9 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/contracts/:id/print` | `contract/ContractPrintPage.jsx`: bản in hợp đồng của chính mình | Đã đăng nhập | `GET /api/me/contracts`, `GET /api/me/profile` |
 | `/doi-mat-khau` | `auth/FirstPasswordPage.jsx` (không có menu) | Tài khoản có `mustChangePassword` | `POST /api/auth/change-password` |
 | **Giao diện nhân viên** | | | |
-| `/` | `portal/UserHomePage.jsx`: lời chào, chấm công hôm nay, phép năm còn lại, số đơn theo trạng thái, lối tắt | Đã đăng nhập | `GET /api/me/leaves/summary`, `GET /api/me/attendance`, `GET /api/me/leave-balance` |
+| `/` | `portal/UserHomePage.jsx`: lời chào, chấm công hôm nay, phép năm còn lại, bảng tin (bài ghim và bài mới, số bài chưa đọc), số đơn theo trạng thái, lối tắt | Đã đăng nhập | `GET /api/me/leaves/summary`, `GET /api/me/attendance`, `GET /api/me/leave-balance`, `GET /api/me/announcements` |
+| `/announcements` | `announcement/MyAnnouncementsPage.jsx` ("Bảng tin"): tab Tất cả / Nội quy / Chính sách / Thông báo, đánh dấu chưa đọc | Đã đăng nhập | `GET /api/me/announcements` |
+| `/announcements/:id` | `announcement/AnnouncementDetailPage.jsx`: đọc bài; thông báo mở là tính đã đọc, nội quy / chính sách có nút "Tôi đã đọc và hiểu" | Đã đăng nhập | `/api/me/announcements/{id}`, `POST …/read` |
 | `/attendance` | `attendance/MyAttendancePage.jsx`: đồng hồ, nút Vào ca / Ra ca, thẻ tổng hợp tháng, lịch tháng (giờ vào – ra, công, phép, lễ, vắng) | Đã đăng nhập | `/api/me/attendance`, `/check-in`, `/check-out` |
 | `/leaves` | `leave/MyLeavesPage.jsx`: thẻ quỹ phép (được cấp, đã nghỉ, đang chờ, còn có thể xin), tab Đơn của tôi / Lịch nghỉ của phòng; form gửi đơn xem trước số ngày làm việc, ngày lễ, cảnh báo vượt quỹ | Đã đăng nhập | `/api/me/leaves`, `/preview`, `/team`, `GET /api/me/leave-balance` |
 | `/payslips` | `payroll/MyPayslipsPage.jsx`: chọn tháng (kỳ đã chốt), phiếu lương chi tiết từng dòng | Đã đăng nhập | `GET /api/me/payslips` |
@@ -29,6 +31,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/admin/decisions` | `decision/DecisionListPage.jsx`: thẻ số liệu theo trạng thái (bấm để lọc), lọc loại / phòng ban, tìm kiếm (giữ trên URL); đề xuất (form theo loại, hiện phòng / vị trí / lương hiện tại và khung lương), duyệt / từ chối | Quyền `GET /api/decisions` (Trưởng phòng: phòng mình, không thấy lương cũ; duyệt cần `PUT /api/decisions/{id}/*`) | `/api/decisions`, `/stats`, `/api/users`, `/api/departments`, `/api/positions` |
 | `/admin/payroll` | `payroll/PayrollListPage.jsx`: kỳ lương theo năm kèm tổng, tạo kỳ (tính ngay) | Quyền `GET /api/payroll-periods` | `/api/payroll-periods` |
 | `/admin/payroll/:id` | `payroll/PayrollDetailPage.jsx`: thẻ tổng, thông số đã dùng, phiếu lương (lọc phòng ban, tìm kiếm), phiếu chi tiết, tính lại / chốt / xóa nháp, xuất Excel | Quyền `GET /api/payroll-periods` | `/api/payroll-periods/{id}`, `/payslips`, `/export`, `/recalculate`, `/lock` |
+| `/admin/announcements` | `announcement/AnnouncementPage.jsx` (CrudPage): lọc loại / trạng thái, soạn có xem trước, đăng ngay / hẹn giờ / nháp / gỡ, ghim; cột Đã đọc (x/y) mở danh sách ai đã đọc / chưa đọc | Quyền `GET /api/announcements` | `/api/announcements`, `/{id}/reads` |
 | `/admin/reports` | `report/ReportsPage.jsx`: 5 tab (Chi phí lương, Cơ cấu nhân sự, Biến động, Hợp đồng sắp hết hạn, Đi trễ); thẻ số liệu, biểu đồ cột (rê chuột xem số), thanh ngang theo nhóm, bảng; nút Xuất Excel theo tab đang xem. Biểu đồ tự vẽ bằng SVG (`report/Charts.jsx`), không thêm thư viện | Quyền `GET /api/reports/**` | `/api/reports/*`, `/api/reports/{name}/export` |
 | `/admin/rewards` | `reward/RewardPage.jsx` (CrudPage): thẻ tổng, lọc loại / tháng lương, tìm kiếm; khoản thuộc kỳ đã chốt không sửa / xóa | Quyền `GET /api/rewards` | `/api/rewards`, `/summary`, `/api/users` |
 | `/admin/attendance` | `attendance/TimesheetPage.jsx`: bảng công tháng (người × ngày, ký hiệu 1 / 0,5 / ! / V / P / Ô / KL / L, chấm trễ – sớm, cột tổng), lọc tháng / phòng ban / tìm kiếm (giữ trên URL); bấm ô để thêm / sửa công kèm lý do; Xuất Excel | Quyền `GET /api/attendances` (Trưởng phòng: phòng mình, chỉ xem; sửa cần `PUT /api/attendances/{id}`, xuất cần `GET /api/attendances/export`) | `/api/attendances`, `/export`, `/api/departments` |
@@ -45,7 +48,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/admin/profile` | `auth/ProfilePage.jsx` | Quản trị | như `/profile` |
 | còn lại | NotFoundPage (404), trong layout tương ứng | Đã đăng nhập | — |
 
-Menu quản trị: Tổng quan, Báo cáo, rồi các nhóm **Nhân sự** (Hồ sơ nhân sự, Hợp đồng, Quyết định nhân sự, Kỳ lương, Khen thưởng & vi phạm), **Chấm công & nghỉ phép** (Bảng công, Duyệt nghỉ phép, Quỹ phép năm, Ca làm việc, Ngày lễ), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
+Menu quản trị: Tổng quan, Báo cáo, rồi các nhóm **Nhân sự** (Hồ sơ nhân sự, Hợp đồng, Quyết định nhân sự, Kỳ lương, Khen thưởng & vi phạm, Nội quy & thông báo), **Chấm công & nghỉ phép** (Bảng công, Duyệt nghỉ phép, Quỹ phép năm, Ca làm việc, Ngày lễ), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
 
 ### Form nhân sự
 

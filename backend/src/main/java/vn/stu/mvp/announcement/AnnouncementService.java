@@ -123,11 +123,6 @@ public class AnnouncementService {
         if (req.category() != AnnouncementCategory.NOTICE && req.effectiveDate() == null) {
             throw new BadRequestException("Nội quy, chính sách phải có ngày hiệu lực");
         }
-        if (req.publishedAt() != null && req.effectiveDate() != null
-                && req.effectiveDate().isBefore(req.publishedAt().toLocalDate())
-                && !Objects.equals(req.effectiveDate(), a.getEffectiveDate())) {
-            throw new BadRequestException("Ngày hiệu lực không được trước ngày công bố");
-        }
         a.setTitle(req.title().trim());
         a.setContent(req.content().trim());
         a.setCategory(req.category());

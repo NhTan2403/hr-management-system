@@ -83,7 +83,7 @@ export default function AdminLayout() {
           <Link to="/" className="block rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-600">
             ← Sang trang nhân viên
           </Link>
-          <p className="px-3 pt-2 text-xs text-slate-400">Phiên bản 2.9.0</p>
+          <p className="px-3 pt-2 text-xs text-slate-400">Phiên bản 2.10.0</p>
         </div>
       </aside>
       {menuOpen && <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={closeMenu} aria-hidden="true" />}

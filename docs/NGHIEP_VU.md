@@ -367,6 +367,14 @@ sequenceDiagram
 - Chỉ tính nhân viên, không tính tài khoản hệ thống. Nhóm của chi phí lương lấy theo hồ sơ hiện tại của người nhận.
 - Code chính: [`report/ReportService.java`](../backend/src/main/java/vn/stu/mvp/report/ReportService.java), giao diện [`report/`](../frontend/src/report).
 
+### L13. Nội quy, chính sách, thông báo
+
+- Phòng nhân sự soạn bài (nội quy lao động, chính sách, thông báo), chọn đăng ngay, hẹn giờ hoặc lưu nháp; gỡ bài về nháp; ghim bài lên đầu bảng tin.
+- Mọi người xem bài đã công bố ở trang chủ và trang Bảng tin. Thông báo mở ra là tính đã đọc; nội quy, chính sách phải bấm **"Tôi đã đọc và hiểu"**. Phòng nhân sự xem ai đã đọc, ai chưa trong số nhân viên đang làm việc.
+- Nội quy, chính sách phải ghi ngày có hiệu lực. Sửa tiêu đề / nội dung của nội quy, chính sách đã công bố thì các xác nhận cũ bị xóa, mọi người xác nhận lại bản mới.
+- Cơ sở: Bộ luật Lao động 2019 — người sử dụng lao động phải thông báo nội quy lao động đến người lao động (Điều 118); nơi sử dụng từ 10 người lao động trở lên phải có nội quy bằng văn bản và đăng ký với cơ quan quản lý lao động (Điều 119), hiệu lực theo Điều 121 (cần đối chiếu văn bản gốc). Hệ thống chỉ hỗ trợ phần thông báo và ghi nhận đã đọc, không thay thủ tục đăng ký.
+- Code chính: [`announcement/AnnouncementService.java`](../backend/src/main/java/vn/stu/mvp/announcement/AnnouncementService.java), giao diện [`announcement/`](../frontend/src/announcement).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -416,6 +424,9 @@ sequenceDiagram
 | QT-K1 | Số tiền ≥ 0; có tiền phải chọn tháng lương, không trước tháng quyết định; ngày quyết định không sau hôm nay; không ghi mới cho người đã nghỉ việc | `RewardService.apply` |
 | QT-K2 | Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt | `RewardService.checkNotLocked` |
 | QT-K3 | Khấu trừ bồi thường trừ sau thuế, tối đa 30% lương thực trả sau bảo hiểm và thuế | `PayrollCalculator.compute` |
+| QT-N1 | Nội quy, chính sách phải có ngày hiệu lực | `AnnouncementService.apply` |
+| QT-N2 | Nhân viên chỉ xem, xác nhận bài đã công bố (nháp, hẹn giờ → 404); mỗi người một lượt đọc | `AnnouncementService.publishedOne`, `markRead` |
+| QT-N3 | Sửa tiêu đề / nội dung nội quy, chính sách đã công bố thì xóa xác nhận cũ | `AnnouncementService.update` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -489,7 +500,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: nội quy – thông báo, tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

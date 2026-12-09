@@ -34,6 +34,7 @@ vn/stu/mvp/
 ├── payroll/     lương: kỳ lương, tính phiếu (bảo hiểm, thuế), chốt, xuất Excel
 ├── reward/      khen thưởng & vi phạm, nối vào kỳ lương
 ├── report/      báo cáo chỉ đọc, xuất Excel
+├── announcement/ nội quy, chính sách, thông báo, xác nhận đã đọc
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
 ├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
 ├── position/    vị trí công việc, khung lương
@@ -71,6 +72,7 @@ src/
 ├── payroll/     kỳ lương, chi tiết kỳ, phiếu lương của tôi
 ├── reward/      khen thưởng & vi phạm, tab trong hồ sơ
 ├── report/      trang Báo cáo, biểu đồ SVG
+├── announcement/ quản lý bài đăng, bảng tin nhân viên
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi", trang duyệt đơn, quỹ phép năm
 ├── attendance/  chấm công của tôi, bảng công, ca làm việc, ngày lễ
 ├── dashboard/   trang tổng quan của quản trị

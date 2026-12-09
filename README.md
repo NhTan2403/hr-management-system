@@ -5,7 +5,7 @@
 ## Hai giao diện
 
 - **Giao diện nhân viên** (`/`): trang chủ, chấm công (vào / ra ca), nghỉ phép (quỹ phép, gửi / rút đơn, lịch nghỉ của phòng), phiếu lương, danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
-- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, báo cáo, hồ sơ nhân sự, hợp đồng, quyết định nhân sự, kỳ lương, khen thưởng & vi phạm, bảng công, duyệt nghỉ phép, quỹ phép năm, ca làm việc, ngày lễ, phòng ban, vị trí công việc, công ty, vai trò, quyền.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, báo cáo, hồ sơ nhân sự, hợp đồng, quyết định nhân sự, kỳ lương, khen thưởng & vi phạm, nội quy & thông báo, bảng công, duyệt nghỉ phép, quỹ phép năm, ca làm việc, ngày lễ, phòng ban, vị trí công việc, công ty, vai trò, quyền.
 
 Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
 
@@ -15,6 +15,7 @@
 - **Tổ chức**: phòng ban dạng cây có trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - **Hợp đồng lao động**: thử việc / có thời hạn / không thời hạn, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, bản in; lương và chức danh trong hồ sơ lấy theo hợp đồng.
 - **Khen thưởng & vi phạm**: ghi vào hồ sơ; thưởng cộng vào lương, khấu trừ bồi thường sau thuế (tối đa 30% theo Bộ luật Lao động).
+- **Nội quy, chính sách, thông báo**: đăng ngay / hẹn giờ, ghim; nhân viên xem bảng tin, xác nhận đã đọc nội quy; Phòng nhân sự xem ai chưa đọc.
 - **Báo cáo**: chi phí lương theo tháng / nhóm, cơ cấu nhân sự, biến động vào – nghỉ, hợp đồng sắp hết hạn, tỷ lệ đi trễ; có biểu đồ và xuất Excel.
 - **Lương**: kỳ lương tháng tính từ bảng công và hồ sơ; bảo hiểm, thuế TNCN theo quy định 2026 (thông số trong cấu hình); chốt kỳ, xuất Excel; nhân viên xem phiếu lương.
 - **Quyết định nhân sự**: bổ nhiệm, tăng lương, điều chuyển, giáng chức; nhân viên / Trưởng phòng đề xuất, Phòng nhân sự duyệt, tới ngày hiệu lực hồ sơ tự cập nhật; quá trình công tác và biểu đồ lương.

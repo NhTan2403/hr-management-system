@@ -12,6 +12,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V8__quyet_dinh_nhan_su.sql` (bản 2.6.0): bảng `career_decisions`.
 - `V9__luong.sql` (bản 2.7.0): bảng `payroll_periods`, `payslips`.
 - `V10__khen_thuong_vi_pham.sql` (bản 2.8.0): bảng `rewards_disciplines`.
+- `V11__noi_quy_thong_bao.sql` (bản 2.10.0): bảng `announcements`, `announcement_reads`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -24,7 +25,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V10): 25 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
+**Đang có trong cơ sở dữ liệu (sau V11): 27 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -51,6 +52,8 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 | payroll_periods – payslips | 1 – 0..N (mỗi người mỗi kỳ một phiếu) | `payslips.period_id`, UNIQUE (`period_id`, `user_id`) |
 | users – payslips | 1 – 0..N | `payslips.user_id` |
+| users – announcements (người đăng) | 0..1 – 0..N | `announcements.created_by` |
+| announcements – announcement_reads – users | 1 – 0..N – 1 (mỗi người một lượt đọc mỗi bài) | `announcement_reads.announcement_id`, `user_id` |
 | users – rewards_disciplines | 1 – 0..N (người được ghi), 0..1 – 0..N (người ghi) | `rewards_disciplines.user_id`, `created_by` |
 | users – payroll_periods (người chốt) | 0..1 – 0..N | `payroll_periods.locked_by` |
 
@@ -380,6 +383,35 @@ Khen thưởng & vi phạm (bản 2.8.0, `V10`).
 
 - Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt. Xóa người dùng xóa luôn các mục của họ; xóa người ghi thì bỏ trống `created_by`.
 
+## announcements
+
+Nội quy, chính sách, thông báo (bản 2.10.0, `V11`). Dùng chung toàn tập đoàn, không gắn công ty.
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| title | VARCHAR(200) NOT NULL | |
+| content | TEXT NOT NULL | Văn bản thường, tối đa 20.000 ký tự |
+| category | ENUM('NOTICE','POLICY','REGULATION') NOT NULL | |
+| pinned | BOOLEAN NOT NULL | Ghim lên đầu bảng tin |
+| published_at | DATETIME(6) | Trống = nháp; tương lai = hẹn giờ; chỉ mục |
+| effective_date | DATE | Bắt buộc với nội quy, chính sách |
+| created_by | BIGINT, FK → users | Xóa người đăng thì bỏ trống |
+| created_at, updated_at | DATETIME(6) | |
+
+## announcement_reads
+
+Nhân viên xác nhận đã đọc (bản 2.10.0, `V11`).
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| announcement_id | BIGINT NOT NULL, FK → announcements | Duy nhất cùng `user_id` |
+| user_id | BIGINT NOT NULL, FK → users | Chỉ mục |
+| read_at | DATETIME(6) NOT NULL | |
+
+- Sửa tiêu đề / nội dung của nội quy, chính sách đã công bố thì xóa các lượt đọc của bài đó. Xóa bài hoặc xóa người dùng xóa luôn lượt đọc liên quan.
+
 ## Chuyển dữ liệu ở V4
 
 1. Mỗi giá trị khác nhau của `employees.department` / `employees.position` (chữ tự do cũ) thành một dòng `departments` (mã `PB001`…) / `positions` (mã `VT001`…).
@@ -394,7 +426,7 @@ Khen thưởng & vi phạm (bản 2.8.0, `V10`).
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 80 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 86 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
@@ -403,4 +435,5 @@ Khen thưởng & vi phạm (bản 2.8.0, `V10`).
 7. Nếu `SEED_SAMPLE_DATA=true` và bảng `career_decisions` còn trống (`SampleDecisionSeeder`): 7 quyết định — 2 tăng lương đã áp dụng (hồ sơ đổi lương theo), 1 bổ nhiệm đã duyệt chờ hiệu lực, 3 đề xuất chờ duyệt (Trưởng phòng đề xuất, nhân viên tự đề xuất), 1 bị từ chối; ngày hiệu lực sau ngày bắt đầu hợp đồng đang hiệu lực, lương trong khung vị trí.
 8. Nếu `SEED_SAMPLE_DATA=true` và bảng `rewards_disciplines` còn trống (`SampleRewardSeeder`, chạy trước kỳ lương mẫu): 7 khen thưởng / vi phạm — thưởng và một khoản bồi thường vào lương tháng trước, thưởng tháng này, giấy khen và nhắc nhở không có tiền.
 9. Nếu `SEED_SAMPLE_DATA=true` và chưa có kỳ lương nào (`SamplePayrollSeeder`): kỳ lương tháng trước tính bằng chính nghiệp vụ tính lương từ bảng công và hồ sơ mẫu, rồi chốt.
-10. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
+10. Nếu `SEED_SAMPLE_DATA=true` và bảng `announcements` còn trống (`SampleAnnouncementSeeder`): nội quy lao động (ghim, 10 người đã xác nhận đọc), chính sách công tác phí, thông báo nghỉ Tết Dương lịch, thông báo khám sức khỏe hẹn giờ, một bản nháp.
+11. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).

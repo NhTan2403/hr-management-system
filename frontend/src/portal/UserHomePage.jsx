@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { ErrorMessage, Loading } from '../components/States'
 import { errorMessage, http } from '../config/api'
 import { formatDays, formatTime } from '../config/format'
+import { AnnouncementItem } from '../announcement/MyAnnouncementsPage'
 
 const CARDS = [
   { key: 'pending', label: 'Đơn chờ duyệt' },
@@ -18,6 +19,7 @@ export default function UserHomePage() {
   const [error, setError] = useState('')
   const [today, setToday] = useState(null)
   const [balance, setBalance] = useState(null)
+  const [news, setNews] = useState(null)
 
   const load = useCallback(async () => {
     setError('')
@@ -29,6 +31,7 @@ export default function UserHomePage() {
     // Thẻ phụ: lỗi thì chỉ ẩn, không chặn trang chủ
     http.get('/api/me/attendance').then((r) => setToday(r.data.today)).catch(() => setToday(null))
     http.get('/api/me/leave-balance').then((r) => setBalance(r.data)).catch(() => setBalance(null))
+    http.get('/api/me/announcements').then((r) => setNews(r.data)).catch(() => setNews(null))
   }, [])
 
   useEffect(() => {
@@ -73,6 +76,23 @@ export default function UserHomePage() {
           </div>
         )}
       </section>
+
+      {news?.length > 0 && (
+        <section aria-labelledby="news">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 id="news" className="font-semibold">
+              Bảng tin
+              {news.some((a) => !a.read) && <span className="ml-2 text-sm font-normal text-slate-500">{news.filter((a) => !a.read).length} bài chưa đọc</span>}
+            </h2>
+            <Link to="/announcements" className="text-sm font-medium text-brand-700 underline">Xem tất cả</Link>
+          </div>
+          {/* Bài ghim luôn hiện; thêm bài mới nhất cho đủ 3 */}
+          <ul className="space-y-3">
+            {[...news.filter((a) => a.pinned), ...news.filter((a) => !a.pinned).slice(0, Math.max(0, 3 - news.filter((a) => a.pinned).length))]
+              .map((a) => <AnnouncementItem key={a.id} a={a} />)}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="leave-summary">
         <div className="mb-2 flex items-center justify-between">

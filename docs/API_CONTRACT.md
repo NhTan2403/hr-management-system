@@ -347,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 80, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 86, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -356,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.9.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.10.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -583,6 +583,24 @@ Chỉ đọc, quyền `GET /api/reports/**` 🛡 (Phòng nhân sự). Chỉ tín
 
 Lỗi (400): `groupBy` không hợp lệ, `days` ngoài 1–365, tên báo cáo không có.
 
+## 17. Nội quy, chính sách, thông báo
+
+`Announcement`: `{ id, title, content, category: "REGULATION" | "POLICY" | "NOTICE", pinned, publishedAt, effectiveDate, status: "DRAFT" | "SCHEDULED" | "PUBLISHED", createdBy, createdAt, updatedAt, readCount, audience, read }`. `publishedAt` (giờ Việt Nam, không múi giờ): trống = nháp, tương lai = hẹn giờ. `readCount` / `audience` (số đã xác nhận đọc / số nhân viên đang làm việc) chỉ có ở API của Phòng nhân sự; `read` chỉ có ở `/api/me`.
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/announcements?category=&status=&keyword=&page=&size=&sort=` 🛡 | Danh sách (HR). Sắp xếp: `id`, `publishedAt`, `createdAt`, `updatedAt`, `title` |
+| GET | `/api/announcements/{id}` 🛡 | Chi tiết |
+| GET | `/api/announcements/{id}/reads` 🛡 | `{ read: [{ id, employeeCode, name, avatar, department, readAt }], unread: [...] }` — chưa đọc tính trong nhân viên đang làm việc |
+| POST | `/api/announcements` 🛡 | `{ title, content, category, pinned, publishedAt, effectiveDate }` → 201 |
+| PUT | `/api/announcements/{id}` 🛡 | Sửa (như POST); sửa tiêu đề / nội dung của nội quy, chính sách đã công bố thì xóa các xác nhận đã đọc |
+| DELETE | `/api/announcements/{id}` 🛡 | 204 (xóa luôn lượt đọc) |
+| GET | `/api/me/announcements?category=` 🔑 | Bài đã công bố, ghim lên đầu rồi mới nhất trước, kèm `read` |
+| GET | `/api/me/announcements/{id}` 🔑 | Một bài đã công bố (nháp / hẹn giờ → 404) |
+| POST | `/api/me/announcements/{id}/read` 🔑 | Xác nhận đã đọc → 204; gọi lại không đổi |
+
+Lỗi (400): thiếu tiêu đề / nội dung / loại, tiêu đề quá 200 hoặc nội dung quá 20.000 ký tự, nội quy / chính sách không có ngày hiệu lực.
+
 ## Phân quyền
 
 Mô hình: **Người dùng ↔ Vai trò ↔ Quyền**, trong đó mỗi quyền là một cặp (`method`, `apiPath`).
@@ -594,10 +612,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm; xem và xuất báo cáo. Gán được vai trò `USER`, `MANAGER` |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm; nội quy, chính sách, thông báo; xem và xuất báo cáo. Gán được vai trò `USER`, `MANAGER` |
 | `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công, xem và đề xuất quyết định nhân sự cho phòng mình; xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD`, 1 quyền `REPORT` (`GET /api/reports/**`) — tổng 80. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD`, 6 quyền `ANNOUNCEMENT` (5 quyền xem / thêm / sửa / xóa và xem ai đã đọc), 1 quyền `REPORT` (`GET /api/reports/**`) — tổng 86. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.
