@@ -160,3 +160,15 @@ export function formatTime(value) {
 
 /** Ký hiệu loại nghỉ trên bảng công. */
 export const LEAVE_SYMBOL = { ANNUAL: 'P', SICK: 'Ô', UNPAID: 'KL' }
+
+// ----- Quyết định nhân sự -----
+
+export const DECISION_TYPE_LABELS = { APPOINTMENT: 'Bổ nhiệm', SALARY_INCREASE: 'Tăng lương', TRANSFER: 'Điều chuyển', DEMOTION: 'Giáng chức' }
+export const DECISION_TYPE_OPTIONS = Object.entries(DECISION_TYPE_LABELS).map(([value, label]) => ({ value, label }))
+export const DECISION_STATUS_LABELS = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt, chờ hiệu lực', APPLIED: 'Đã áp dụng', REJECTED: 'Từ chối' }
+export const DECISION_STATUS_STYLE = {
+  PENDING: 'bg-amber-50 text-amber-800 ring-amber-200',
+  APPROVED: 'bg-sky-50 text-sky-800 ring-sky-200',
+  APPLIED: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  REJECTED: 'bg-red-50 text-red-700 ring-red-200',
+}

@@ -9,6 +9,7 @@ import { useToast } from '../components/Toast'
 import { errorMessage, fieldErrors, http } from '../config/api'
 import { EMPLOYEE_STATUS_OPTIONS, todayIso } from '../config/format'
 import EmployeeContracts from '../contract/EmployeeContracts'
+import EmployeeDecisions from '../decision/EmployeeDecisions'
 import ProfileView from '../profile/ProfileView'
 import EmployeeForm, { employeeToPayload, employeeToValues } from './EmployeeForm'
 
@@ -163,7 +164,10 @@ export default function EmployeeProfilePage() {
         base={`/api/users/${id}`}
         canEditItems={can('POST', `/api/users/${id}/x`)}
         actions={actions}
-        extraTabs={can('GET', '/api/contracts') ? [{ key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} onChanged={load} /> }] : []}
+        extraTabs={[
+          ...(can('GET', '/api/contracts') ? [{ key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} onChanged={load} /> }] : []),
+          ...(can('GET', '/api/decisions') ? [{ key: 'decisions', label: 'Quá trình công tác', render: () => <EmployeeDecisions employee={employee} onChanged={load} /> }] : []),
+        ]}
       />
 
       <Modal open={editing} title={`Sửa hồ sơ – ${employee.name}`} onClose={() => setEditing(false)} busy={saving} size="max-w-3xl">
