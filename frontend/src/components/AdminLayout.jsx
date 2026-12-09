@@ -7,6 +7,7 @@ import Button from './Button'
 // Mỗi mục menu chỉ hiện khi người dùng có quyền xem danh sách tương ứng.
 const NAV = [
   { to: '/admin', label: 'Tổng quan', end: true },
+  { to: '/admin/reports', label: 'Báo cáo', needs: '/api/reports/headcount' },
   { group: 'Nhân sự' },
   { to: '/admin/employees', label: 'Hồ sơ nhân sự', needs: '/api/users' },
   { to: '/admin/contracts', label: 'Hợp đồng', needs: '/api/contracts' },

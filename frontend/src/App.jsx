@@ -21,6 +21,7 @@ import DecisionListPage from './decision/DecisionListPage'
 import PayrollDetailPage from './payroll/PayrollDetailPage'
 import PayrollListPage from './payroll/PayrollListPage'
 import RewardPage from './reward/RewardPage'
+import ReportsPage from './report/ReportsPage'
 import MyPayslipsPage from './payroll/MyPayslipsPage'
 import DepartmentPage from './department/DepartmentPage'
 import EmployeeListPage from './employee/EmployeeListPage'
@@ -88,6 +89,7 @@ export default function App() {
                     <Route path="payroll" element={<RequirePermission path="/api/payroll-periods"><PayrollListPage /></RequirePermission>} />
                     <Route path="payroll/:id" element={<RequirePermission path="/api/payroll-periods"><PayrollDetailPage /></RequirePermission>} />
                     <Route path="rewards" element={<RequirePermission path="/api/rewards"><RewardPage /></RequirePermission>} />
+                    <Route path="reports" element={<RequirePermission path="/api/reports/headcount"><ReportsPage /></RequirePermission>} />
                     <Route path="attendance" element={<RequirePermission path="/api/attendances"><TimesheetPage /></RequirePermission>} />
                     <Route path="leaves" element={<RequirePermission path="/api/leaves"><LeaveReviewPage /></RequirePermission>} />
                     <Route path="leave-balances" element={<RequirePermission path="/api/leave-balances"><LeaveBalancePage /></RequirePermission>} />
