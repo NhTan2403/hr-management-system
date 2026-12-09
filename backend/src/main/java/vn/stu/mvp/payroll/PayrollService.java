@@ -171,7 +171,7 @@ public class PayrollService {
                 + p.getInsuranceRate().multiply(BigDecimal.valueOf(100)).stripTrailingZeros().toPlainString() + "% (trần "
                 + p.getInsuranceSalaryCap() + "); đơn vị: đồng"));
         x.boldRow(List.of("Mã NV", "Họ và tên", "Phòng ban", "Lương", "Phụ cấp", "Công", "Công chuẩn", "Lương theo công",
-                "Bù bảo hiểm", "Tổng thu nhập", "Thưởng", "Phạt", "Bảo hiểm", "NPT", "Thu nhập tính thuế", "Thuế TNCN", "Thực lĩnh"));
+                "Bù bảo hiểm", "Tổng thu nhập", "Thưởng", "Khấu trừ bồi thường", "Bảo hiểm", "NPT", "Thu nhập tính thuế", "Thuế TNCN", "Thực lĩnh"));
         long[] sum = new long[9];
         for (Payslip s : list) {
             PayslipResponse r = PayslipResponse.from(s);
@@ -220,7 +220,7 @@ public class PayrollService {
             s.setInsuranceAllowance(res.insuranceAllowance());
             s.setGrossSalary(res.gross());
             s.setBonus(a.bonus());
-            s.setPenalty(a.penalty());
+            s.setPenalty(res.penalty());
             s.setInsurance(res.insurance());
             s.setDependentsCount(depCount);
             s.setTaxMethod(in.taxMethod());

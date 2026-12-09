@@ -151,7 +151,7 @@ export default function PayrollDetailPage() {
     },
     { key: 'base', header: 'Lương', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => formatMoney(p.baseSalary) },
     { key: 'days', header: 'Công', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => `${formatDays(p.actualDays)}/${formatDays(p.standardDays)}` },
-    { key: 'gross', header: 'Tổng thu nhập', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => formatMoney(p.grossSalary + p.bonus - p.penalty) },
+    { key: 'gross', header: 'Tổng thu nhập', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => formatMoney(p.grossSalary + p.bonus) },
     { key: 'ins', header: 'Bảo hiểm', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => (p.taxMethod === 'FLAT' ? <span className="text-slate-400" title="Thử việc / thực tập">Không đóng</span> : formatMoney(p.insurance)) },
     { key: 'tax', header: 'Thuế', className: 'text-right tabular-nums whitespace-nowrap', render: (p) => <>{formatMoney(p.personalIncomeTax)}{p.taxMethod === 'FLAT' && <span className="block text-xs text-slate-400">khấu trừ cố định</span>}</> },
     { key: 'net', header: 'Thực lĩnh', className: 'text-right font-semibold tabular-nums whitespace-nowrap', render: (p) => formatMoney(p.netSalary) },

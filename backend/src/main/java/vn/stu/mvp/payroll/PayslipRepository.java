@@ -24,7 +24,7 @@ public interface PayslipRepository extends JpaRepository<Payslip, Long>, JpaSpec
 
     /** Tổng của một kỳ: số người, tổng thu nhập, bảo hiểm, thuế, thực lĩnh. */
     @Query("""
-            select count(s), coalesce(sum(s.grossSalary + s.bonus - s.penalty), 0), coalesce(sum(s.insurance), 0),
+            select count(s), coalesce(sum(s.grossSalary + s.bonus), 0), coalesce(sum(s.insurance), 0),
                    coalesce(sum(s.personalIncomeTax), 0), coalesce(sum(s.netSalary), 0)
             from Payslip s where s.period.id = :periodId""")
     List<Object[]> totals(@Param("periodId") Long periodId);

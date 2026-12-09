@@ -105,12 +105,20 @@ class PayrollCalculatorTest {
     }
 
     @Test
-    void bonusAndPenaltyEnterTaxableIncome() {
+    void bonusIsTaxedAndDeductionComesAfterTaxCappedAtThirtyPercent() {
+        // Thưởng 5tr tính thuế; khấu trừ bồi thường 1tr không giảm thu nhập tính thuế
+        // thu nhập 25.000.000 − bảo hiểm 2.100.000 − 15.500.000 = 7.400.000 → thuế 370.000
+        // còn lại sau thuế 22.530.000; khấu trừ 1.000.000 (dưới 30%) → thực lĩnh 21.530.000
         var r = PayrollCalculator.compute(new PayrollCalculator.Input(20_000_000, 0, STD, STD, 5_000_000, 1_000_000, 0, true,
                 TaxMethod.PROGRESSIVE), period());
-        // thu nhập 24.000.000 − bảo hiểm 2.100.000 − 15.500.000 = 6.400.000 → thuế 320.000
-        assertThat(r.taxableIncome()).isEqualTo(6_400_000);
-        assertThat(r.tax()).isEqualTo(320_000);
-        assertThat(r.net()).isEqualTo(24_000_000 - 2_100_000 - 320_000);
+        assertThat(r.taxableIncome()).isEqualTo(7_400_000);
+        assertThat(r.tax()).isEqualTo(370_000);
+        assertThat(r.penalty()).isEqualTo(1_000_000);
+        assertThat(r.net()).isEqualTo(21_530_000);
+        // Khấu trừ 5tr trên lương 10tr: tối đa 30% × (10.000.000 − 1.050.000 − 0) = 2.685.000
+        var capped = PayrollCalculator.compute(new PayrollCalculator.Input(10_000_000, 0, STD, STD, 0, 5_000_000, 0, true,
+                TaxMethod.PROGRESSIVE), period());
+        assertThat(capped.penalty()).isEqualTo(2_685_000);
+        assertThat(capped.net()).isEqualTo(6_265_000);
     }
 }

@@ -56,6 +56,8 @@ final class PermissionCatalog {
         list.add(new Entry("Tính lại / chốt kỳ lương", "/api/payroll-periods/{id}/*", "PUT", "PAYROLL", Set.of(HR)));
         list.add(new Entry("Xem phiếu lương của kỳ", "/api/payroll-periods/{id}/payslips", "GET", "PAYROLL", Set.of(HR)));
         list.add(new Entry("Xuất bảng lương Excel", "/api/payroll-periods/{id}/export", "GET", "PAYROLL", Set.of(HR)));
+        // Khen thưởng & vi phạm (GET /api/rewards/{id} cũng khớp /summary)
+        crud(list, "REWARD", "/api/rewards", "khen thưởng / vi phạm", Set.of(HR), Set.of(HR));
         // Hệ thống
         crud(list, "ROLE", "/api/roles", "vai trò", Set.of(), Set.of());
         list.add(new Entry("Xem danh sách vai trò", "/api/roles", "GET", "ROLE", Set.of(HR)));

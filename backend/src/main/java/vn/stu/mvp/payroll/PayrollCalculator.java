@@ -12,10 +12,12 @@ import java.math.RoundingMode;
  *       và tháng có dưới 14 ngày làm việc không hưởng lương.</li>
  *   <li>Người không thuộc diện đóng (thử việc, thực tập) được trả thêm khoản bằng phần bảo hiểm công ty phải đóng
  *       tính trên min(lương theo công, mức trần).</li>
- *   <li>Tổng thu nhập = lương theo công + phụ cấp + khoản bù bảo hiểm; thu nhập trong kỳ = tổng + thưởng − phạt.</li>
+ *   <li>Tổng thu nhập = lương theo công + phụ cấp + khoản bù bảo hiểm; thu nhập trong kỳ = tổng + thưởng.</li>
  *   <li>Thuế: lũy tiến trên (thu nhập − bảo hiểm − giảm trừ bản thân − giảm trừ người phụ thuộc × số người), không âm;
  *       hoặc khấu trừ cố định (thử việc, thực tập) = thuế suất × thu nhập khi thu nhập đạt ngưỡng.</li>
- *   <li>Thực lĩnh = thu nhập − bảo hiểm − thuế.</li>
+ *   <li>Khấu trừ bồi thường thiệt hại (vi phạm) trừ sau thuế, không giảm thu nhập tính thuế, tối đa 30% tiền lương
+ *       thực trả của tháng sau khi trừ bảo hiểm, thuế (Điều 102, 129 Bộ luật Lao động 2019; luật cấm phạt tiền).</li>
+ *   <li>Thực lĩnh = thu nhập − bảo hiểm − thuế − khấu trừ.</li>
  * </ol>
  */
 public final class PayrollCalculator {
@@ -27,8 +29,11 @@ public final class PayrollCalculator {
                         long penalty, int dependents, boolean insured, TaxMethod taxMethod) {
     }
 
+    /** Tỷ lệ tối đa được khấu trừ vào tiền lương thực trả trong tháng. */
+    public static final BigDecimal MAX_DEDUCTION_RATE = new BigDecimal("0.30");
+
     public record Result(BigDecimal actualDays, long earned, long insuranceAllowance, long gross, long insurance,
-                         long taxableIncome, long tax, long net) {
+                         long taxableIncome, long tax, long penalty, long net) {
     }
 
     private PayrollCalculator() {
@@ -47,7 +52,7 @@ public final class PayrollCalculator {
         long insuranceAllowance = in.insured() ? 0
                 : round(BigDecimal.valueOf(Math.min(earned, p.getInsuranceSalaryCap())).multiply(p.getEmployerInsuranceRate()));
         long gross = earned + in.allowance() + insuranceAllowance;
-        long income = gross + in.bonus() - in.penalty();
+        long income = gross + in.bonus();
         long taxable;
         long tax;
         if (in.taxMethod() == TaxMethod.FLAT) {
@@ -57,7 +62,10 @@ public final class PayrollCalculator {
             taxable = Math.max(0, income - insurance - p.getPersonalDeduction() - (long) in.dependents() * p.getDependentDeduction());
             tax = table.tax(taxable);
         }
-        return new Result(actual, earned, insuranceAllowance, gross, insurance, taxable, tax, income - insurance - tax);
+        long afterTax = income - insurance - tax;
+        long cap = Math.max(0, BigDecimal.valueOf(afterTax).multiply(MAX_DEDUCTION_RATE).setScale(0, RoundingMode.FLOOR).longValueExact());
+        long penalty = Math.min(Math.max(0, in.penalty()), cap);
+        return new Result(actual, earned, insuranceAllowance, gross, insurance, taxable, tax, penalty, afterTax - penalty);
     }
 
     private static long round(BigDecimal v) {

@@ -21,8 +21,7 @@ export function PayslipBreakdown({ p, settings }) {
     ['Phụ cấp', formatMoney(p.allowance)],
     p.insuranceAllowance > 0 && ['Khoản bù bảo hiểm', formatMoney(p.insuranceAllowance), 'Không thuộc diện đóng bảo hiểm bắt buộc: được trả thêm phần công ty đóng'],
     ['Tổng thu nhập', formatMoney(p.grossSalary), null, true],
-    ['Thưởng', formatMoney(p.bonus)],
-    ['Phạt', p.penalty ? `− ${formatMoney(p.penalty)}` : formatMoney(0)],
+    ['Thưởng', formatMoney(p.bonus), 'Khen thưởng có tiền của tháng (tính thuế)'],
     ['Bảo hiểm (BHXH, BHYT, BHTN)', p.insurance ? `− ${formatMoney(p.insurance)}` : formatMoney(0),
       p.insurance ? (settings ? `${percent(settings.insuranceRate)} lương, tối đa trên ${formatMoney(settings.insuranceSalaryCap)}` : '10,5% lương (BHXH 8%, BHYT 1,5%, BHTN 1%)')
         : p.taxMethod === 'FLAT' ? 'Thử việc / thực tập: không đóng' : 'Tháng có từ 14 ngày không hưởng lương: không đóng'],
@@ -32,6 +31,7 @@ export function PayslipBreakdown({ p, settings }) {
     ['Thu nhập tính thuế', formatMoney(p.taxableIncome), p.taxMethod === 'FLAT' ? 'Khấu trừ cố định trên tổng thu nhập' : 'Không âm'],
     ['Thuế TNCN', p.personalIncomeTax ? `− ${formatMoney(p.personalIncomeTax)}` : formatMoney(0),
       p.taxMethod === 'FLAT' ? settings && `Khấu trừ ${percent(settings.flatTaxRate)} khi từ ${formatMoney(settings.flatTaxThreshold)}` : 'Biểu lũy tiến từng phần'],
+    p.penalty > 0 && ['Khấu trừ bồi thường thiệt hại', `− ${formatMoney(p.penalty)}`, 'Trừ sau thuế, tối đa 30% lương thực trả của tháng'],
   ].filter(Boolean)
   return (
     <dl className="divide-y divide-slate-100 text-sm">
