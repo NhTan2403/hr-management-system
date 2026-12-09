@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.4.0 (chưa deploy)
+> Cập nhật lần cuối: 2026-12-09 — bản 2.5.0 (chưa deploy)
 
 ## Đã xong
 
@@ -84,6 +84,18 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.5.0 — Nghỉ phép (M6) và Chấm công (M5)
+- [x] Migration `V6`: `shifts`, `holidays`, `attendances`, `leave_balances`; `users.shift_id`; `leave_requests.working_days`; cấp quyền duyệt đơn cho vai trò `MANAGER` trên cơ sở dữ liệu đang chạy
+- [x] Nghỉ phép: số ngày của đơn chỉ tính ngày làm việc; quỹ phép năm 12 ngày + thâm niên, người vào giữa năm theo tháng, thực tập sinh không có; đơn phép năm không vượt số ngày còn có thể xin; duyệt thì trừ quỹ; Trưởng phòng duyệt đơn phòng mình; từ chối bắt buộc lý do; lịch nghỉ của phòng; nghỉ việc tự từ chối đơn đang chờ
+- [x] Chấm công: vào / ra ca trên web, tính trễ / sớm / công theo ca; bảng công tháng (Phòng nhân sự toàn bộ, Trưởng phòng phòng mình); thêm / sửa công kèm lý do; xuất Excel (tự tạo tệp `.xlsx`, không thêm thư viện); ca làm việc, ngày lễ
+- [x] Không tự sửa công, không tự sửa quỹ phép của chính mình
+- [x] Job 1 giờ 5 sáng và lúc khởi động: tạo quỹ phép năm còn thiếu, tính bù số ngày làm việc cho đơn cũ
+- [x] Giao diện: trang Chấm công, Nghỉ phép (quỹ phép, xem trước số ngày, lịch nghỉ phòng), trang chủ nhân viên có chấm công hôm nay và phép còn lại; quản trị: Bảng công, Duyệt nghỉ phép (lọc, lịch nghỉ), Quỹ phép năm, Ca làm việc, Ngày lễ; ô Ca làm việc trong hồ sơ
+- [x] Dữ liệu mẫu: ngày lễ 2026 – 2027, 3 ca, chấm công từ đầu tháng trước, 19 đơn nghỉ đủ trạng thái
+- [x] 71 test tự động (thêm 13: nghỉ phép, chấm công, cách tính công); bộ Postman 117 request / 218 kiểm tra đạt trên cơ sở dữ liệu trống
+- [x] Nâng cấp thử từ cơ sở dữ liệu 2.4.0 (MySQL): `V6` chạy được, dữ liệu cũ giữ nguyên
+- [x] Rà trên trình duyệt: nhân viên vào ca, gửi đơn vắt qua năm mới (trừ quỹ từng năm), Trưởng phòng chỉ thấy / duyệt đơn phòng mình và xem bảng công phòng mình, Phòng nhân sự sửa công, xem quỹ phép; giao diện điện thoại
+
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
@@ -92,9 +104,13 @@ Frontend
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới cho tới khi có module Quyết định nhân sự.
-- **Trưởng phòng chưa duyệt đơn nghỉ** của phòng mình (đơn nghỉ vẫn do Phòng nhân sự duyệt).
+- **Chưa chạy thử `V6` trên TiDB** (chỉ có câu lệnh tạo bảng, thêm cột, `INSERT ... SELECT` — TiDB hỗ trợ).
+- **Ngày lễ năm sau phải nhập tay;** thêm / xóa ngày lễ không tính lại đơn đã gửi.
+- **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.
 
 ## Việc phải làm khi deploy
+
+Từ 2.4.0 lên 2.5.0: Flyway chạy `V6` (thêm 4 bảng, 2 cột, cấp cho `MANAGER` quyền xem và duyệt đơn nghỉ; không đổi dữ liệu cũ). Lần khởi động đầu tự tạo ca `HC` nếu chưa có ca, tính bù số ngày làm việc cho đơn nghỉ cũ, tạo quỹ phép năm nay cho nhân viên đang làm. Có `SEED_SAMPLE_DATA=true` thì thêm ngày lễ, ca, chấm công và đơn nghỉ mẫu (chỉ khi chưa có dòng chấm công nào). Phòng nhân sự nên kiểm tra danh mục ngày lễ năm sau. Nên sao lưu cơ sở dữ liệu trước.
 
 Từ 2.3.0 lên 2.4.0: Flyway chạy `V5` (thêm bảng `contracts`, không đụng dữ liệu cũ). Nhân viên chưa có hợp đồng nào vẫn sửa lương trực tiếp được cho tới khi có hợp đồng đầu tiên. Có `SEED_SAMPLE_DATA=true` thì lần khởi động đầu thêm hợp đồng mẫu cho nhân viên mẫu.
 
@@ -144,3 +160,12 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Job hợp đồng chạy cả lúc khởi động, theo giờ Việt Nam | Gói miễn phí trên host ngủ khi không dùng nên có thể bỏ lỡ 1 giờ sáng; máy chủ chạy giờ UTC |
 | 2026-12-09 | Bản in / PDF dựng ở giao diện (in của trình duyệt) thay cho `GET /api/contracts/{id}/pdf` | Không thêm thư viện PDF và phông tiếng Việt cho backend; người dùng vẫn lưu được PDF; quyền `/pdf` trong thiết kế được thay bằng `PUT /api/contracts/{id}/*` (kích hoạt, chấm dứt) |
 | 2026-12-09 | Nghỉ việc tự chấm dứt hợp đồng đang hiệu lực | Tránh hợp đồng "đang hiệu lực" của người đã nghỉ làm sai thống kê và kỳ lương sau này |
+| 2026-12-09 | `leave_balances.used_days` luôn tính lại từ đơn phép năm đã duyệt, Phòng nhân sự chỉ sửa số được cấp | Một nguồn sự thật: không lệch giữa quỹ và đơn; phép thưởng / phép năm cũ chuyển sang thì cộng vào số được cấp |
+| 2026-12-09 | Đơn chờ duyệt "giữ chỗ" trong quỹ khi gửi đơn mới; lúc duyệt chỉ so với số đã dùng | Không gửi chồng nhiều đơn vượt quỹ; đơn đang chờ vẫn duyệt được dù đơn khác cũng đang chờ |
+| 2026-12-09 | Thâm niên tính tới ngày 1/1 của năm; người vào giữa năm tính theo số tháng còn lại, kể cả tháng vào làm | Số ngày cố định cả năm, dễ giải thích; tránh quỹ đổi giữa năm |
+| 2026-12-09 | Thêm `POST /api/attendances` ngoài thiết kế | Ngày nhân viên quên chấm chưa có dòng để `PUT`; tách thêm / sửa cho rõ, cả hai bắt buộc lý do |
+| 2026-12-09 | Trưởng phòng được xem và duyệt đơn nghỉ (`V6` cấp quyền cho vai trò đã có) | Thiết kế V3 giao duyệt đơn phòng mình cho Trưởng phòng; bộ khởi tạo không cấp lại quyền đã có từ trước nên phải cấp bằng migration |
+| 2026-12-09 | Không tự sửa công, không tự sửa quỹ phép của chính mình | Giống quy tắc không tự duyệt đơn: người sửa dữ liệu chấm công / phép phải là người khác |
+| 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
+| 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
+| 2026-12-09 | H2 trong test bật `NON_KEYWORDS=YEAR,MONTH` | Giữ tên cột `year`, `month` như thiết kế (`leave_balances`, `payroll_periods`); MySQL / TiDB không coi đây là từ khóa cấm |

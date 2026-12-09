@@ -1,11 +1,11 @@
 # Hệ Thống Quản Lý Nhân Sự
 
-Ứng dụng web quản lý nhân sự nội bộ: cơ cấu tổ chức, hồ sơ nhân sự, nghỉ phép, tài khoản và phân quyền theo vai trò.
+Ứng dụng web quản lý nhân sự nội bộ: cơ cấu tổ chức, hồ sơ nhân sự, hợp đồng, chấm công, nghỉ phép, tài khoản và phân quyền theo vai trò.
 
 ## Hai giao diện
 
-- **Giao diện nhân viên** (`/`): trang chủ, gửi / rút đơn nghỉ phép, danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
-- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, hợp đồng, duyệt nghỉ phép, phòng ban, vị trí công việc, công ty, vai trò, quyền.
+- **Giao diện nhân viên** (`/`): trang chủ, chấm công (vào / ra ca), nghỉ phép (quỹ phép, gửi / rút đơn, lịch nghỉ của phòng), danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, hợp đồng, bảng công, duyệt nghỉ phép, quỹ phép năm, ca làm việc, ngày lễ, phòng ban, vị trí công việc, công ty, vai trò, quyền.
 
 Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
 
@@ -15,7 +15,8 @@
 - **Tổ chức**: phòng ban dạng cây có trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - **Hợp đồng lao động**: thử việc / có thời hạn / không thời hạn, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, bản in; lương và chức danh trong hồ sơ lấy theo hợp đồng.
 - **Hồ sơ nhân sự**: thông tin công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; tình trạng làm việc (đang làm, tạm nghỉ, nghỉ việc). Trưởng phòng chỉ xem nhân viên phòng mình.
-- **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), quản trị viên / HR duyệt hoặc từ chối kèm ghi chú.
+- **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), số ngày chỉ tính ngày làm việc; quỹ phép năm theo thâm niên; Trưởng phòng duyệt đơn phòng mình, Phòng nhân sự duyệt mọi đơn; lịch nghỉ.
+- **Chấm công**: vào / ra ca trên web theo ca làm việc, tự tính trễ / sớm / công; bảng công tháng, sửa công có lý do, xuất Excel; danh mục ca và ngày lễ.
 - **Công ty**: thêm, sửa, xóa, tìm kiếm; tải ảnh đại diện và logo.
 - **Vai trò và Quyền**: phân quyền động — quản trị viên gán quyền cho vai trò ngay trên giao diện, có hiệu lực tức thì.
 - **Tổng quan**: số liệu tổng và số nhân viên theo phòng ban.

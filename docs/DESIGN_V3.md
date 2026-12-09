@@ -407,7 +407,7 @@ Thứ tự làm: M2 + M1 → M3 → M6 + M5 → M4 → M7 → M8 → M10 → M9 
 | M4 | `GET /api/decisions`, `GET /api/decisions/{id}`, `POST /api/decisions` | | ✔ | ✔ |
 | M4 | `PUT /api/decisions/{id}/*` (duyệt / từ chối) | | | ✔ |
 | M5 | `GET /api/attendances` (bảng công) | | ✔ | ✔ |
-| M5 | `PUT /api/attendances/{id}`, `GET /api/attendances/export`, CRUD `/api/shifts`, `/api/holidays` | | | ✔ |
+| M5 | `POST /api/attendances`, `PUT /api/attendances/{id}`, `GET /api/attendances/export`, CRUD `/api/shifts`, `/api/holidays` | | | ✔ |
 | M6 | `GET /api/leaves`, `GET /api/leaves/{id}`, `PUT /api/leaves/{id}/*` | | ✔ | ✔ |
 | M6 | `GET /api/leave-balances`, `PUT /api/leave-balances/{id}` | | | ✔ |
 | M7 | CRUD `/api/payroll-periods`, `PUT /api/payroll-periods/{id}/*`, `GET /api/payroll-periods/{id}/payslips`, `GET /api/payroll-periods/{id}/export` | | | ✔ |

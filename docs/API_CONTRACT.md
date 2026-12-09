@@ -161,6 +161,7 @@ Mỗi nhân viên là một tài khoản đăng nhập kèm hồ sơ (không cò
   "department": { "id": 2, "name": "Phòng Hành chính – Nhân sự" },
   "position": { "id": 2, "name": "Trưởng phòng" },
   "manager": { "id": 2, "name": "Nguyễn Văn Thành" },
+  "shift": { "id": 1, "name": "Hành chính" },
   "employmentType": "FULL_TIME", "startDate": "2017-03-01", "officialDate": "2017-05-01",
   "baseSalary": 32000000, "allowance": 2000000, "taxCode": "8012345002", "socialInsuranceNo": "7912345002",
   "dependentsCount": 2, "status": "ACTIVE", "resignDate": null, "resignReason": null,
@@ -171,6 +172,7 @@ Mỗi nhân viên là một tài khoản đăng nhập kèm hồ sơ (không cò
 
 - `employmentType`: `FULL_TIME`, `PROBATION`, `INTERN`, `PART_TIME`. `status`: `ACTIVE`, `ON_LEAVE`, `RESIGNED`. `maritalStatus`: `SINGLE`, `MARRIED`, `OTHER`.
 - `baseSalary`, `allowance` (VNĐ) là `null` với người không có quyền xem lương (trưởng phòng chỉ có quyền xem hồ sơ).
+- `shift`: ca làm việc mặc định (gửi `shiftId`); trống = dùng ca đầu tiên trong danh mục ca.
 - `contractManaged: true`: nhân viên đã có hợp đồng được áp dụng; `baseSalary`, `allowance`, `position` lấy theo hợp đồng, `PUT /api/users/{id}` đổi ba giá trị này → 400 (lập hợp đồng mới thay vì sửa tay).
 
 | Trường (request) | Tạo | Sửa | Ghi chú |
@@ -345,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 47, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 63, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -354,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.4.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.5.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -362,8 +364,9 @@ Một đơn nghỉ (`LeaveResponse`):
 
 ```json
 {
-  "id": 1, "user": { "id": 2, "name": "Nguyễn Thị Lan", "email": "lan@example.com" },
-  "type": "SICK", "startDate": "2026-12-01", "endDate": "2026-12-03", "days": 3,
+  "id": 1, "user": { "id": 2, "name": "Nguyễn Thị Lan", "email": "lan@example.com", "employeeCode": "NV014",
+            "avatar": null, "department": { "id": 6, "name": "Nhóm Kinh doanh TP.HCM" } },
+  "type": "SICK", "startDate": "2026-12-04", "endDate": "2026-12-07", "days": 4, "workingDays": 2.0,
   "reason": "Khám sức khỏe định kỳ", "status": "APPROVED",
   "reviewNote": "Đồng ý", "reviewedBy": { "id": 1, "name": "Quản trị viên", "email": "admin@example.com" },
   "reviewedAt": "2026-11-26T12:20:00Z", "createdAt": "2026-11-26T12:18:00Z"
@@ -371,6 +374,7 @@ Một đơn nghỉ (`LeaveResponse`):
 ```
 
 - `type`: `ANNUAL` (phép năm), `SICK` (ốm), `UNPAID` (không lương). `status`: `PENDING`, `APPROVED`, `REJECTED`.
+- `days`: số ngày theo lịch. `workingDays`: số ngày làm việc — không tính thứ Bảy, Chủ nhật, ngày lễ (danh mục `/api/holidays`); phép năm trừ theo số này. Tính lúc gửi đơn.
 - `reviewNote`, `reviewedBy`, `reviewedAt` là `null` khi đơn còn chờ.
 
 ### 10a. Đơn của tôi — `/api/me/leaves` 🔑
@@ -381,21 +385,85 @@ Mọi tài khoản đã đăng nhập; chỉ thấy và thao tác trên đơn c�
 |:---|:---|:---|
 | GET | `/api/me/leaves?page=&size=&sort=` | Danh sách đơn của tôi, mới nhất trước |
 | GET | `/api/me/leaves/summary` | `{ "pending": 1, "approved": 2, "rejected": 0 }` |
+| GET | `/api/me/leaves/preview?startDate=&endDate=` | Xem trước: `{ "workingDays": 3, "holidays": { "2027-01-01": "Tết Dương lịch" } }` |
+| GET | `/api/me/leaves/team?month=2026-12` | Lịch nghỉ của phòng mình: đơn đã duyệt của đồng nghiệp cùng phòng `[{ id, user: {id, name}, avatar, type, startDate, endDate, workingDays }]` (không có lý do) |
+| GET | `/api/me/leave-balance?year=2026` | Quỹ phép năm của tôi (bên dưới); chưa có thì tạo theo chính sách |
 | POST | `/api/me/leaves` | Gửi đơn: `{ type, startDate, endDate, reason }` → 201 |
 | DELETE | `/api/me/leaves/{id}` | Rút đơn còn chờ duyệt → 204 |
 
-Lỗi: ngày kết thúc trước ngày bắt đầu, ngày bắt đầu đã qua, quá 30 ngày, rút đơn đã xử lý → 400; trùng khoảng ngày với đơn chờ / đã duyệt → 409; đơn của người khác → 404.
+Lỗi: ngày kết thúc trước ngày bắt đầu, ngày bắt đầu đã qua, quá 30 ngày, khoảng ngày chỉ có thứ Bảy / Chủ nhật / ngày lễ, đơn phép năm vượt số ngày còn có thể xin, thực tập sinh xin phép năm, rút đơn đã xử lý → 400; trùng khoảng ngày với đơn chờ / đã duyệt → 409; đơn của người khác → 404.
+
+**Quỹ phép năm (`Balance`)** — chỉ quản lý phép năm; nghỉ ốm, không lương không trừ quỹ:
+
+```json
+{ "id": 7, "user": { ... }, "year": 2026, "eligible": true, "entitledDays": 13.0, "usedDays": 5.0,
+  "pendingDays": 2.0, "remainingDays": 8.0, "availableDays": 6.0, "defaultDays": 13.0 }
+```
+
+- `entitledDays` mặc định = `defaultDays` = 12 + 1 ngày cho mỗi đủ 5 năm thâm niên (tính tới 1/1); người vào làm trong năm tính theo số tháng còn lại (kể cả tháng vào làm), làm tròn tới 0,5. Thực tập sinh: `eligible: false`, các số bằng 0.
+- `usedDays` tự tính lại từ đơn phép năm đã duyệt (đơn vắt qua năm mới trừ phần của từng năm). `availableDays` = `remainingDays` − `pendingDays` (đơn chờ duyệt giữ chỗ).
 
 ### 10b. Duyệt đơn — `/api/leaves` 🛡
 
 | Phương thức | Đường dẫn | Mô tả |
 |:---|:---|:---|
-| GET | `/api/leaves?status=&keyword=&page=&size=&sort=` | Mọi đơn; lọc theo trạng thái, tìm theo tên / email người gửi |
+| GET | `/api/leaves?status=&type=&departmentId=&from=&to=&keyword=&page=&size=&sort=` | Đơn trong phạm vi; lọc theo trạng thái, loại, phòng ban (gồm phòng con), khoảng ngày; tìm theo tên / email / mã nhân viên người gửi |
+| GET | `/api/leaves/calendar?month=2026-12&departmentId=` | Lịch nghỉ: mảng đơn chờ duyệt và đã duyệt có ngày trong tháng (quyền như xem chi tiết) |
 | GET | `/api/leaves/{id}` | Chi tiết |
-| PUT | `/api/leaves/{id}/approve` | Duyệt, body tùy chọn `{ "note": "..." }` |
-| PUT | `/api/leaves/{id}/reject` | Từ chối, body tùy chọn `{ "note": "..." }` |
+| PUT | `/api/leaves/{id}/approve` | Duyệt, body tùy chọn `{ "note": "..." }`; đơn phép năm trừ vào quỹ phép |
+| PUT | `/api/leaves/{id}/reject` | Từ chối, **bắt buộc** `{ "note": "lý do" }` |
 
-Duyệt đơn đã xử lý, hoặc tự duyệt đơn của chính mình → 400.
+- **Phạm vi:** Phòng nhân sự (có quyền `POST /api/users`) và `SUPER_ADMIN` thấy mọi đơn. Trưởng phòng chỉ thấy, duyệt đơn của nhân viên các phòng mình quản lý (kể cả phòng con) và người nhận mình là quản lý trực tiếp; không thấy đơn của chính mình. Đơn ngoài phạm vi → 403.
+- Duyệt đơn đã xử lý, tự duyệt đơn của chính mình, từ chối không có lý do, duyệt đơn phép năm khi quỹ không còn đủ → 400.
+- Nhân viên nghỉ việc: đơn còn chờ tự chuyển `REJECTED`, ghi chú "Tự động từ chối do nhân viên nghỉ việc".
+
+### 10c. Quỹ phép năm — `/api/leave-balances` 🛡
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/leave-balances?year=&departmentId=&keyword=&page=&size=` | Quỹ phép của mọi nhân viên trong năm (mặc định năm nay; xem năm nay thì tự tạo quỹ còn thiếu). Sắp xếp: `id`, `entitledDays`, `usedDays` |
+| PUT | `/api/leave-balances/{id}` | Sửa số ngày được cấp `{ "entitledDays": 14.5 }` (0–60, bội số 0,5) |
+
+Lỗi: số ngày không phải bội số 0,5, nhỏ hơn số đã dùng + đang chờ, tự sửa quỹ phép của chính mình → 400.
+
+## 11. Chấm công
+
+Tuần làm việc thứ Hai – thứ Sáu; thứ Bảy, Chủ nhật, ngày lễ không chấm công. Giờ vào / ra trả về theo giờ Việt Nam, dạng `"08:12:00"`.
+
+- **Trễ** = giờ vào − (giờ bắt đầu ca + số phút cho phép trễ), không âm. **Sớm** = giờ kết thúc ca − giờ ra, không âm.
+- **Công của ngày:** 0 nếu thiếu giờ vào hoặc giờ ra, hoặc không có mặt trong giờ ca; 0,5 nếu trễ + sớm từ một nửa thời gian làm việc của ca trở lên (ca 8 tiếng: từ 4 tiếng); còn lại 1.
+- **Công tính lương** = công chấm + số ngày nghỉ phép năm đã duyệt. **Vắng** = ngày làm việc đã qua, trong thời gian làm việc, không chấm và không có đơn nghỉ (người đang tạm nghỉ không tính).
+
+`DayRecord`: `{ "id", "date", "shiftCode": "HC", "checkIn": "08:12:00", "checkOut": "17:15:00", "lateMinutes": 7, "earlyMinutes": 0, "workValue": 1.00, "note": null }`.
+
+`Row` (một nhân viên trong tháng): `{ "employee": { id, employeeCode, name, avatar, department, position }, "status", "shift", "startDate", "resignDate", "records": [DayRecord], "leaves": { "2026-11-24": "ANNUAL" }, "totals": { workDays, annualLeaveDays, sickLeaveDays, unpaidLeaveDays, payableDays, lateCount, lateMinutes, earlyCount, earlyMinutes, missingCheckOut, absentDays } }`.
+
+### 11a. Chấm công của tôi — `/api/me/attendance` 🔑
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/me/attendance?month=2026-12` | `{ month, standardDays, holidays, today: { date, workingDay, offReason, shift, record, canCheckIn, canCheckOut }, row: Row }` |
+| POST | `/api/me/attendance/check-in` | Vào ca → 200 DayRecord |
+| POST | `/api/me/attendance/check-out` | Ra ca → 200 DayRecord; bấm lại lấy giờ ra mới nhất |
+
+Lỗi vào ca: cuối tuần, ngày lễ, đang tạm nghỉ, có đơn nghỉ đã duyệt hôm nay, đã hết giờ ca, chưa có ca nào → 400; đã vào ca hôm nay → 409. Ra ca khi chưa vào ca → 400.
+
+### 11b. Bảng công — `/api/attendances` 🛡
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/attendances?month=&departmentId=&keyword=&page=&size=` | `{ month, standardDays, today, holidays, meta, result: [Row] }`; Phòng nhân sự xem toàn bộ, Trưởng phòng xem phòng mình. Gồm nhân viên đang làm hoặc nghỉ việc trong tháng, có mã nhân viên hoặc phòng ban |
+| GET | `/api/attendances/export?month=&departmentId=&keyword=` | Tệp Excel `bang-cong-<tháng>.xlsx`: mỗi dòng một nhân viên, mỗi cột một ngày (1 / 0,5 / P / Ô / KL / L / V) và các cột tổng |
+| POST | `/api/attendances` | Thêm công cho ngày chưa chấm: `{ userId, workDate, checkIn: "08:20", checkOut: "17:00", note }` → 201 |
+| PUT | `/api/attendances/{id}` | Sửa công: `{ checkIn, checkOut, note }` → 200 (để trống cả hai giờ = không tính công) |
+
+Lỗi thêm / sửa: thiếu lý do (`note`), ngày chưa tới, cuối tuần / ngày lễ, ngoài thời gian làm việc của nhân viên, ngày có đơn nghỉ đã duyệt, có giờ ra mà không có giờ vào, giờ ra không sau giờ vào, tự sửa công của chính mình → 400; ngày đã có dòng chấm công (khi thêm) → 409.
+
+## 12. Ca làm việc, ngày lễ 🛡
+
+**Ca (`/api/shifts`)** — `code` (không trùng, lưu chữ hoa), `name`, `startTime`, `endTime` (sau giờ bắt đầu, không qua nửa đêm), `breakMinutes` (0–240, ngắn hơn ca), `lateGraceMinutes` (0–120). Response thêm `workMinutes` (thời gian làm đã trừ nghỉ). CRUD như mục quy ước; xóa ca đang gán cho nhân viên hoặc đã có chấm công → 400. Hệ thống chưa có ca nào thì tự tạo ca `HC` Hành chính 08:00 – 17:00, nghỉ 60 phút, cho phép trễ 5 phút.
+
+**Ngày lễ (`/api/holidays`)** — `holidayDate` (không trùng), `name`; response thêm `weekend` (ngày lễ rơi vào cuối tuần). `GET /api/holidays?year=2026` lọc theo năm (mặc định năm nay). Ngày nghỉ bù thêm như một ngày lễ. Đơn đã gửi giữ số ngày làm việc tính lúc gửi.
 
 ---
 
@@ -410,10 +478,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt đơn nghỉ. Gán được vai trò `USER`, `MANAGER` |
-| `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem phòng ban, vị trí, danh bạ |
-| `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel). Gán được vai trò `USER`, `MANAGER` |
+| `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công của phòng mình; xem phòng ban, vị trí, danh bạ |
+| `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 3 quyền `LEAVE` — tổng 47. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY` — tổng 63. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

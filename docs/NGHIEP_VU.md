@@ -1,6 +1,6 @@
 # Nghiệp vụ, phạm vi và giới hạn
 
-Mô tả các luồng nghiệp vụ của bản 2.4.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
+Mô tả các luồng nghiệp vụ của bản 2.5.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
 
 ## 1. Tác nhân
 
@@ -49,11 +49,14 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor NV as Nhân viên
-    actor DS as Người duyệt (Phòng nhân sự / Quản trị viên)
+    actor DS as Người duyệt (Trưởng phòng / Phòng nhân sự)
     participant HT as Hệ thống
 
+    NV->>HT: Xem quỹ phép (được cấp, đã nghỉ, đang chờ, còn có thể xin)
+    NV->>HT: Chọn ngày nghỉ
+    HT-->>NV: Số ngày làm việc của đơn (bỏ thứ Bảy, Chủ nhật, ngày lễ), cảnh báo nếu vượt quỹ
     NV->>HT: Gửi đơn (loại nghỉ, từ ngày, đến ngày, lý do)
-    HT->>HT: Kiểm tra quy tắc QT-N1 … QT-N4
+    HT->>HT: Kiểm tra quy tắc QT-N1 … QT-N4, QT-N8 … QT-N10
     alt Vi phạm quy tắc
         HT-->>NV: Báo lỗi, không lưu
     else Hợp lệ
@@ -63,9 +66,12 @@ sequenceDiagram
         NV->>HT: Rút đơn
         HT-->>NV: Đơn bị xóa
     end
-    DS->>HT: Xem danh sách đơn, lọc theo trạng thái / người gửi
-    DS->>HT: Duyệt hoặc Từ chối, kèm ghi chú (không bắt buộc)
-    HT->>HT: Kiểm tra QT-N6, QT-N7, ghi người duyệt và thời điểm
+    DS->>HT: Xem đơn trong phạm vi (Trưởng phòng: phòng mình), lọc trạng thái / loại / phòng ban, xem lịch nghỉ
+    DS->>HT: Duyệt (ghi chú không bắt buộc) hoặc Từ chối (bắt buộc lý do)
+    HT->>HT: Kiểm tra QT-N6, QT-N7, QT-N11, QT-N12; ghi người duyệt và thời điểm
+    opt Duyệt đơn phép năm
+        HT->>HT: Tính lại số ngày đã dùng trong quỹ phép
+    end
     HT-->>DS: Đơn Đã duyệt / Bị từ chối
     NV->>HT: Xem đơn của tôi và số đơn theo trạng thái
     HT-->>NV: Kết quả, ghi chú và tên người duyệt
@@ -86,9 +92,12 @@ stateDiagram-v2
     BiTuChoi: Bị từ chối (REJECTED)
 ```
 
-- Loại nghỉ: phép năm (`ANNUAL`), ốm (`SICK`), không lương (`UNPAID`). Số ngày của đơn tính cả thứ Bảy, Chủ nhật.
+- Loại nghỉ: phép năm (`ANNUAL`), ốm (`SICK`), không lương (`UNPAID`). Số ngày của đơn chỉ tính ngày làm việc; chỉ phép năm trừ vào quỹ phép.
+- Quỹ phép năm: 12 ngày + 1 ngày mỗi đủ 5 năm thâm niên (tính tới 1/1); người vào làm trong năm tính theo số tháng còn lại (làm tròn 0,5 ngày); thực tập sinh không có phép năm. Tạo tự động đầu năm và khi nhân viên mới vào làm; Phòng nhân sự sửa được số ngày được cấp (ví dụ phép thưởng), không sửa được số đã nghỉ.
+- Đơn vắt qua năm mới trừ vào quỹ của từng năm theo số ngày làm việc của năm đó.
+- Nhân viên nghỉ việc: đơn còn chờ duyệt tự bị từ chối.
 - Đơn đã duyệt hoặc bị từ chối là trạng thái cuối, không xử lý lại.
-- Code chính: [`leave/LeaveService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveService.java) (`create`, `cancel`, `review`), [`leave/LeaveController.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveController.java), giao diện [`leave/MyLeavesPage.jsx`](../frontend/src/leave/MyLeavesPage.jsx), [`leave/LeaveReviewPage.jsx`](../frontend/src/leave/LeaveReviewPage.jsx).
+- Code chính: [`leave/LeaveService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveService.java) (`create`, `cancel`, `review`), [`leave/LeaveBalanceService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveBalanceService.java), [`leave/LeavePolicy.java`](../backend/src/main/java/vn/stu/mvp/leave/LeavePolicy.java), [`leave/LeaveJob.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveJob.java), giao diện [`leave/`](../frontend/src/leave).
 
 ### L3. Quản lý danh mục: phòng ban, vị trí, công ty, tổng quan
 
@@ -245,6 +254,31 @@ stateDiagram-v2
 - Hợp đồng đã ký không sửa, không xóa; muốn đổi lương / chức danh thì chấm dứt và lập hợp đồng mới (từ module Quyết định nhân sự sẽ có thêm quyết định tăng lương, điều chuyển).
 - Code chính: [`contract/ContractService.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractService.java) (`activate`, `terminate`, `runDaily`), [`contract/ContractJob.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractJob.java), giao diện [`contract/`](../frontend/src/contract).
 
+### L8. Chấm công
+
+```mermaid
+sequenceDiagram
+    actor NV as Nhân viên
+    actor NS as Phòng nhân sự
+    actor TP as Trưởng phòng
+    participant HT as Hệ thống
+
+    NV->>HT: Mở trang Chấm công
+    HT-->>NV: Ca của mình, trạng thái hôm nay, công tháng
+    NV->>HT: Vào ca
+    HT->>HT: Kiểm tra QT-CC1 … QT-CC3, tính phút trễ
+    NV->>HT: Ra ca (bấm lại được, lấy giờ mới nhất)
+    HT->>HT: Tính phút về sớm và công của ngày (QT-CC4)
+    TP->>HT: Xem bảng công tháng của phòng mình
+    NS->>HT: Xem bảng công toàn công ty, xuất Excel
+    NS->>HT: Thêm / sửa công một ngày kèm lý do (quên chấm, công tác…)
+    HT->>HT: Kiểm tra QT-CC5, QT-CC6, tính lại trễ / sớm / công
+```
+
+- Phòng nhân sự khai báo ca làm việc (giờ bắt đầu, kết thúc, nghỉ giữa ca, số phút cho phép trễ) và ngày lễ (kể cả nghỉ bù). Mỗi nhân viên có một ca mặc định; để trống thì theo ca đầu tiên trong danh mục.
+- Bảng công tháng: công chuẩn = số ngày làm việc trong tháng; công tính lương = công chấm + ngày nghỉ phép năm đã duyệt; thống kê lần / phút đi trễ, về sớm, quên ra ca, vắng không phép. Dữ liệu này là đầu vào cho kỳ lương (module Lương).
+- Code chính: [`attendance/AttendanceService.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceService.java), [`attendance/AttendanceCalc.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceCalc.java), [`attendance/WorkCalendar.java`](../backend/src/main/java/vn/stu/mvp/attendance/WorkCalendar.java), giao diện [`attendance/`](../frontend/src/attendance).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -289,6 +323,20 @@ stateDiagram-v2
 | QT-N5 | Chỉ rút được đơn của mình khi còn Chờ duyệt | `LeaveService.cancel` |
 | QT-N6 | Đơn đã duyệt hoặc bị từ chối không xử lý lại | `LeaveService.review` |
 | QT-N7 | Không tự duyệt đơn của chính mình | `LeaveService.review` |
+| QT-N8 | Số ngày của đơn chỉ tính ngày làm việc; khoảng ngày chỉ có thứ Bảy, Chủ nhật, ngày lễ thì không gửi được | `LeaveService.create`, `WorkCalendar` |
+| QT-N9 | Đơn phép năm không vượt số ngày còn có thể xin (còn lại trừ đơn đang chờ), tính riêng từng năm | `LeaveService.checkAvailable` |
+| QT-N10 | Thực tập sinh không có phép năm | `LeavePolicy.entitlement` |
+| QT-N11 | Trưởng phòng chỉ xem / duyệt đơn của nhân viên phòng mình (gồm phòng con) và cấp dưới trực tiếp | `LeaveService.spec`, `DataScope.canSee` |
+| QT-N12 | Từ chối phải có lý do; duyệt đơn phép năm khi quỹ còn đủ, duyệt xong trừ quỹ | `LeaveService.review`, `LeaveBalanceService.recomputeUsed` |
+| QT-N13 | Số ngày phép được cấp là bội số 0,5, không nhỏ hơn số đã dùng + đang chờ; không tự sửa quỹ phép của mình | `LeaveBalanceService.update` |
+| QT-N14 | Nghỉ việc thì đơn còn chờ duyệt tự bị từ chối | `LeaveService.rejectPendingOnResign` |
+| QT-CC1 | Chỉ chấm công ngày làm việc; không chấm khi đang tạm nghỉ hoặc có đơn nghỉ đã duyệt hôm đó | `AttendanceService.offReason` |
+| QT-CC2 | Mỗi người mỗi ngày một dòng: vào ca một lần; ra ca phải sau vào ca | `AttendanceService.checkIn`, `checkOut`; UNIQUE (`user_id`, `work_date`) |
+| QT-CC3 | Không vào ca sau giờ kết thúc ca | `AttendanceService.checkIn` |
+| QT-CC4 | Trễ = giờ vào − (bắt đầu ca + cho phép trễ); sớm = kết thúc ca − giờ ra; công 1 / 0,5 (trễ + sớm ≥ nửa thời gian làm việc) / 0 (thiếu giờ vào hoặc ra) | `AttendanceCalc.compute` |
+| QT-CC5 | Thêm / sửa công phải ghi lý do; không cho ngày chưa tới, cuối tuần, ngày lễ, ngoài thời gian làm việc, ngày có đơn nghỉ | `AttendanceService.create`, `update`, `checkEditableDay` |
+| QT-CC6 | Phòng nhân sự không tự sửa công của chính mình | `AttendanceService.create`, `update` |
+| QT-CC7 | Ca kết thúc sau khi bắt đầu, nghỉ giữa ca ngắn hơn ca; không xóa ca đang gán hoặc đã có chấm công; mã ca, ngày lễ không trùng | `ShiftService`, `HolidayService` |
 | QT-F1 | Ảnh chỉ nhận jpg, jpeg, png, gif, webp; tối đa 5 MB; thư mục `avatars` hoặc `logos` | `FileStorageService.store` |
 
 Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo sẵn (`SORTABLE` trong từng service); trường khác bị từ chối.
@@ -301,15 +349,16 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Hợp đồng lao động: lập, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, danh sách chưa có hợp đồng, bản in.
 - Cơ cấu tổ chức: phòng ban dạng cây, trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - Công ty thành viên.
-- Đơn nghỉ phép: gửi, rút, duyệt, từ chối, theo dõi.
+- Nghỉ phép: gửi, rút, duyệt (Trưởng phòng theo phòng, Phòng nhân sự toàn bộ), từ chối có lý do; quỹ phép năm theo thâm niên; lịch nghỉ.
+- Chấm công trên web theo ca; ca làm việc, ngày lễ; bảng công tháng, sửa công có lý do, xuất Excel.
 - Trang tổng quan số liệu.
 - Hai giao diện: nhân viên (`/`) và quản trị (`/admin`), dùng được trên máy tính và điện thoại.
 
 ## 5. Ngoài phạm vi
 
 - Tuyển dụng.
-- Chấm công.
-- Theo dõi số ngày phép còn lại.
+- Chấm công bằng máy vân tay / khuôn mặt, GPS, ca qua nửa đêm, làm thêm giờ.
+- Nghỉ nửa ngày (đơn tính theo ngày nguyên); chuyển phép năm cũ sang năm sau tự động (Phòng nhân sự cộng tay vào số ngày được cấp).
 - Lương, thuế thu nhập cá nhân, bảo hiểm.
 - KPI, đánh giá, đào tạo.
 
@@ -317,18 +366,20 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 
 - **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới; quyết định tăng lương, điều chuyển (phụ lục hợp đồng) làm ở module Quyết định nhân sự.
 - **Bản PDF do trình duyệt in ra** từ mẫu chung, chưa có mẫu riêng cho từng công ty.
-- **Trưởng phòng chưa duyệt đơn nghỉ của phòng mình;** đơn nghỉ vẫn do Phòng nhân sự duyệt.
+- **Thêm / xóa ngày lễ không tính lại đơn nghỉ đã gửi;** đơn giữ số ngày làm việc tính lúc gửi.
+- **Người đang tạm nghỉ không bị tính vắng cả tháng** vì chưa lưu ngày bắt đầu tạm nghỉ.
+- **Ngày lễ năm sau phải nhập tay** theo thông báo của Nhà nước (Tết âm lịch đổi ngày mỗi năm).
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện.** Gọi thẳng API thì tài khoản còn mật khẩu tạm vẫn dùng được các chức năng khác.
 - **Chưa giới hạn số lần đăng nhập sai.**
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 58 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 71 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: quyết định nhân sự (tăng lương, điều chuyển, bổ nhiệm), nghỉ phép theo số ngày phép còn lại và trưởng phòng duyệt, chấm công, bảng lương, bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: quyết định nhân sự (tăng lương, điều chuyển, bổ nhiệm), bảng lương (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

@@ -7,6 +7,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V3__thu_gon_quyen_vai_tro_user.sql`: gỡ khỏi vai trò `USER` 4 quyền giao diện nhân viên không dùng.
 - `V4__to_chuc_va_ho_so_nhan_su.sql` (bản 2.3.0): thêm `departments`, `positions`; thêm các cột hồ sơ vào `users`; thêm 5 bảng con của hồ sơ; chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees` và cột `users.age` (xem [Chuyển dữ liệu ở V4](#chuyển-dữ-liệu-ở-v4)).
 - `V5__hop_dong.sql` (bản 2.4.0): thêm bảng `contracts`.
+- `V6__cham_cong_nghi_phep.sql` (bản 2.5.0): thêm `shifts`, `holidays`, `attendances`, `leave_balances`; cột `users.shift_id`, `leave_requests.working_days`; cấp cho vai trò `MANAGER` (nếu đã có) quyền xem và duyệt đơn nghỉ.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -19,7 +20,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V5): 16 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts` và `leave_requests`:
+**Đang có trong cơ sở dữ liệu (sau V6): 20 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -36,6 +37,12 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 | users – contracts | 1 – 0..N | `contracts.user_id` |
 | positions – contracts | 0..1 – 0..N | `contracts.position_id` |
 | users – leave_requests | 1 – 0..N (người gửi), 0..1 – 0..N (người duyệt) | `leave_requests.user_id`, `leave_requests.reviewed_by` |
+| shifts – users (ca mặc định) | 0..1 – 0..N | `users.shift_id` (trống = ca đầu tiên trong danh mục) |
+| users – attendances | 1 – 0..N (mỗi người mỗi ngày tối đa 1 dòng) | `attendances.user_id` |
+| shifts – attendances | 0..1 – 0..N | `attendances.shift_id` |
+| users – leave_balances | 1 – 0..N (mỗi người mỗi năm 1 dòng) | `leave_balances.user_id` |
+
+`holidays` đứng riêng (danh mục ngày lễ).
 
 - `users` vừa là **tài khoản đăng nhập** vừa là **hồ sơ nhân viên** (lý do gộp: `DESIGN_V3.md` mục 5c). Tài khoản không có `employee_code` (ví dụ quản trị viên hệ thống) không hiện trong danh bạ.
 - Mọi quan hệ đều nạp `LAZY`; danh sách nạp theo lô (`default_batch_fetch_size: 50`) để tránh N+1.
@@ -97,6 +104,7 @@ Cơ sở dữ liệu chỉ giữ khóa ngoại; các quy tắc sau nằm ở `Us
 | department_id | BIGINT | FK → departments(id) | |
 | position_id | BIGINT | FK → positions(id) | |
 | manager_id | BIGINT | FK → users(id) | Quản lý trực tiếp |
+| shift_id | BIGINT | FK → shifts(id) | Ca làm việc mặc định; trống = ca đầu tiên trong danh mục |
 | employment_type | ENUM('FULL_TIME','INTERN','PART_TIME','PROBATION') | | |
 | start_date, official_date | DATE | | Ngày vào làm, ngày chính thức |
 | base_salary, allowance | BIGINT | | Lương cơ bản, phụ cấp hiện hành (đồng) |
@@ -185,6 +193,7 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 | type | ENUM('ANNUAL','SICK','UNPAID') | NOT NULL | Phép năm, ốm, không lương |
 | start_date | DATE | NOT NULL | |
 | end_date | DATE | NOT NULL | ≥ `start_date`, tối đa 30 ngày |
+| working_days | DECIMAL(4,1) | | Số ngày làm việc của đơn (không tính thứ Bảy, Chủ nhật, ngày lễ), tính lúc gửi. Đơn có từ trước V6 được tính bù khi khởi động |
 | reason | VARCHAR(500) | NOT NULL | |
 | status | ENUM('APPROVED','PENDING','REJECTED') | NOT NULL | `PENDING` → `APPROVED` / `REJECTED` |
 | review_note | VARCHAR(255) | | Ghi chú của người duyệt |
@@ -194,6 +203,60 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 
 - Một người không có hai đơn chờ / đã duyệt trùng khoảng ngày (ứng dụng kiểm tra trước khi lưu).
 - Xóa người dùng: ứng dụng xóa đơn của người đó và bỏ trống `reviewed_by` ở các đơn họ đã duyệt.
+- Chỉ mục `(user_id, start_date, end_date)` cho kiểm tra trùng ngày và lịch nghỉ.
+
+## leave_balances
+
+Quỹ phép năm (bản 2.5.0). Chỉ phép năm; nghỉ ốm, không lương không trừ quỹ.
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | NOT NULL, FK → users(id) | |
+| year | INT | NOT NULL | UNIQUE (`user_id`, `year`) |
+| entitled_days | DECIMAL(4,1) | NOT NULL | Được cấp: 12 + 1 mỗi đủ 5 năm thâm niên; vào làm trong năm thì theo số tháng còn lại; Phòng nhân sự sửa được |
+| used_days | DECIMAL(4,1) | NOT NULL | Đã nghỉ: luôn tính lại từ đơn phép năm đã duyệt, không sửa tay |
+| created_at, updated_at | DATETIME(6) | | |
+
+- Tạo tự động: job 1 giờ 5 sáng và lúc khởi động (cho mọi nhân viên đang làm chưa có quỹ năm nay — đầu năm và người mới vào), hoặc khi nhân viên xem phép / gửi đơn cho năm đó. Thực tập sinh và tài khoản hệ thống (không mã nhân viên, không phòng ban) không có quỹ.
+- Còn lại = `entitled_days − used_days`; số ngày đang chờ duyệt tính từ đơn `PENDING` khi trả API.
+
+## shifts
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| code | VARCHAR(20) | NOT NULL, UNIQUE | Lưu chữ hoa |
+| name | VARCHAR(100) | NOT NULL | |
+| start_time, end_time | TIME | NOT NULL | Kết thúc sau bắt đầu (ca không qua nửa đêm) |
+| break_minutes | INT | NOT NULL | Nghỉ giữa ca |
+| late_grace_minutes | INT | NOT NULL | Số phút cho phép trễ |
+| created_at, updated_at | DATETIME(6) | | |
+
+## holidays
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| holiday_date | DATE | NOT NULL, UNIQUE | Gồm cả ngày nghỉ bù |
+| name | VARCHAR(100) | NOT NULL | |
+
+## attendances
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| user_id | BIGINT | NOT NULL, FK → users(id) | UNIQUE (`user_id`, `work_date`) |
+| work_date | DATE | NOT NULL | Chỉ ngày làm việc; chỉ mục riêng cho bảng công tháng |
+| shift_id | BIGINT | FK → shifts(id) | Ca áp dụng hôm đó (giữ lại khi sau này đổi ca của nhân viên) |
+| check_in, check_out | DATETIME(6) | | Lưu theo UTC, tính theo giờ Việt Nam |
+| late_minutes, early_minutes | INT | NOT NULL | Tự tính theo ca |
+| work_value | DECIMAL(3,2) | NOT NULL | 1 / 0,5 / 0 |
+| note | VARCHAR(255) | | Lý do khi Phòng nhân sự thêm / sửa công |
+| created_at, updated_at | DATETIME(6) | | |
+
+- Sửa ca không tính lại các ngày đã chấm; xóa ca đã có chấm công bị chặn.
+- Xóa người dùng xóa luôn chấm công và quỹ phép của người đó.
 
 ## contracts
 
@@ -235,8 +298,10 @@ Chỉ mục: (`user_id`, `status`), (`status`, `end_date`) cho job hằng ngày 
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 47 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 63 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
-5. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
+5. Chưa có ca nào: tạo ca `HC` Hành chính 08:00 – 17:00 (nghỉ 60 phút, cho phép trễ 5 phút) để chấm công được ngay.
+6. Nếu `SEED_SAMPLE_DATA=true` và bảng `attendances` còn trống (`SampleTimeSeeder`): ngày lễ năm 2026 (gồm Tết, nghỉ bù) và các ngày lễ dương lịch cố định năm 2027 — Phòng nhân sự đối chiếu với thông báo của Nhà nước và thêm Tết âm lịch năm sau; ca sớm, ca chiều; chấm công từ đầu tháng trước tới hôm qua (đa số đúng giờ, một ít trễ, về sớm, nửa buổi, quên ra ca, vắng); 19 đơn nghỉ đủ trạng thái (đã duyệt trong năm, sắp tới, chờ duyệt, bị từ chối).
+7. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).

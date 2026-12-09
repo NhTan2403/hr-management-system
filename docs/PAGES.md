@@ -13,8 +13,9 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/contracts/:id/print` | `contract/ContractPrintPage.jsx`: bản in hợp đồng của chính mình | Đã đăng nhập | `GET /api/me/contracts`, `GET /api/me/profile` |
 | `/doi-mat-khau` | `auth/FirstPasswordPage.jsx` (không có menu) | Tài khoản có `mustChangePassword` | `POST /api/auth/change-password` |
 | **Giao diện nhân viên** | | | |
-| `/` | `portal/UserHomePage.jsx` | Đã đăng nhập | `GET /api/me/leaves/summary` |
-| `/leaves` | `leave/MyLeavesPage.jsx` | Đã đăng nhập | `/api/me/leaves` |
+| `/` | `portal/UserHomePage.jsx`: lời chào, chấm công hôm nay, phép năm còn lại, số đơn theo trạng thái, lối tắt | Đã đăng nhập | `GET /api/me/leaves/summary`, `GET /api/me/attendance`, `GET /api/me/leave-balance` |
+| `/attendance` | `attendance/MyAttendancePage.jsx`: đồng hồ, nút Vào ca / Ra ca, thẻ tổng hợp tháng, lịch tháng (giờ vào – ra, công, phép, lễ, vắng) | Đã đăng nhập | `/api/me/attendance`, `/check-in`, `/check-out` |
+| `/leaves` | `leave/MyLeavesPage.jsx`: thẻ quỹ phép (được cấp, đã nghỉ, đang chờ, còn có thể xin), tab Đơn của tôi / Lịch nghỉ của phòng; form gửi đơn xem trước số ngày làm việc, ngày lễ, cảnh báo vượt quỹ | Đã đăng nhập | `/api/me/leaves`, `/preview`, `/team`, `GET /api/me/leave-balance` |
 | `/directory` | `portal/DirectoryPage.jsx`: thẻ nhân viên, tìm kiếm, lọc theo phòng | Quyền `GET /api/directory` | `GET /api/directory`, `GET /api/departments` |
 | `/org` | `org/OrgChartPage.jsx`: sơ đồ tổ chức dạng cây | Quyền `GET /api/departments` | `GET /api/departments/tree` |
 | `/profile` | `auth/ProfilePage.jsx` ("Của tôi"): các tab Công việc, Cá nhân, Ngân hàng, Học vấn – kinh nghiệm, Gia đình – liên hệ, Hợp đồng, Đổi mật khẩu | Đã đăng nhập | `GET /api/me/profile`, `PUT /api/auth/me`, `/api/me/{kind}`, `GET /api/me/contracts`, `POST /api/auth/change-password`, `POST /api/files` |
@@ -24,7 +25,11 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/admin/employees/:id` | `employee/EmployeeProfilePage.jsx`: hồ sơ theo tab (có tab Hợp đồng khi có quyền), sửa, đổi tình trạng, cấp lại mật khẩu tạm, xóa | Quyền `GET /api/users` (nút theo quyền) | `/api/users/{id}`, `/api/users/{id}/{kind}`, `/status`, `/reset-password` |
 | `/admin/contracts` | `contract/ContractListPage.jsx`: thẻ số liệu (đang hiệu lực, thử việc, sắp hết hạn, hết hạn, nháp, chưa có hợp đồng), tab lọc nhanh, tìm kiếm, lọc loại / phòng ban (giữ trên URL); hộp thoại chi tiết với Sửa / Kích hoạt / Chấm dứt / Xóa nháp / In | Quyền `GET /api/contracts` | `/api/contracts`, `/stats`, `/uncovered`, `/api/users/{id}` |
 | `/admin/contracts/:id/print` | `contract/ContractPrintPage.jsx` (không có menu): bản in A4, nút In / lưu PDF | Quyền `GET /api/contracts` | `GET /api/contracts/{id}`, `GET /api/users/{id}`, `GET /api/companies/{id}` |
-| `/admin/leaves` | `leave/LeaveReviewPage.jsx` | Quyền `GET /api/leaves` (duyệt cần `PUT /api/leaves/{id}/*`) | `/api/leaves` |
+| `/admin/attendance` | `attendance/TimesheetPage.jsx`: bảng công tháng (người × ngày, ký hiệu 1 / 0,5 / ! / V / P / Ô / KL / L, chấm trễ – sớm, cột tổng), lọc tháng / phòng ban / tìm kiếm (giữ trên URL); bấm ô để thêm / sửa công kèm lý do; Xuất Excel | Quyền `GET /api/attendances` (Trưởng phòng: phòng mình, chỉ xem; sửa cần `PUT /api/attendances/{id}`, xuất cần `GET /api/attendances/export`) | `/api/attendances`, `/export`, `/api/departments` |
+| `/admin/leaves` | `leave/LeaveReviewPage.jsx`: tab Đơn nghỉ (lọc trạng thái, loại, phòng ban, tìm kiếm; duyệt / từ chối có lý do) và Lịch nghỉ tháng | Quyền `GET /api/leaves` (Trưởng phòng: phòng mình; duyệt cần `PUT /api/leaves/{id}/*`) | `/api/leaves`, `/calendar`, `/api/me/leaves/preview` (ngày lễ trên lịch) |
+| `/admin/leave-balances` | `leave/LeaveBalancePage.jsx`: quỹ phép năm từng người theo năm, lọc phòng ban, sửa số ngày được cấp | Quyền `GET /api/leave-balances` | `/api/leave-balances` |
+| `/admin/shifts` | `attendance/ShiftPage.jsx` (CrudPage) | Quyền `GET /api/shifts` | `/api/shifts` |
+| `/admin/holidays` | `attendance/HolidayPage.jsx` (CrudPage, chọn năm) | Quyền `GET /api/holidays` | `/api/holidays` |
 | `/admin/org` | `org/OrgChartPage.jsx` | Quyền `GET /api/departments` | `GET /api/departments/tree` |
 | `/admin/departments` | `department/DepartmentPage.jsx` | Quyền `GET /api/departments`; menu chỉ hiện với người sửa được | `/api/departments`, `/api/users?departmentId=`, `/api/companies` |
 | `/admin/positions` | `position/PositionPage.jsx` | Quyền `GET /api/positions`; menu chỉ hiện với người sửa được | `/api/positions`, `/api/departments` |
@@ -34,7 +39,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/admin/profile` | `auth/ProfilePage.jsx` | Quản trị | như `/profile` |
 | còn lại | NotFoundPage (404), trong layout tương ứng | Đã đăng nhập | — |
 
-Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Hợp đồng, Duyệt nghỉ phép), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
+Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Hợp đồng), **Chấm công & nghỉ phép** (Bảng công, Duyệt nghỉ phép, Quỹ phép năm, Ca làm việc, Ngày lễ), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
 
 ### Form nhân sự
 
@@ -43,6 +48,7 @@ Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Hợp đồng
 - Chọn phòng ban thì công ty tự lấy theo phòng (ô công ty khóa lại); danh sách vị trí chỉ còn vị trí dùng chung và vị trí của phòng đó hoặc phòng cha.
 - Khung lương của vị trí hiện dưới ô lương. Lỗi từng ô (ví dụ lương ngoài khung) hiện ngay dưới ô.
 - Phòng nhân sự chỉ thấy vai trò `USER`, `MANAGER` để gán.
+- Ô "Ca làm việc": để trống thì nhân viên chấm công theo ca đầu tiên trong danh mục ca.
 - Nhân viên đã có hợp đồng áp dụng (`contractManaged`): ô chức danh, lương, phụ cấp bị khóa, ghi chú "Lấy theo hợp đồng lao động".
 
 ### Form hợp đồng
@@ -65,8 +71,8 @@ Form phòng ban: ô trưởng phòng chỉ liệt kê nhân viên thuộc phòng
 
 ```
 frontend/src/
-├── config/        api.js (Axios, token, tự đổi token), format.js (nhãn tiếng Việt, tiền, thâm niên, tuổi)
-├── components/    Dùng chung: AdminLayout, UserLayout, Button, Fields, DataTable, CrudPage, Modal, States, Toast, Avatar, ImageUpload, useOptions…
+├── config/        api.js (Axios, token, tự đổi token), format.js (nhãn tiếng Việt, tiền, thâm niên, tuổi, ngày / tháng)
+├── components/    Dùng chung: AdminLayout, UserLayout, Button, Fields, DataTable, CrudPage, Modal, States, Toast, Avatar, ImageUpload, MonthPicker, useOptions…
 ├── auth/          AuthContext, Guards, AuthPages (đăng nhập), FirstPasswordPage, ProfilePage ("Của tôi")
 ├── portal/        Giao diện nhân viên: UserHomePage, DirectoryPage
 ├── employee/      EmployeeListPage, EmployeeProfilePage, EmployeeForm
@@ -75,7 +81,8 @@ frontend/src/
 ├── position/      PositionPage
 ├── org/           OrgChartPage
 ├── contract/      ContractListPage, ContractParts (form, chi tiết, nhãn), EmployeeContracts (tab hồ sơ), ContractPrintPage
-├── leave/         MyLeavesPage (nhân viên), LeaveReviewPage (quản trị), LeaveStatus
+├── attendance/    MyAttendancePage (nhân viên), TimesheetPage (bảng công), ShiftPage, HolidayPage, attendanceParts (trạng thái ngày, chú thích, thẻ tổng)
+├── leave/         MyLeavesPage (nhân viên), LeaveReviewPage, LeaveBalancePage (quản trị), LeaveParts (thẻ quỹ phép, lịch nghỉ), LeaveStatus
 ├── dashboard/     DashboardPage
 ├── company/       CompanyPage
 ├── role/          RolePage

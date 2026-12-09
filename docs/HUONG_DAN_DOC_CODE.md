@@ -26,7 +26,8 @@ vn/stu/mvp/
 ├── BackendApplication.java  điểm khởi động backend
 ├── auth/        đăng nhập, refresh token, hồ sơ của tôi, đổi mật khẩu
 ├── security/    kiểm tra token, phân quyền cho mọi request, phạm vi dữ liệu của trưởng phòng (DataScope)
-├── leave/       nghỉ phép: nhận đơn, kiểm tra quy tắc, lưu, duyệt / từ chối
+├── leave/       nghỉ phép: nhận đơn, kiểm tra quy tắc, lưu, duyệt / từ chối; quỹ phép năm
+├── attendance/  chấm công: ca làm việc, ngày lễ, vào / ra ca, bảng công, xuất Excel
 ├── user/        hồ sơ nhân sự kèm tài khoản: thêm, sửa, tình trạng làm việc, cấp lại mật khẩu
 ├── contract/    hợp đồng lao động: quy tắc, kích hoạt, chấm dứt, job hằng ngày
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
@@ -62,7 +63,8 @@ src/
 ├── profile/     các mục hồ sơ dùng chung cho trang quản trị và trang "Của tôi"
 ├── org/         sơ đồ tổ chức
 ├── contract/    trang hợp đồng, form, tab hợp đồng trong hồ sơ, bản in
-├── leave/       nghỉ phép: "Nghỉ phép của tôi" và trang duyệt đơn
+├── leave/       nghỉ phép: "Nghỉ phép của tôi", trang duyệt đơn, quỹ phép năm
+├── attendance/  chấm công của tôi, bảng công, ca làm việc, ngày lễ
 ├── dashboard/   trang tổng quan của quản trị
 ├── department/, position/, company/, role/, permission/   các trang quản lý
 └── index.css    màu sắc, kiểu chữ chung
@@ -105,6 +107,8 @@ Các chức năng khác (`department/`, `position/`, `company/`, …) đi cùng 
 | Hồ sơ nhân sự, tình trạng làm việc | [`user/UserService.java`](../backend/src/main/java/vn/stu/mvp/user/UserService.java) (`apply` chứa các quy tắc toàn vẹn) · [`frontend/src/employee/`](../frontend/src/employee) |
 | Trưởng phòng chỉ thấy phòng mình | [`security/DataScope.java`](../backend/src/main/java/vn/stu/mvp/security/DataScope.java) |
 | Mục hồ sơ (ngân hàng, học vấn…) | [`profile/ProfileItemService.java`](../backend/src/main/java/vn/stu/mvp/profile/ProfileItemService.java) · [`frontend/src/profile/profileKinds.js`](../frontend/src/profile/profileKinds.js) |
+| Quỹ phép, số ngày làm việc của đơn | [`leave/LeavePolicy.java`](../backend/src/main/java/vn/stu/mvp/leave/LeavePolicy.java), [`leave/LeaveBalanceService.java`](../backend/src/main/java/vn/stu/mvp/leave/LeaveBalanceService.java), [`attendance/WorkCalendar.java`](../backend/src/main/java/vn/stu/mvp/attendance/WorkCalendar.java) · [`LeaveBalancePage.jsx`](../frontend/src/leave/LeaveBalancePage.jsx) |
+| Chấm công, tính trễ / sớm / công, bảng công | [`attendance/AttendanceService.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceService.java), [`attendance/AttendanceCalc.java`](../backend/src/main/java/vn/stu/mvp/attendance/AttendanceCalc.java) · [`MyAttendancePage.jsx`](../frontend/src/attendance/MyAttendancePage.jsx), [`TimesheetPage.jsx`](../frontend/src/attendance/TimesheetPage.jsx) |
 | Hợp đồng, job hết hạn | [`contract/ContractService.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractService.java), [`contract/ContractJob.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractJob.java) · [`frontend/src/contract/`](../frontend/src/contract) |
 | Phòng ban, vị trí, sơ đồ tổ chức | [`department/DepartmentService.java`](../backend/src/main/java/vn/stu/mvp/department/DepartmentService.java), [`position/PositionService.java`](../backend/src/main/java/vn/stu/mvp/position/PositionService.java) · [`OrgChartPage.jsx`](../frontend/src/org/OrgChartPage.jsx) |
 | Tải ảnh lên | [`file/FileStorageService.java`](../backend/src/main/java/vn/stu/mvp/file/FileStorageService.java) · [`frontend/src/components/ImageUpload.jsx`](../frontend/src/components/ImageUpload.jsx) |
