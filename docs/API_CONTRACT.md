@@ -347,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 79, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 80, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -356,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.8.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.9.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -568,6 +568,21 @@ Lỗi: tháng chưa tới, tháng / năm sai → 400; trùng kỳ → 409; tính
 
 Lỗi (400): số tiền âm; có tiền mà không chọn tháng lương; tháng lương trước tháng của ngày quyết định; ngày quyết định sau hôm nay; ghi mới cho người đã nghỉ việc; thêm / sửa / xóa khoản thuộc tháng lương đã chốt. Khoản có tiền vào kỳ lương của tháng đó: kỳ còn nháp thì **Tính lại** để cập nhật; kỳ đã chốt không đổi.
 
+## 16. Báo cáo
+
+Chỉ đọc, quyền `GET /api/reports/**` 🛡 (Phòng nhân sự). Chỉ tính nhân viên (có mã nhân viên hoặc phòng ban), không tính tài khoản hệ thống.
+
+| Phương thức | Đường dẫn | Trả về |
+|:---|:---|:---|
+| GET | `/api/reports/payroll-cost?year=&groupBy=department\|company\|employmentType` | `{ year, groupBy, groups[], months: [{ month, status, headcount, income, employeeInsurance, employerInsurance, tax, net, cost, byGroup: { nhóm: số tiền } }], totalCost }` — mỗi kỳ lương của năm một dòng; `cost` = tổng thu nhập + bảo hiểm phần công ty đóng; nhóm theo hồ sơ hiện tại của người nhận |
+| GET | `/api/reports/headcount` | `{ date, total, byDepartment, byCompany, byEmploymentType, byGender, byAge }` (mỗi mục `[{ label, count }]`) — người chưa nghỉ việc; độ tuổi: dưới 25, 25–34, 35–44, 45–54, từ 55 |
+| GET | `/api/reports/turnover?year=` | `{ year, months: [{ month, hires, leaves, headcountEnd }], totalHires, totalLeaves, rate }` — vào mới theo ngày vào làm, nghỉ theo ngày nghỉ việc; `rate` = số nghỉ ÷ nhân sự bình quân cuối các tháng (%) |
+| GET | `/api/reports/contracts-expiring?days=60` | `[{ contractId, contractNo, employeeId, employeeCode, name, department, type, endDate, daysLeft, hasDraftRenewal }]` — hợp đồng đang hiệu lực hết hạn trong `days` ngày tới (1–365), gần hết trước |
+| GET | `/api/reports/lateness?month=YYYY-MM` | `{ month, workDays, lateCount, rate, byDepartment: [{ department, workDays, lateCount, lateMinutes, rate }], top: [{ employeeId, employeeCode, name, department, lateCount, lateMinutes }] }` — `rate` = số lần trễ ÷ ngày có chấm công (%); `top` tối đa 10 người |
+| GET | `/api/reports/{name}/export?…` | Tệp `.xlsx` của báo cáo `name` (`payroll-cost`, `headcount`, `turnover`, `contracts-expiring`, `lateness`), nhận cùng tham số |
+
+Lỗi (400): `groupBy` không hợp lệ, `days` ngoài 1–365, tên báo cáo không có.
+
 ## Phân quyền
 
 Mô hình: **Người dùng ↔ Vai trò ↔ Quyền**, trong đó mỗi quyền là một cặp (`method`, `apiPath`).
@@ -579,10 +594,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm. Gán được vai trò `USER`, `MANAGER` |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm; xem và xuất báo cáo. Gán được vai trò `USER`, `MANAGER` |
 | `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công, xem và đề xuất quyết định nhân sự cho phòng mình; xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD` — tổng 79. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD`, 1 quyền `REPORT` (`GET /api/reports/**`) — tổng 80. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.8.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.9.0
 
 ## Đã xong
 
@@ -83,6 +83,14 @@ Frontend
 - [x] Dữ liệu mẫu: 72 hợp đồng cho 25 nhân viên (lịch sử thử việc → có thời hạn → không thời hạn, có ca sắp hết hạn, nháp gia hạn, chấm dứt sớm)
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
+
+### Bản 2.9.0 — Báo cáo (M10)
+- [x] 5 báo cáo chỉ đọc: chi phí lương theo tháng / nhóm, cơ cấu nhân sự, biến động và tỷ lệ nghỉ việc, hợp đồng sắp hết hạn, đi trễ theo phòng ban; mỗi báo cáo xuất Excel
+- [x] Quyền mới `GET /api/reports/**` cho Phòng nhân sự (tổng 80 quyền); không có migration
+- [x] Giao diện: trang Báo cáo 5 tab, biểu đồ SVG tự vẽ (màu đã kiểm tra cho người mù màu), bảng số liệu kèm theo
+- [x] 103 test; Postman 164 request / 308 kiểm tra; đẩy theo 3 đợt
+
+Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động tự thêm quyền `REPORT` cho HR.
 
 ### Bản 2.8.0 — Khen thưởng & vi phạm (M8)
 - [x] Migration `V10`: `rewards_disciplines`
@@ -206,6 +214,7 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
 | 2026-12-09 | Vi phạm có tiền = bồi thường thiệt hại khấu trừ vào lương: trừ sau thuế, tối đa 30% lương thực trả; không giảm thu nhập tính thuế | Bộ luật Lao động 2019 cấm phạt tiền thay kỷ luật (Điều 127), cho khấu trừ bồi thường tối đa 30% (Điều 102, 129); thiết kế V3 để "phạt" trừ trước thuế — đã sửa theo luật |
+| 2026-12-09 | Biểu đồ báo cáo tự vẽ bằng SVG, không thêm thư viện biểu đồ | Chỉ cần cột và thanh ngang; giữ gói giao diện nhỏ, dùng chung kiểu với biểu đồ lương đã có |
 | 2026-12-09 | `payroll_month` là chuỗi `YYYY-MM`, không khóa ngoại tới kỳ lương; khóa khoản khi kỳ của tháng đó đã chốt | Ghi thưởng / phạt trước khi lập kỳ; vẫn bảo đảm kỳ đã chốt không đổi |
 | 2026-12-09 | Công thực = công chấm + phép năm, không cộng ngày lễ | Công chuẩn đã trừ ngày lễ; cộng ngày lễ vào tử số sẽ vượt mẫu số. Luật chỉ bắt buộc hưởng nguyên lương ngày lễ, cách quy đổi do doanh nghiệp chọn (thiết kế V3 ghi cộng ngày lễ — đã sửa cho khớp) |
 | 2026-12-09 | Thử việc / thực tập không đóng bảo hiểm, được trả thêm phần công ty đóng, thuế khấu trừ 10% | Luật BHXH 2024, Điều 168 Bộ luật Lao động; thiết kế V3 ghi 10,5% cho mọi người — đã sửa theo quy định |

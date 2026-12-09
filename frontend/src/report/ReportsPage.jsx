@@ -258,7 +258,7 @@ export default function ReportsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Báo cáo</h1>
-          <p className="mt-0.5 text-sm text-slate-500">Số liệu trong phạm vi dữ liệu bạn được xem. Xuất Excel để gửi hoặc lưu.</p>
+          <p className="mt-0.5 text-sm text-slate-500">Số liệu của toàn bộ nhân viên (không tính tài khoản hệ thống). Mỗi báo cáo xuất được ra Excel.</p>
         </div>
         <Button variant="secondary" onClick={exportXlsx} loading={exporting} loadingText="Đang xuất…">Xuất Excel</Button>
       </div>

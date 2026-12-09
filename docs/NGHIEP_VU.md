@@ -361,6 +361,12 @@ sequenceDiagram
 - Kỳ lương của tháng đó còn nháp thì bấm **Tính lại** để cập nhật; kỳ đã chốt không đổi và khóa các khoản thuộc tháng đó.
 - Code chính: [`reward/RewardService.java`](../backend/src/main/java/vn/stu/mvp/reward/RewardService.java), [`reward/RewardPayrollAdjustments.java`](../backend/src/main/java/vn/stu/mvp/reward/RewardPayrollAdjustments.java), giao diện [`reward/`](../frontend/src/reward).
 
+### L12. Báo cáo
+
+- Phòng nhân sự xem 5 báo cáo, mỗi báo cáo xuất được Excel: **chi phí lương** theo tháng (từ các kỳ lương của năm; chi phí = tổng thu nhập + bảo hiểm phần công ty đóng) và theo phòng ban / công ty / loại nhân sự; **cơ cấu nhân sự** đang làm việc theo phòng ban, công ty, loại, giới tính, độ tuổi; **biến động** vào mới / nghỉ việc từng tháng và tỷ lệ nghỉ việc năm; **hợp đồng sắp hết hạn** trong 30 / 60 / 90 ngày, có hay chưa có bản nháp gia hạn; **đi trễ** theo phòng ban và người trễ nhiều nhất trong tháng.
+- Chỉ tính nhân viên, không tính tài khoản hệ thống. Nhóm của chi phí lương lấy theo hồ sơ hiện tại của người nhận.
+- Code chính: [`report/ReportService.java`](../backend/src/main/java/vn/stu/mvp/report/ReportService.java), giao diện [`report/`](../frontend/src/report).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -483,7 +489,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: báo cáo, nội quy – thông báo, tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: nội quy – thông báo, tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

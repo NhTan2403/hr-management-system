@@ -68,7 +68,7 @@ export default function UserLayout() {
       <main id="main" className="mx-auto max-w-5xl px-4 py-6">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-6 text-xs text-slate-400">Hệ Thống Quản Lý Nhân Sự · Phiên bản 2.8.0</footer>
+      <footer className="mx-auto max-w-5xl px-4 pb-6 text-xs text-slate-400">Hệ Thống Quản Lý Nhân Sự · Phiên bản 2.9.0</footer>
     </div>
   )
 }
