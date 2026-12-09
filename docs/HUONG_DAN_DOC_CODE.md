@@ -28,6 +28,7 @@ vn/stu/mvp/
 ├── security/    kiểm tra token, phân quyền cho mọi request, phạm vi dữ liệu của trưởng phòng (DataScope)
 ├── leave/       nghỉ phép: nhận đơn, kiểm tra quy tắc, lưu, duyệt / từ chối
 ├── user/        hồ sơ nhân sự kèm tài khoản: thêm, sửa, tình trạng làm việc, cấp lại mật khẩu
+├── contract/    hợp đồng lao động: quy tắc, kích hoạt, chấm dứt, job hằng ngày
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
 ├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
 ├── position/    vị trí công việc, khung lương
@@ -60,6 +61,7 @@ src/
 ├── employee/    danh sách, hồ sơ chi tiết, form thêm / sửa nhân sự
 ├── profile/     các mục hồ sơ dùng chung cho trang quản trị và trang "Của tôi"
 ├── org/         sơ đồ tổ chức
+├── contract/    trang hợp đồng, form, tab hợp đồng trong hồ sơ, bản in
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi" và trang duyệt đơn
 ├── dashboard/   trang tổng quan của quản trị
 ├── department/, position/, company/, role/, permission/   các trang quản lý
@@ -103,6 +105,7 @@ Các chức năng khác (`department/`, `position/`, `company/`, …) đi cùng 
 | Hồ sơ nhân sự, tình trạng làm việc | [`user/UserService.java`](../backend/src/main/java/vn/stu/mvp/user/UserService.java) (`apply` chứa các quy tắc toàn vẹn) · [`frontend/src/employee/`](../frontend/src/employee) |
 | Trưởng phòng chỉ thấy phòng mình | [`security/DataScope.java`](../backend/src/main/java/vn/stu/mvp/security/DataScope.java) |
 | Mục hồ sơ (ngân hàng, học vấn…) | [`profile/ProfileItemService.java`](../backend/src/main/java/vn/stu/mvp/profile/ProfileItemService.java) · [`frontend/src/profile/profileKinds.js`](../frontend/src/profile/profileKinds.js) |
+| Hợp đồng, job hết hạn | [`contract/ContractService.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractService.java), [`contract/ContractJob.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractJob.java) · [`frontend/src/contract/`](../frontend/src/contract) |
 | Phòng ban, vị trí, sơ đồ tổ chức | [`department/DepartmentService.java`](../backend/src/main/java/vn/stu/mvp/department/DepartmentService.java), [`position/PositionService.java`](../backend/src/main/java/vn/stu/mvp/position/PositionService.java) · [`OrgChartPage.jsx`](../frontend/src/org/OrgChartPage.jsx) |
 | Tải ảnh lên | [`file/FileStorageService.java`](../backend/src/main/java/vn/stu/mvp/file/FileStorageService.java) · [`frontend/src/components/ImageUpload.jsx`](../frontend/src/components/ImageUpload.jsx) |
 | Bảng trong cơ sở dữ liệu | [`DATABASE.md`](DATABASE.md) (có hình ERD) · [`db/migration/`](../backend/src/main/resources/db/migration) |

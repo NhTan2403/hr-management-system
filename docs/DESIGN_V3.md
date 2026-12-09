@@ -193,6 +193,7 @@ Thâm niên tự tính từ `start_date` (x năm y tháng z ngày), không lưu.
 | signed_date | DATE | | |
 | terminated_date | DATE | | |
 | note | VARCHAR(500) | | |
+| applied_at | DATETIME | | Lúc lương / chức danh của hợp đồng được chép vào hồ sơ (thêm khi làm M3) |
 | (+ thời điểm) | | | |
 
 ### M4 — Phát triển sự nghiệp
@@ -402,7 +403,7 @@ Thứ tự làm: M2 + M1 → M3 → M6 + M5 → M4 → M7 → M8 → M10 → M9 
 | M2 | `POST /api/users`, `PUT /api/users/{id}`, `PUT /api/users/{id}/status`, `PUT /api/users/{id}/reset-password` | | | ✔ |
 | M2 | `GET`, `POST /api/users/{id}/*`, `PUT`, `DELETE /api/users/{id}/*/{subId}` (bảng con) | | | ✔ |
 | M2 | `GET /api/directory` (danh bạ) | ✔ | ✔ | ✔ |
-| M3 | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` `/api/contracts`; `GET /api/contracts/{id}/pdf` | | | ✔ |
+| M3 | `GET`, `POST`, `PUT /{id}`, `DELETE /{id}` `/api/contracts`; `PUT /api/contracts/{id}/*` (kích hoạt, chấm dứt). Bản in / PDF dựng ở giao diện | | | ✔ |
 | M4 | `GET /api/decisions`, `GET /api/decisions/{id}`, `POST /api/decisions` | | ✔ | ✔ |
 | M4 | `PUT /api/decisions/{id}/*` (duyệt / từ chối) | | | ✔ |
 | M5 | `GET /api/attendances` (bảng công) | | ✔ | ✔ |

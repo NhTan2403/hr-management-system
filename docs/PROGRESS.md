@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.3.0 (chưa deploy)
+> Cập nhật lần cuối: 2026-12-09 — bản 2.4.0 (chưa deploy)
 
 ## Đã xong
 
@@ -72,6 +72,18 @@ Frontend
 - [x] Danh bạ dạng thẻ, lọc theo phòng; menu quản trị chia nhóm Nhân sự / Tổ chức / Hệ thống
 - [x] Rà trên trình duyệt với tài khoản Phòng nhân sự, trưởng phòng, nhân viên; giao diện điện thoại không tràn ngang
 
+### Bản 2.4.0 — Hợp đồng lao động (M3)
+- [x] Migration `V5`: bảng `contracts` (số hợp đồng, loại, chức danh, thời hạn, lương, phụ cấp, trạng thái, ngày ký / chấm dứt, thời điểm áp dụng)
+- [x] Vòng đời Nháp → Đang hiệu lực → Hết hạn / Đã chấm dứt; kích hoạt, chấm dứt sớm, xóa nháp; số hợp đồng tự cấp `HD<năm>-<số>`
+- [x] Quy tắc: thời hạn theo loại (thử việc ≤ 180 ngày, có thời hạn ≤ 36 tháng), chức danh hợp với phòng, lương trong khung, không trùng thời gian với hợp đồng hiệu lực khác, không lập cho người đã nghỉ việc
+- [x] Hợp đồng là nguồn của lương, phụ cấp, chức danh, loại nhân sự trong hồ sơ; hồ sơ khóa ba giá trị này khi đã có hợp đồng; nghỉ việc thì chấm dứt hợp đồng
+- [x] Job 1 giờ sáng (giờ Việt Nam) và mỗi lần khởi động: áp dụng hợp đồng tới ngày hiệu lực, chuyển hợp đồng quá hạn sang Hết hạn
+- [x] Thống kê (đang hiệu lực, thử việc, sắp hết hạn ≤ 30 ngày, hết hạn, nháp, nhân viên chưa có hợp đồng), lọc nhanh, `/api/me/contracts`
+- [x] Giao diện: trang Hợp đồng, tab Hợp đồng trong hồ sơ nhân viên và trang "Của tôi", bản in A4 (lưu PDF bằng trình duyệt)
+- [x] Dữ liệu mẫu: 72 hợp đồng cho 25 nhân viên (lịch sử thử việc → có thời hạn → không thời hạn, có ca sắp hết hạn, nháp gia hạn, chấm dứt sớm)
+- [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
+- [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
+
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
@@ -79,10 +91,12 @@ Frontend
 - **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện**: API vẫn cho tài khoản còn mật khẩu tạm gọi các chức năng khác (người dùng phải tự gọi API mới vượt được).
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
-- **Lương, phụ cấp, vị trí vẫn sửa tay trên hồ sơ** và chưa có lịch sử thay đổi; từ module Hợp đồng sẽ lấy theo hợp đồng / quyết định.
+- **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới cho tới khi có module Quyết định nhân sự.
 - **Trưởng phòng chưa duyệt đơn nghỉ** của phòng mình (đơn nghỉ vẫn do Phòng nhân sự duyệt).
 
 ## Việc phải làm khi deploy
+
+Từ 2.3.0 lên 2.4.0: Flyway chạy `V5` (thêm bảng `contracts`, không đụng dữ liệu cũ). Nhân viên chưa có hợp đồng nào vẫn sửa lương trực tiếp được cho tới khi có hợp đồng đầu tiên. Có `SEED_SAMPLE_DATA=true` thì lần khởi động đầu thêm hợp đồng mẫu cho nhân viên mẫu.
 
 Từ 2.2.0 lên 2.3.0: lần khởi động đầu Flyway chạy `V4`, chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees`. **Nên sao lưu cơ sở dữ liệu trước.** Người trong `employees` chưa có tài khoản được tạo tài khoản chưa đăng nhập được: Phòng nhân sự vào hồ sơ của họ, bấm "Cấp lại mật khẩu tạm". Deploy backend và frontend cùng lúc (API `/api/employees` đã bỏ). Muốn có dữ liệu mẫu trên host: đặt `SEED_SAMPLE_DATA=true` và `SAMPLE_PASSWORD`.
 
@@ -125,3 +139,8 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-08 | Đổi tình trạng làm việc qua `PUT /api/users/{id}/status` thay cho xóa / khóa tài khoản | Giữ hồ sơ người đã nghỉ (lịch sử, đơn nghỉ), cho phép nhận lại |
 | 2026-12-09 | `departments.manager_id` có thể trống; trưởng phòng phải thuộc phòng | Tạo phòng trước, thêm nhân viên rồi mới chọn trưởng phòng; tránh trưởng phòng "ngoài phòng" làm sai phạm vi dữ liệu |
 | 2026-12-09 | Công ty của nhân viên suy ra từ phòng ban | Tránh nhân viên thuộc công ty A nhưng ngồi ở phòng của công ty B |
+| 2026-12-09 | Kích hoạt là bước riêng (Nháp → Đang hiệu lực), không ghi đè hợp đồng đã ký | Hợp đồng đã ký là văn bản pháp lý: không sửa, chỉ chấm dứt và lập mới; nháp cho phép chuẩn bị trước (gia hạn) |
+| 2026-12-09 | Thêm cột `contracts.applied_at` ngoài thiết kế | Kích hoạt trước ngày hiệu lực thì chưa được đổi lương trong hồ sơ; cột này cho job biết hợp đồng nào đã chép, chạy lại không đổi gì |
+| 2026-12-09 | Job hợp đồng chạy cả lúc khởi động, theo giờ Việt Nam | Gói miễn phí trên host ngủ khi không dùng nên có thể bỏ lỡ 1 giờ sáng; máy chủ chạy giờ UTC |
+| 2026-12-09 | Bản in / PDF dựng ở giao diện (in của trình duyệt) thay cho `GET /api/contracts/{id}/pdf` | Không thêm thư viện PDF và phông tiếng Việt cho backend; người dùng vẫn lưu được PDF; quyền `/pdf` trong thiết kế được thay bằng `PUT /api/contracts/{id}/*` (kích hoạt, chấm dứt) |
+| 2026-12-09 | Nghỉ việc tự chấm dứt hợp đồng đang hiệu lực | Tránh hợp đồng "đang hiệu lực" của người đã nghỉ làm sai thống kê và kỳ lương sau này |

@@ -27,7 +27,7 @@ import vn.stu.mvp.user.UserRepository;
  * 1. Quyền trong {@link PermissionCatalog}; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
  * 2. Bốn vai trò SUPER_ADMIN, HR, MANAGER, USER (đã có thì giữ nguyên quyền quản trị viên đã chỉnh).
  * 3. Tài khoản quản trị đầu tiên khi bảng users còn trống.
- * 4. Dữ liệu mẫu nếu bật SEED_SAMPLE_DATA (xem {@link SampleDataSeeder}).
+ * 4. Dữ liệu mẫu nếu bật SEED_SAMPLE_DATA (xem {@link SampleDataSeeder}); hợp đồng mẫu thêm riêng khi bảng hợp đồng trống.
  */
 @Component
 public class DatabaseSeeder implements ApplicationRunner {
@@ -74,7 +74,10 @@ public class DatabaseSeeder implements ApplicationRunner {
             seedRole(roleName, catalog, all, created);
         }
         seedAdmin();
-        if (sampleDataEnabled) sampleData.seed();
+        if (sampleDataEnabled) {
+            sampleData.seed();
+            sampleData.seedContracts();
+        }
     }
 
     /** Thêm quyền còn thiếu; trả về khóa "METHOD path" của các quyền vừa tạo. */

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.stu.mvp.auth.RefreshTokenRepository;
 import vn.stu.mvp.common.BadRequestException;
+import vn.stu.mvp.contract.ContractRepository;
+import vn.stu.mvp.contract.ContractService;
 import vn.stu.mvp.common.ConflictException;
 import vn.stu.mvp.common.ForbiddenException;
 import vn.stu.mvp.common.NotFoundException;
@@ -61,13 +64,16 @@ public class UserService {
     private final DependentRepository dependents;
     private final DataScope scope;
     private final PasswordEncoder passwordEncoder;
+    private final ContractRepository contracts;
+    private final ContractService contractService;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
                        PositionRepository positionRepository, RoleRepository roleRepository,
                        RefreshTokenRepository refreshTokenRepository, LeaveRequestRepository leaveRequestRepository,
                        ProfileItemService profileItems, DependentRepository dependents, DataScope scope,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, ContractRepository contracts,
+                       ContractService contractService) {
         this.repository = repository;
         this.companyRepository = companyRepository;
         this.departmentRepository = departmentRepository;
@@ -80,6 +86,8 @@ public class UserService {
         this.dependents = dependents;
         this.scope = scope;
         this.passwordEncoder = passwordEncoder;
+        this.contracts = contracts;
+        this.contractService = contractService;
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +114,9 @@ public class UserService {
         Page<User> page = repository.findAll(spec, Sorts.only(pageable, SORTABLE));
         Map<Long, Long> deps = dependents.countTaxDeduction(page.map(User::getId).getContent());
         boolean showSalary = visible.isEmpty();
-        return PageResponse.from(page.map(u -> UserResponse.from(u, deps.getOrDefault(u.getId(), 0L), showSalary)));
+        Set<Long> managed = page.isEmpty() ? Set.of() : contracts.findUserIdsWithAppliedContract(page.map(User::getId).getContent());
+        return PageResponse.from(page.map(u -> UserResponse.from(u, deps.getOrDefault(u.getId(), 0L), showSalary,
+                managed.contains(u.getId()))));
     }
 
     @Transactional(readOnly = true)
@@ -175,6 +185,7 @@ public class UserService {
                 throw new BadRequestException("Nhân viên đang là trưởng phòng " + managed.getName()
                         + ", hãy chọn trưởng phòng khác trước khi cho nghỉ việc");
             }
+            contractService.endForResignation(id, request.date());
             user.setResignDate(request.date());
             user.setResignReason(request.reason().trim());
             refreshTokenRepository.deleteByUserId(id);
@@ -212,6 +223,7 @@ public class UserService {
         leaveRequestRepository.deleteByUserId(id);
         leaveRequestRepository.clearReviewer(id);
         profileItems.deleteAllOf(id);
+        contracts.deleteByUserId(id);
         departmentRepository.clearManager(id);
         repository.clearManager(id);
         repository.delete(user);
@@ -235,7 +247,7 @@ public class UserService {
     private UserResponse view(User user, Long callerId) {
         boolean showSalary = user.getId().equals(callerId) || scope.isFullScope(callerId);
         long deps = dependents.countTaxDeduction(List.of(user.getId())).getOrDefault(user.getId(), 0L);
-        return UserResponse.from(user, deps, showSalary);
+        return UserResponse.from(user, deps, showSalary, contracts.existsByUserIdAndAppliedAtIsNotNull(user.getId()));
     }
 
     private void apply(User user, UserProfileFields r) {
@@ -272,6 +284,13 @@ public class UserService {
                             + ", hãy chọn trưởng phòng khác trước khi chuyển phòng");
                 }
             }
+        }
+        // Từ khi có hợp đồng, lương / phụ cấp / vị trí lấy theo hợp đồng (DESIGN_V3 mục 5a), không sửa tay trên hồ sơ
+        if (user.getId() != null && contracts.existsByUserIdAndAppliedAtIsNotNull(user.getId())
+                && (!Objects.equals(r.baseSalary(), user.getBaseSalary()) || !Objects.equals(r.allowance(), user.getAllowance())
+                    || !Objects.equals(r.positionId(), user.getPosition() == null ? null : user.getPosition().getId()))) {
+            throw new BadRequestException("Lương, phụ cấp và vị trí đang lấy theo hợp đồng lao động. "
+                    + "Muốn thay đổi, hãy lập hợp đồng mới cho nhân viên");
         }
         if (position != null && !position.acceptsSalary(r.baseSalary())) {
             throw new BadRequestException("Lương không nằm trong khung lương của vị trí " + position.getName());

@@ -171,6 +171,7 @@ Mỗi nhân viên là một tài khoản đăng nhập kèm hồ sơ (không cò
 
 - `employmentType`: `FULL_TIME`, `PROBATION`, `INTERN`, `PART_TIME`. `status`: `ACTIVE`, `ON_LEAVE`, `RESIGNED`. `maritalStatus`: `SINGLE`, `MARRIED`, `OTHER`.
 - `baseSalary`, `allowance` (VNĐ) là `null` với người không có quyền xem lương (trưởng phòng chỉ có quyền xem hồ sơ).
+- `contractManaged: true`: nhân viên đã có hợp đồng được áp dụng; `baseSalary`, `allowance`, `position` lấy theo hợp đồng, `PUT /api/users/{id}` đổi ba giá trị này → 400 (lập hợp đồng mới thay vì sửa tay).
 
 | Trường (request) | Tạo | Sửa | Ghi chú |
 |:---|:---:|:---:|:---|
@@ -235,6 +236,45 @@ Response mỗi mục: `{ id, ...các trường trên }`. POST → 201, DELETE �
 |:---|:---|:---:|:---|
 | GET | `/api/me/profile` | 🔑 | Hồ sơ đầy đủ của mình (User, có lương) |
 | GET | `/api/directory?keyword=&departmentId=` | 🛡 | Danh bạ người đang làm việc: `{ id, employeeCode, name, email, phone, avatar, department: Ref, position: Ref }` — **không có lương, CCCD, địa chỉ**. Mặc định 12 người một trang, `sort`: `name`, `employeeCode` |
+
+## 3c. Hợp đồng lao động — `/api/contracts` 🛡
+
+Nháp → (kích hoạt) **Đang hiệu lực** → **Hết hạn** (tự động khi qua ngày hết hạn) hoặc **Đã chấm dứt** (chấm dứt sớm). Hợp đồng đang hiệu lực là nguồn của lương, phụ cấp, chức danh trong hồ sơ: tới ngày hiệu lực, hệ thống chép các giá trị này vào `users`.
+
+| Trường (request) | Kiểu | Bắt buộc | Ghi chú |
+|:---|:---|:---:|:---|
+| contractNo | string (≤ 30, chữ không dấu, số, `/ _ . -`) | | Không trùng (không phân biệt hoa thường). Bỏ trống: tự cấp `HD<năm hiệu lực>-<4 số>` |
+| userId | number | ✅ | Nhân viên chưa nghỉ việc |
+| type | `PROBATION` \| `FIXED_TERM` \| `INDEFINITE` | ✅ | Thử việc / xác định thời hạn / không xác định thời hạn |
+| positionId | number \| null | | Chức danh trên hợp đồng; phải hợp với phòng ban của nhân viên (như hồ sơ). Trống: giữ chức danh hiện tại |
+| startDate | `yyyy-MM-dd` | ✅ | Ngày hiệu lực |
+| endDate | `yyyy-MM-dd` | | Bắt buộc và sau `startDate` với thử việc (tối đa 180 ngày) và có thời hạn (tối đa 36 tháng); phải trống với không thời hạn |
+| salary, allowance | number (đồng, ≥ 0) | salary ✅ | Lương phải trong khung lương của chức danh (nếu có khung) |
+| signedDate | `yyyy-MM-dd` | | Không sau hôm nay |
+| note | string (≤ 500) | | |
+
+**Contract (response)**: `{ id, contractNo, employee: { id, name, employeeCode, avatar, department: Ref, position: Ref }, type, position: Ref, startDate, endDate, salary, allowance, status, signedDate, terminatedDate, note, applied, daysLeft, createdAt, updatedAt }`. `applied`: đã chép vào hồ sơ; `daysLeft`: số ngày tới ngày hết hạn (chỉ với hợp đồng đang hiệu lực có thời hạn).
+
+| Method | Đường dẫn | Body | Thành công | Lỗi |
+|:---|:---|:---|:---|:---|
+| GET | `/api/contracts?view=&type=&userId=&departmentId=&keyword=` | — | 200, trang Contract | 400, 403 |
+| GET | `/api/contracts/stats` | — | 200 `{ active, probation, expiringSoon, expired, draft, withoutContract }` | 403 |
+| GET | `/api/contracts/uncovered` | — | 200, trang `{ id, employeeCode, name, avatar, department, position, startDate, employmentType }` | 403 |
+| GET | `/api/contracts/{id}` | — | 200, Contract | 404 |
+| POST | `/api/contracts` | như bảng trên | 201, Contract (Nháp) | 400, 404, 409 |
+| PUT | `/api/contracts/{id}` | như bảng trên | 200, Contract | 400 (không còn Nháp), 404, 409 |
+| PUT | `/api/contracts/{id}/activate` | `{ signedDate }` (tùy chọn, mặc định hôm nay) | 200, Contract | 400, 404 |
+| PUT | `/api/contracts/{id}/terminate` | `{ date, reason }` | 200, Contract | 400, 404 |
+| DELETE | `/api/contracts/{id}` | — | 204 | 400 (không còn Nháp), 404 |
+| GET | `/api/me/contracts` 🔑 | — | 200, mảng Contract của chính mình (không gồm Nháp) | 401 |
+
+- `view`: `ACTIVE`, `PROBATION` (thử việc đang hiệu lực), `EXPIRING` (đang hiệu lực, hết hạn trong 30 ngày), `EXPIRED`, `TERMINATED`, `DRAFT`. `sort`: `id`, `contractNo`, `startDate` (mặc định `startDate,desc`), `endDate`, `salary`, `createdAt`.
+- `withoutContract` / `uncovered`: nhân viên có mã NV, chưa nghỉ việc, không có hợp đồng đang hiệu lực tính tới hôm nay.
+- **Kích hoạt** (400 khi): không còn Nháp; nhân viên đã nghỉ việc; đã qua ngày hết hạn; ngày ký sau hôm nay; chức danh không còn hợp với phòng / lương ngoài khung; **trùng thời gian với một hợp đồng đang hiệu lực khác** (mỗi người tại một thời điểm chỉ một hợp đồng hiệu lực). Ngày hiệu lực đã tới thì chép lương, phụ cấp, chức danh vào hồ sơ ngay; chưa tới thì job hằng ngày chép đúng ngày. Đồng thời: hợp đồng thử việc → loại nhân sự `PROBATION`; hợp đồng khác → `FULL_TIME` (giữ `PART_TIME`) và điền ngày chính thức nếu còn trống.
+- **Chấm dứt** (400 khi): không đang hiệu lực; ngày chấm dứt sau ngày hết hạn hoặc trước ngày ký. Lý do được ghi vào `note`; lương trong hồ sơ giữ nguyên.
+- **Job hằng ngày** (1 giờ sáng giờ Việt Nam và mỗi lần backend khởi động): chép hợp đồng tới ngày hiệu lực vào hồ sơ; hợp đồng đang hiệu lực đã qua ngày hết hạn → `EXPIRED`.
+- **Nghỉ việc** (`PUT /api/users/{id}/status` với `RESIGNED`): hợp đồng đang hiệu lực chuyển `TERMINATED` theo ngày nghỉ việc.
+- **Bản in / PDF**: giao diện dựng bản in khổ A4 từ dữ liệu hợp đồng và hồ sơ (`/admin/contracts/{id}/print`, `/contracts/{id}/print`), người dùng chọn "Lưu thành PDF" của trình duyệt; backend không sinh PDF.
 
 ## 4. Công ty — `/api/companies` 🛡
 
@@ -305,7 +345,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 41, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 47, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -314,7 +354,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.3.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.4.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -370,10 +410,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt đơn nghỉ. Gán được vai trò `USER`, `MANAGER` |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt đơn nghỉ. Gán được vai trò `USER`, `MANAGER` |
 | `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 1 quyền `DASHBOARD`, 3 quyền `LEAVE` — tổng 41. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 3 quyền `LEAVE` — tổng 47. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

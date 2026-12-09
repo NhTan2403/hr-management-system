@@ -40,6 +40,16 @@ export function employeeToPayload(v, editing) {
   return editing ? payload : { ...payload, email: v.email, password: v.password }
 }
 
+/**
+ * Vị trí giao được cho nhân viên của một phòng: vị trí dùng chung và vị trí gắn với phòng đó hoặc phòng cha của nó.
+ * keepId: giữ lại vị trí đang chọn để ô chọn không bị trống.
+ */
+export function positionsForDepartment(positions, departments, departmentId, keepId) {
+  const lineage = new Set()
+  for (let d = departments.find((x) => String(x.id) === String(departmentId)); d; d = departments.find((x) => x.id === d.parent?.id)) lineage.add(d.id)
+  return positions.filter((p) => !p.department || lineage.has(p.department.id) || String(p.id) === String(keepId))
+}
+
 function Section({ title, children }) {
   return (
     <fieldset className="space-y-4">
@@ -59,10 +69,10 @@ export default function EmployeeForm({ values, set, errors, editing }) {
   const roles = useOptions('/api/roles')
   const position = positions.items.find((p) => String(p.id) === String(values.positionId))
   const department = departments.items.find((d) => String(d.id) === String(values.departmentId))
-  // Phòng đang chọn và các phòng cha của nó: vị trí gắn với các phòng này mới giao được
-  const lineage = new Set()
-  for (let d = department; d; d = departments.items.find((x) => x.id === d.parent?.id)) lineage.add(d.id)
-  const positionOptions = positions.items.filter((p) => !p.department || lineage.has(p.department.id) || String(p.id) === String(values.positionId))
+  const positionOptions = positionsForDepartment(positions.items, departments.items, values.departmentId, values.positionId)
+  // Đã có hợp đồng: lương, phụ cấp, vị trí lấy theo hợp đồng, không sửa tay ở đây
+  const locked = Boolean(editing?.contractManaged)
+  const lockedHint = 'Lấy theo hợp đồng lao động. Muốn thay đổi, hãy lập hợp đồng mới.'
   const rangeHint = position && (position.minSalary != null || position.maxSalary != null)
     ? `Khung lương của vị trí: ${position.minSalary?.toLocaleString('vi-VN') ?? '…'} – ${position.maxSalary?.toLocaleString('vi-VN') ?? '…'} ₫`
     : undefined
@@ -91,7 +101,7 @@ export default function EmployeeForm({ values, set, errors, editing }) {
       <Section title="Công việc">
         <div className="grid gap-4 sm:grid-cols-3">
           <SelectField label="Phòng ban" placeholder={departments.loading ? 'Đang tải…' : '— Chưa chọn —'} options={departments.items.map((d) => ({ value: d.id, label: d.name }))} value={values.departmentId} onChange={(v) => set('departmentId', v)} error={errors.departmentId} />
-          <SelectField label="Vị trí / chức danh" placeholder={positions.loading ? 'Đang tải…' : '— Chưa chọn —'} hint={values.departmentId ? undefined : 'Chọn phòng ban để thấy vị trí riêng của phòng.'} options={positionOptions.map((p) => ({ value: p.id, label: p.department ? `${p.name} (${p.department.name})` : p.name }))} value={values.positionId} onChange={(v) => set('positionId', v)} error={errors.positionId} />
+          <SelectField label="Vị trí / chức danh" placeholder={positions.loading ? 'Đang tải…' : '— Chưa chọn —'} disabled={locked} hint={locked ? lockedHint : values.departmentId ? undefined : 'Chọn phòng ban để thấy vị trí riêng của phòng.'} options={positionOptions.map((p) => ({ value: p.id, label: p.department ? `${p.name} (${p.department.name})` : p.name }))} value={values.positionId} onChange={(v) => set('positionId', v)} error={errors.positionId} />
           <SelectField label="Quản lý trực tiếp" placeholder={people.loading ? 'Đang tải…' : '— Không có —'} options={people.items.filter((u) => u.status !== 'RESIGNED' && u.id !== editing?.id).map((u) => ({ value: u.id, label: u.name }))} value={values.managerId} onChange={(v) => set('managerId', v)} error={errors.managerId} />
           <SelectField label="Loại nhân sự" placeholder="— Chưa chọn —" options={EMPLOYMENT_TYPE_OPTIONS} value={values.employmentType} onChange={(v) => set('employmentType', v)} error={errors.employmentType} />
           <TextField label="Ngày bắt đầu" type="date" value={values.startDate} onChange={(v) => set('startDate', v)} error={errors.startDate} />
@@ -106,8 +116,8 @@ export default function EmployeeForm({ values, set, errors, editing }) {
 
       <Section title="Lương">
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Lương cơ bản (₫/tháng)" type="number" min={0} step={100000} hint={rangeHint} value={values.baseSalary} onChange={(v) => set('baseSalary', v)} error={errors.baseSalary} />
-          <TextField label="Phụ cấp cố định (₫/tháng)" type="number" min={0} step={100000} value={values.allowance} onChange={(v) => set('allowance', v)} error={errors.allowance} />
+          <TextField label="Lương cơ bản (₫/tháng)" type="number" min={0} step={100000} disabled={locked} hint={locked ? lockedHint : rangeHint} value={values.baseSalary} onChange={(v) => set('baseSalary', v)} error={errors.baseSalary} />
+          <TextField label="Phụ cấp cố định (₫/tháng)" type="number" min={0} step={100000} disabled={locked} value={values.allowance} onChange={(v) => set('allowance', v)} error={errors.allowance} />
         </div>
       </Section>
 

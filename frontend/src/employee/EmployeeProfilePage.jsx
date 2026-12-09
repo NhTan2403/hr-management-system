@@ -7,7 +7,8 @@ import Modal, { ConfirmDialog } from '../components/Modal'
 import { ErrorMessage, FullPageMessage, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
 import { errorMessage, fieldErrors, http } from '../config/api'
-import { EMPLOYEE_STATUS_OPTIONS } from '../config/format'
+import { EMPLOYEE_STATUS_OPTIONS, todayIso } from '../config/format'
+import EmployeeContracts from '../contract/EmployeeContracts'
 import ProfileView from '../profile/ProfileView'
 import EmployeeForm, { employeeToPayload, employeeToValues } from './EmployeeForm'
 
@@ -15,7 +16,7 @@ function FormError({ message }) {
   return message ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p> : null
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = todayIso
 
 /** Hồ sơ một nhân viên ở trang quản trị: xem các tab, sửa, đổi tình trạng, cấp lại mật khẩu. */
 export default function EmployeeProfilePage() {
@@ -157,7 +158,13 @@ export default function EmployeeProfilePage() {
       {employee.mustChangePassword && employee.status !== 'RESIGNED' && (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Nhân viên chưa đổi mật khẩu tạm (chưa đăng nhập lần đầu).</p>
       )}
-      <ProfileView employee={employee} base={`/api/users/${id}`} canEditItems={can('POST', `/api/users/${id}/x`)} actions={actions} />
+      <ProfileView
+        employee={employee}
+        base={`/api/users/${id}`}
+        canEditItems={can('POST', `/api/users/${id}/x`)}
+        actions={actions}
+        extraTabs={can('GET', '/api/contracts') ? [{ key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} onChanged={load} /> }] : []}
+      />
 
       <Modal open={editing} title={`Sửa hồ sơ – ${employee.name}`} onClose={() => setEditing(false)} busy={saving} size="max-w-3xl">
         {values && (

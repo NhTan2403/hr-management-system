@@ -10,17 +10,20 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | Đường dẫn | Trang | Ai vào được | API dùng |
 |:---|:---|:---|:---|
 | `/login` | `auth/AuthPages.jsx` → LoginPage | Chưa đăng nhập | `POST /api/auth/login` |
+| `/contracts/:id/print` | `contract/ContractPrintPage.jsx`: bản in hợp đồng của chính mình | Đã đăng nhập | `GET /api/me/contracts`, `GET /api/me/profile` |
 | `/doi-mat-khau` | `auth/FirstPasswordPage.jsx` (không có menu) | Tài khoản có `mustChangePassword` | `POST /api/auth/change-password` |
 | **Giao diện nhân viên** | | | |
 | `/` | `portal/UserHomePage.jsx` | Đã đăng nhập | `GET /api/me/leaves/summary` |
 | `/leaves` | `leave/MyLeavesPage.jsx` | Đã đăng nhập | `/api/me/leaves` |
 | `/directory` | `portal/DirectoryPage.jsx`: thẻ nhân viên, tìm kiếm, lọc theo phòng | Quyền `GET /api/directory` | `GET /api/directory`, `GET /api/departments` |
 | `/org` | `org/OrgChartPage.jsx`: sơ đồ tổ chức dạng cây | Quyền `GET /api/departments` | `GET /api/departments/tree` |
-| `/profile` | `auth/ProfilePage.jsx` ("Của tôi"): các tab Công việc, Cá nhân, Ngân hàng, Học vấn – kinh nghiệm, Gia đình – liên hệ, Đổi mật khẩu | Đã đăng nhập | `GET /api/me/profile`, `PUT /api/auth/me`, `/api/me/{kind}`, `POST /api/auth/change-password`, `POST /api/files` |
+| `/profile` | `auth/ProfilePage.jsx` ("Của tôi"): các tab Công việc, Cá nhân, Ngân hàng, Học vấn – kinh nghiệm, Gia đình – liên hệ, Hợp đồng, Đổi mật khẩu | Đã đăng nhập | `GET /api/me/profile`, `PUT /api/auth/me`, `/api/me/{kind}`, `GET /api/me/contracts`, `POST /api/auth/change-password`, `POST /api/files` |
 | **Giao diện quản trị** | | | |
 | `/admin` | `dashboard/DashboardPage.jsx` | Quản trị (số liệu cần quyền `GET /api/dashboard`) | `GET /api/dashboard` |
 | `/admin/employees` | `employee/EmployeeListPage.jsx`: danh sách theo tab cột (Tổng quan, Lương và phúc lợi, Thuế – bảo hiểm…), lọc tình trạng / phòng ban / loại nhân sự (giữ trên URL) | Quyền `GET /api/users` (trưởng phòng thấy phòng mình, không thấy lương) | `GET /api/users`, `POST /api/users` |
-| `/admin/employees/:id` | `employee/EmployeeProfilePage.jsx`: hồ sơ theo tab, sửa, đổi tình trạng, cấp lại mật khẩu tạm, xóa | Quyền `GET /api/users` (nút theo quyền) | `/api/users/{id}`, `/api/users/{id}/{kind}`, `/status`, `/reset-password` |
+| `/admin/employees/:id` | `employee/EmployeeProfilePage.jsx`: hồ sơ theo tab (có tab Hợp đồng khi có quyền), sửa, đổi tình trạng, cấp lại mật khẩu tạm, xóa | Quyền `GET /api/users` (nút theo quyền) | `/api/users/{id}`, `/api/users/{id}/{kind}`, `/status`, `/reset-password` |
+| `/admin/contracts` | `contract/ContractListPage.jsx`: thẻ số liệu (đang hiệu lực, thử việc, sắp hết hạn, hết hạn, nháp, chưa có hợp đồng), tab lọc nhanh, tìm kiếm, lọc loại / phòng ban (giữ trên URL); hộp thoại chi tiết với Sửa / Kích hoạt / Chấm dứt / Xóa nháp / In | Quyền `GET /api/contracts` | `/api/contracts`, `/stats`, `/uncovered`, `/api/users/{id}` |
+| `/admin/contracts/:id/print` | `contract/ContractPrintPage.jsx` (không có menu): bản in A4, nút In / lưu PDF | Quyền `GET /api/contracts` | `GET /api/contracts/{id}`, `GET /api/users/{id}`, `GET /api/companies/{id}` |
 | `/admin/leaves` | `leave/LeaveReviewPage.jsx` | Quyền `GET /api/leaves` (duyệt cần `PUT /api/leaves/{id}/*`) | `/api/leaves` |
 | `/admin/org` | `org/OrgChartPage.jsx` | Quyền `GET /api/departments` | `GET /api/departments/tree` |
 | `/admin/departments` | `department/DepartmentPage.jsx` | Quyền `GET /api/departments`; menu chỉ hiện với người sửa được | `/api/departments`, `/api/users?departmentId=`, `/api/companies` |
@@ -31,7 +34,7 @@ Toàn bộ route khai báo ở `frontend/src/App.jsx`. Ứng dụng có **2 giao
 | `/admin/profile` | `auth/ProfilePage.jsx` | Quản trị | như `/profile` |
 | còn lại | NotFoundPage (404), trong layout tương ứng | Đã đăng nhập | — |
 
-Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Duyệt nghỉ phép), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
+Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Hợp đồng, Duyệt nghỉ phép), **Tổ chức** (Sơ đồ tổ chức, Phòng ban, Vị trí công việc, Công ty), **Hệ thống** (Vai trò, Quyền). Trang tài khoản `/admin/users` cũ được thay bằng `/admin/employees` (mỗi nhân viên là một tài khoản).
 
 ### Form nhân sự
 
@@ -40,6 +43,11 @@ Menu quản trị chia nhóm: **Nhân sự** (Hồ sơ nhân sự, Duyệt ngh�
 - Chọn phòng ban thì công ty tự lấy theo phòng (ô công ty khóa lại); danh sách vị trí chỉ còn vị trí dùng chung và vị trí của phòng đó hoặc phòng cha.
 - Khung lương của vị trí hiện dưới ô lương. Lỗi từng ô (ví dụ lương ngoài khung) hiện ngay dưới ô.
 - Phòng nhân sự chỉ thấy vai trò `USER`, `MANAGER` để gán.
+- Nhân viên đã có hợp đồng áp dụng (`contractManaged`): ô chức danh, lương, phụ cấp bị khóa, ghi chú "Lấy theo hợp đồng lao động".
+
+### Form hợp đồng
+
+`contract/ContractParts.jsx` (`ContractFormModal`, `ContractDetailModal`) dùng chung cho trang hợp đồng và tab Hợp đồng trong hồ sơ: chọn nhân viên thì tự điền chức danh, lương, phụ cấp hiện tại; danh sách chức danh lọc theo phòng; đổi loại hợp đồng thì gợi ý ngày hết hạn (nút 1 / 2 tháng cho thử việc, 12 / 24 / 36 tháng cho có thời hạn).
 
 Form phòng ban: ô trưởng phòng chỉ liệt kê nhân viên thuộc phòng; khi thêm phòng mới ô này bị khóa (chưa có thành viên).
 
@@ -66,6 +74,7 @@ frontend/src/
 ├── department/    DepartmentPage
 ├── position/      PositionPage
 ├── org/           OrgChartPage
+├── contract/      ContractListPage, ContractParts (form, chi tiết, nhãn), EmployeeContracts (tab hồ sơ), ContractPrintPage
 ├── leave/         MyLeavesPage (nhân viên), LeaveReviewPage (quản trị), LeaveStatus
 ├── dashboard/     DashboardPage
 ├── company/       CompanyPage

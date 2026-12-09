@@ -85,3 +85,30 @@ export function age(dateOfBirth) {
   if (now < new Date(now.getFullYear(), dob.getMonth(), dob.getDate())) years -= 1
   return years
 }
+
+export const CONTRACT_TYPE_LABELS = { PROBATION: 'Thử việc', FIXED_TERM: 'Xác định thời hạn', INDEFINITE: 'Không xác định thời hạn' }
+export const CONTRACT_TYPE_OPTIONS = options(CONTRACT_TYPE_LABELS)
+
+export const CONTRACT_STATUS_LABELS = { DRAFT: 'Nháp', ACTIVE: 'Đang hiệu lực', EXPIRED: 'Hết hạn', TERMINATED: 'Đã chấm dứt' }
+export const CONTRACT_STATUS_STYLE = {
+  DRAFT: 'bg-slate-100 text-slate-700 ring-slate-300',
+  ACTIVE: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  EXPIRED: 'bg-amber-50 text-amber-800 ring-amber-200',
+  TERMINATED: 'bg-red-50 text-red-700 ring-red-200',
+}
+
+/** Ngày hôm nay theo giờ máy người dùng, dạng yyyy-MM-dd (không dùng toISOString vì đó là giờ UTC). */
+export function todayIso() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Ngày cuối của thời hạn n tháng tính từ ngày bắt đầu: ("2026-01-15", 2) -> "2026-03-14". */
+export function endOfTerm(start, months) {
+  if (!start) return ''
+  const [y, m, d] = start.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
+  const end = new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)))
+  end.setUTCDate(end.getUTCDate() - 1)
+  return end.toISOString().slice(0, 10)
+}

@@ -1,6 +1,6 @@
 # Nghiệp vụ, phạm vi và giới hạn
 
-Mô tả các luồng nghiệp vụ của bản 2.3.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
+Mô tả các luồng nghiệp vụ của bản 2.4.0, quy tắc hệ thống đang kiểm tra, phạm vi và những giới hạn hiện tại. Chi tiết API ở [API_CONTRACT.md](API_CONTRACT.md), bảng dữ liệu ở [DATABASE.md](DATABASE.md).
 
 ## 1. Tác nhân
 
@@ -8,9 +8,9 @@ Mỗi tác nhân ứng với một vai trò tạo sẵn. Quản trị viên có 
 
 | Tác nhân | Vai trò | Làm được gì |
 |:---|:---|:---|
-| Nhân viên | `USER` | Đăng nhập, đổi mật khẩu (bắt buộc ở lần đầu); xem hồ sơ của mình, tự sửa thông tin cá nhân, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; gửi, theo dõi, rút đơn nghỉ của mình; xem danh bạ và sơ đồ tổ chức. Dùng giao diện nhân viên `/` |
+| Nhân viên | `USER` | Đăng nhập, đổi mật khẩu (bắt buộc ở lần đầu); xem hồ sơ của mình, tự sửa thông tin cá nhân, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; xem, in hợp đồng của mình; gửi, theo dõi, rút đơn nghỉ của mình; xem danh bạ và sơ đồ tổ chức. Dùng giao diện nhân viên `/` |
 | Trưởng phòng | `MANAGER` | Mọi việc của Nhân viên; xem danh sách và hồ sơ nhân viên **trong phòng mình quản lý** (gồm phòng con và cấp dưới trực tiếp), không thấy lương. Vào được giao diện quản trị |
-| Phòng nhân sự | `HR` | Mọi việc của Nhân viên; thêm nhân viên kèm tài khoản, sửa hồ sơ, đổi tình trạng làm việc, cấp lại mật khẩu tạm; quản lý phòng ban, vị trí công việc; xem và duyệt / từ chối đơn nghỉ; xem tổng quan, công ty. Chỉ gán được vai trò `USER`, `MANAGER` |
+| Phòng nhân sự | `HR` | Mọi việc của Nhân viên; thêm nhân viên kèm tài khoản, sửa hồ sơ, đổi tình trạng làm việc, cấp lại mật khẩu tạm; lập, kích hoạt, chấm dứt, in hợp đồng lao động; quản lý phòng ban, vị trí công việc; xem và duyệt / từ chối đơn nghỉ; xem tổng quan, công ty. Chỉ gán được vai trò `USER`, `MANAGER` |
 | Quản trị viên | `SUPER_ADMIN` | Toàn quyền: mọi việc của Phòng nhân sự; xóa tài khoản, gán mọi vai trò; quản lý công ty, vai trò, quyền |
 
 Một người giữ được nhiều vai trò (ví dụ trưởng phòng nhân sự có cả `HR` và `MANAGER`). Ai có ít nhất một quyền quản lý (thêm phòng ban, thêm công ty, xem nhân sự, đơn nghỉ, vai trò hoặc quyền) thì vào được giao diện quản trị; còn lại chỉ dùng giao diện nhân viên ([`AuthContext.jsx`](../frontend/src/auth/AuthContext.jsx)).
@@ -199,6 +199,52 @@ stateDiagram-v2
 - Người đã nghỉ việc vẫn giữ hồ sơ (lọc "Đã nghỉ việc" để xem), không hiện trong danh bạ, không đăng nhập được cho tới khi được nhận lại (đổi về Đang làm việc).
 - Code chính: [`user/UserService.java`](../backend/src/main/java/vn/stu/mvp/user/UserService.java) (`apply`, `changeStatus`), [`security/DataScope.java`](../backend/src/main/java/vn/stu/mvp/security/DataScope.java), [`profile/ProfileItemService.java`](../backend/src/main/java/vn/stu/mvp/profile/ProfileItemService.java), giao diện [`employee/`](../frontend/src/employee), [`auth/ProfilePage.jsx`](../frontend/src/auth/ProfilePage.jsx).
 
+### L7. Hợp đồng lao động
+
+```mermaid
+sequenceDiagram
+    actor NS as Phòng nhân sự
+    actor NV as Nhân viên
+    participant HT as Hệ thống
+
+    NS->>HT: Lập hợp đồng nháp (loại, chức danh, thời hạn, lương)
+    HT->>HT: Kiểm tra QT-HD1 … QT-HD4
+    NS->>HT: In hợp đồng, hai bên ký giấy
+    NS->>HT: Kích hoạt (ngày ký)
+    HT->>HT: Kiểm tra QT-HD5 (không trùng thời gian với hợp đồng hiệu lực khác)
+    alt Đã tới ngày hiệu lực
+        HT->>HT: Chép lương, phụ cấp, chức danh vào hồ sơ
+    else Chưa tới
+        HT->>HT: Job hằng ngày chép đúng ngày hiệu lực
+    end
+    NV->>HT: Xem, in hợp đồng của mình
+    HT->>HT: Job hằng ngày: qua ngày hết hạn → Hết hạn
+    opt Chấm dứt sớm / nghỉ việc
+        NS->>HT: Chấm dứt (ngày, lý do) hoặc cho nghỉ việc
+        HT-->>NS: Hợp đồng Đã chấm dứt
+    end
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Nhap: Lập hợp đồng
+    Nhap --> Nhap: Sửa
+    Nhap --> [*]: Xóa nháp
+    Nhap --> HieuLuc: Kích hoạt (đã ký)
+    HieuLuc --> HetHan: Qua ngày hết hạn (job hằng ngày)
+    HieuLuc --> ChamDut: Chấm dứt sớm / nhân viên nghỉ việc
+    HetHan --> [*]
+    ChamDut --> [*]
+    Nhap: Nháp (DRAFT)
+    HieuLuc: Đang hiệu lực (ACTIVE)
+    HetHan: Hết hạn (EXPIRED)
+    ChamDut: Đã chấm dứt (TERMINATED)
+```
+
+- Trang hợp đồng có thẻ "Sắp hết hạn" (≤ 30 ngày) và "Chưa có hợp đồng" để Phòng nhân sự gia hạn kịp thời.
+- Hợp đồng đã ký không sửa, không xóa; muốn đổi lương / chức danh thì chấm dứt và lập hợp đồng mới (từ module Quyết định nhân sự sẽ có thêm quyết định tăng lương, điều chuyển).
+- Code chính: [`contract/ContractService.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractService.java) (`activate`, `terminate`, `runDaily`), [`contract/ContractJob.java`](../backend/src/main/java/vn/stu/mvp/contract/ContractJob.java), giao diện [`contract/`](../frontend/src/contract).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -221,6 +267,14 @@ stateDiagram-v2
 | QT-H7 | Nghỉ việc bắt buộc ngày (không trước ngày vào làm) và lý do; không tự cho mình nghỉ; người đang là trưởng phòng không nghỉ việc, không đổi phòng được | `UserService.changeStatus`, `UserService.apply` |
 | QT-H8 | Trưởng phòng chỉ xem nhân viên phòng mình (gồm phòng con) và cấp dưới trực tiếp, không thấy lương; danh bạ không có lương, CCCD, địa chỉ | `DataScope`, `UserResponse`, `DirectoryController` |
 | QT-H9 | Phòng nhân sự chỉ gán vai trò `USER`, `MANAGER` | `UserService.resolveRoles` |
+| QT-HD1 | Số hợp đồng không trùng; bỏ trống thì tự cấp theo năm | `ContractService.apply` |
+| QT-HD2 | Thử việc tối đa 180 ngày, có thời hạn tối đa 36 tháng, đều phải có ngày hết hạn sau ngày hiệu lực; không thời hạn thì không có ngày hết hạn | `ContractService.checkDates` |
+| QT-HD3 | Chức danh trên hợp đồng hợp với phòng của nhân viên; lương trong khung của chức danh | `ContractService.checkPosition` |
+| QT-HD4 | Không lập / kích hoạt hợp đồng cho người đã nghỉ việc; ngày ký không sau hôm nay | `ContractService.apply`, `activate` |
+| QT-HD5 | Mỗi người tại một thời điểm tối đa một hợp đồng hiệu lực (thời gian không chồng nhau) | `ContractService.activate` |
+| QT-HD6 | Chỉ sửa / xóa hợp đồng Nháp; chỉ chấm dứt hợp đồng đang hiệu lực, ngày chấm dứt không sau ngày hết hạn | `ContractService.update`, `delete`, `terminate` |
+| QT-HD7 | Lương, phụ cấp, chức danh trong hồ sơ lấy theo hợp đồng đã áp dụng, không sửa tay | `ContractService.applyToProfile`, `UserService.apply` |
+| QT-HD8 | Nghỉ việc thì hợp đồng đang hiệu lực chấm dứt theo ngày nghỉ | `ContractService.endForResignation` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -244,6 +298,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Tài khoản: quản trị viên cấp, đổi mật khẩu lần đầu, đăng nhập / đăng xuất, hồ sơ cá nhân, ảnh đại diện.
 - Phân quyền theo vai trò, cấu hình trên giao diện, có hiệu lực ngay.
 - Hồ sơ nhân sự đầy đủ (công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp), tình trạng làm việc, danh bạ.
+- Hợp đồng lao động: lập, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, danh sách chưa có hợp đồng, bản in.
 - Cơ cấu tổ chức: phòng ban dạng cây, trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
 - Công ty thành viên.
 - Đơn nghỉ phép: gửi, rút, duyệt, từ chối, theo dõi.
@@ -256,24 +311,24 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - Chấm công.
 - Theo dõi số ngày phép còn lại.
 - Lương, thuế thu nhập cá nhân, bảo hiểm.
-- Hợp đồng lao động (đang làm ở bản kế tiếp).
 - KPI, đánh giá, đào tạo.
 
 ## 6. Giới hạn hiện tại
 
-- **Lương, phụ cấp, vị trí sửa tay trên hồ sơ:** chưa có hợp đồng / quyết định làm căn cứ, chưa lưu lịch sử thay đổi.
+- **Đổi lương / chức danh giữa kỳ hợp đồng** phải chấm dứt và lập hợp đồng mới; quyết định tăng lương, điều chuyển (phụ lục hợp đồng) làm ở module Quyết định nhân sự.
+- **Bản PDF do trình duyệt in ra** từ mẫu chung, chưa có mẫu riêng cho từng công ty.
 - **Trưởng phòng chưa duyệt đơn nghỉ của phòng mình;** đơn nghỉ vẫn do Phòng nhân sự duyệt.
 - **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện.** Gọi thẳng API thì tài khoản còn mật khẩu tạm vẫn dùng được các chức năng khác.
 - **Chưa giới hạn số lần đăng nhập sai.**
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 52 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 58 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: hợp đồng lao động và quyết định nhân sự (lương, vị trí lấy từ hợp đồng), nghỉ phép theo số ngày phép còn lại và trưởng phòng duyệt, chấm công, bảng lương, bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: quyết định nhân sự (tăng lương, điều chuyển, bổ nhiệm), nghỉ phép theo số ngày phép còn lại và trưởng phòng duyệt, chấm công, bảng lương, bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

@@ -6,6 +6,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V2__must_change_password.sql`: thêm cột `users.must_change_password` (tài khoản đã có nhận `FALSE`).
 - `V3__thu_gon_quyen_vai_tro_user.sql`: gỡ khỏi vai trò `USER` 4 quyền giao diện nhân viên không dùng.
 - `V4__to_chuc_va_ho_so_nhan_su.sql` (bản 2.3.0): thêm `departments`, `positions`; thêm các cột hồ sơ vào `users`; thêm 5 bảng con của hồ sơ; chuyển dữ liệu `employees` sang `users` rồi bỏ bảng `employees` và cột `users.age` (xem [Chuyển dữ liệu ở V4](#chuyển-dữ-liệu-ở-v4)).
+- `V5__hop_dong.sql` (bản 2.4.0): thêm bảng `contracts`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -18,7 +19,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V4): 15 bảng** — nhóm tổ chức và nhân sự của hình trên, cùng `leave_requests`:
+**Đang có trong cơ sở dữ liệu (sau V5): 16 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts` và `leave_requests`:
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -32,6 +33,8 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 | users – roles | N – N qua `user_role` | `user_role.user_id`, `user_role.role_id` |
 | roles – permissions | N – N qua `permission_role` | `permission_role.role_id`, `permission_role.permission_id` |
 | users – refresh_tokens | 1 – 0..N | `refresh_tokens.user_id` |
+| users – contracts | 1 – 0..N | `contracts.user_id` |
+| positions – contracts | 0..1 – 0..N | `contracts.position_id` |
 | users – leave_requests | 1 – 0..N (người gửi), 0..1 – 0..N (người duyệt) | `leave_requests.user_id`, `leave_requests.reviewed_by` |
 
 - `users` vừa là **tài khoản đăng nhập** vừa là **hồ sơ nhân viên** (lý do gộp: `DESIGN_V3.md` mục 5c). Tài khoản không có `employee_code` (ví dụ quản trị viên hệ thống) không hiện trong danh bạ.
@@ -101,7 +104,7 @@ Cơ sở dữ liệu chỉ giữ khóa ngoại; các quy tắc sau nằm ở `Us
 | resign_date, resign_reason | DATE, VARCHAR(500) | | Chỉ có khi `RESIGNED` |
 | created_at, updated_at | DATETIME(6) | | Hibernate tự điền |
 
-`base_salary`, `allowance`, `position_id` là giá trị **hiện hành**. Từ module Hợp đồng (bản sau), các giá trị này do hợp đồng / quyết định cập nhật, không sửa tay trên hồ sơ.
+`base_salary`, `allowance`, `position_id` là giá trị **hiện hành**, chép từ hợp đồng đang hiệu lực (xem [contracts](#contracts)). Người chưa có hợp đồng (nhập hồ sơ ban đầu) thì nhập trực tiếp.
 
 ## Bảng con của hồ sơ
 
@@ -192,6 +195,32 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 - Một người không có hai đơn chờ / đã duyệt trùng khoảng ngày (ứng dụng kiểm tra trước khi lưu).
 - Xóa người dùng: ứng dụng xóa đơn của người đó và bỏ trống `reviewed_by` ở các đơn họ đã duyệt.
 
+## contracts
+
+Hợp đồng lao động (bản 2.4.0, migration `V5`).
+
+| Cột | Kiểu | Ràng buộc | Ghi chú |
+|:---|:---|:---|:---|
+| id | BIGINT | PK, AUTO_INCREMENT | |
+| contract_no | VARCHAR(30) | NOT NULL, UNIQUE | Số hợp đồng, ví dụ `HD2026-0005` |
+| user_id | BIGINT | NOT NULL, FK → users(id) | |
+| type | ENUM('FIXED_TERM','INDEFINITE','PROBATION') | NOT NULL | |
+| position_id | BIGINT | FK → positions(id) | Chức danh trên hợp đồng; trống = giữ chức danh hiện tại |
+| start_date | DATE | NOT NULL | Ngày hiệu lực |
+| end_date | DATE | | Trống với hợp đồng không xác định thời hạn |
+| salary, allowance | BIGINT | salary NOT NULL | Đồng |
+| status | ENUM('ACTIVE','DRAFT','EXPIRED','TERMINATED') | NOT NULL | |
+| signed_date, terminated_date | DATE | | |
+| note | VARCHAR(500) | | Lý do chấm dứt được ghi thêm vào đây |
+| applied_at | DATETIME(6) | | Lúc lương / phụ cấp / chức danh của hợp đồng được chép vào `users`; trống khi chưa tới ngày hiệu lực |
+| created_at, updated_at | DATETIME(6) | NOT NULL | |
+
+Chỉ mục: (`user_id`, `status`), (`status`, `end_date`) cho job hằng ngày và bộ lọc "sắp hết hạn".
+
+- Mỗi nhân viên tại một thời điểm có tối đa một hợp đồng hiệu lực: ứng dụng kiểm tra khoảng [`start_date`, `terminated_date` hoặc `end_date`] không chồng nhau khi kích hoạt.
+- Nhân viên có hợp đồng đã áp dụng (`applied_at` khác trống) thì `users.base_salary`, `allowance`, `position_id` không sửa tay được.
+- Xóa nhân viên: ứng dụng xóa hợp đồng của người đó trước.
+
 ## Chuyển dữ liệu ở V4
 
 1. Mỗi giá trị khác nhau của `employees.department` / `employees.position` (chữ tự do cũ) thành một dòng `departments` (mã `PB001`…) / `positions` (mã `VT001`…).
@@ -206,7 +235,8 @@ Xóa vai trò / quyền: ứng dụng xóa các dòng nối liên quan trước 
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 41 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 47 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
+5. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).

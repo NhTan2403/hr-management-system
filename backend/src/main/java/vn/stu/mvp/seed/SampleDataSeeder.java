@@ -1,6 +1,9 @@
 package vn.stu.mvp.seed;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +14,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.stu.mvp.company.Company;
+import vn.stu.mvp.contract.Contract;
+import vn.stu.mvp.contract.ContractRepository;
+import vn.stu.mvp.contract.ContractService;
+import vn.stu.mvp.contract.ContractStatus;
+import vn.stu.mvp.contract.ContractType;
 import vn.stu.mvp.company.CompanyRepository;
 import vn.stu.mvp.department.Department;
 import vn.stu.mvp.department.DepartmentRepository;
@@ -61,13 +69,16 @@ public class SampleDataSeeder {
     private final EmergencyContactRepository contacts;
     private final PasswordEncoder passwordEncoder;
     private final String samplePassword;
+    private final ContractRepository contracts;
 
     public SampleDataSeeder(CompanyRepository companies, DepartmentRepository departments, PositionRepository positions,
                             UserRepository users, RoleRepository roles, BankAccountRepository banks,
                             EducationRepository educations, WorkHistoryRepository histories,
                             DependentRepository dependents, EmergencyContactRepository contacts,
                             PasswordEncoder passwordEncoder,
-                            @Value("${app.seed.sample-password:}") String samplePassword) {
+                            @Value("${app.seed.sample-password:}") String samplePassword,
+                            ContractRepository contracts) {
+        this.contracts = contracts;
         this.companies = companies;
         this.departments = departments;
         this.positions = positions;
@@ -302,6 +313,102 @@ public class SampleDataSeeder {
             }
         }
         log.info("Đã thêm dữ liệu mẫu: {} nhân sự, {} phòng ban, {} vị trí", PEOPLE.length, DEPARTMENTS.length, POSITIONS.length);
+    }
+
+    /**
+     * Hợp đồng mẫu (chỉ thêm khi bảng hợp đồng còn trống, kể cả trên cơ sở dữ liệu đã có nhân sự mẫu từ trước).
+     * Mỗi nhân viên chính thức: thử việc 2 tháng (hết hạn) → xác định thời hạn 24 tháng → không xác định thời hạn.
+     * Ca đặc biệt để thử các bộ lọc: hợp đồng sắp hết hạn, bản nháp gia hạn, chấm dứt sớm, người đã nghỉ việc,
+     * thực tập sinh chưa có hợp đồng lao động.
+     */
+    @Transactional
+    public void seedContracts() {
+        if (contracts.count() > 0) return;
+        Map<String, User> people = new HashMap<>();
+        users.findAll().stream().filter(u -> u.getEmail().endsWith(EMAIL_DOMAIN) && u.getEmployeeCode() != null)
+                .forEach(u -> people.put(u.getEmployeeCode(), u));
+        if (people.isEmpty()) return;
+        LocalDate today = ContractService.today();
+        List<Contract> all = new ArrayList<>();
+        for (Person p : PEOPLE) {
+            User u = people.get(p.code());
+            if (u == null || p.type() == EmploymentType.INTERN) continue;
+            long salary = p.salaryK() * 1000L;
+            long allowance = p.allowanceK() * 1000L;
+            LocalDate start = LocalDate.parse(p.start());
+            LocalDate official = start.plusMonths(2);
+            if (p.type() == EmploymentType.PROBATION) {
+                all.add(contract(u, ContractType.PROBATION, start, official.minusDays(1), salary, allowance, ContractStatus.ACTIVE, today));
+                if (p.code().equals("NV012")) {
+                    Contract renew = contract(u, ContractType.FIXED_TERM, official, official.plusMonths(24).minusDays(1),
+                            Math.round(salary * 1.15 / 100_000) * 100_000, allowance, ContractStatus.DRAFT, today);
+                    renew.setNote("Dự kiến ký sau khi đạt thử việc");
+                    all.add(renew);
+                }
+                continue;
+            }
+            long fixedSalary = Math.round(salary * 0.9 / 100_000) * 100_000;
+            all.add(contract(u, ContractType.PROBATION, start, official.minusDays(1),
+                    Math.round(fixedSalary * 0.85 / 100_000) * 100_000, allowance, ContractStatus.EXPIRED, today));
+            LocalDate fixedEnd = official.plusMonths(24).minusDays(1);
+            if (p.code().equals("NV018")) {
+                // Bổ nhiệm trưởng nhóm sau 1 năm: chấm dứt hợp đồng có thời hạn, ký không thời hạn
+                LocalDate cut = official.plusMonths(12).minusDays(1);
+                Contract fixed = contract(u, ContractType.FIXED_TERM, official, fixedEnd, fixedSalary, allowance, ContractStatus.TERMINATED, today);
+                fixed.setTerminatedDate(cut);
+                fixed.setNote("Lý do chấm dứt: Bổ nhiệm trưởng nhóm, chuyển sang hợp đồng không xác định thời hạn");
+                all.add(fixed);
+                all.add(contract(u, ContractType.INDEFINITE, cut.plusDays(1), null, salary, allowance, ContractStatus.ACTIVE, today));
+                continue;
+            }
+            if (!fixedEnd.isBefore(today)) {
+                all.add(contract(u, ContractType.FIXED_TERM, official, fixedEnd, salary, allowance, ContractStatus.ACTIVE, today));
+                continue;
+            }
+            all.add(contract(u, ContractType.FIXED_TERM, official, fixedEnd, fixedSalary, allowance, ContractStatus.EXPIRED, today));
+            LocalDate next = fixedEnd.plusDays(1);
+            if (p.code().equals("NV015")) {
+                // Gia hạn ngắn, sắp hết hạn: để thử bộ lọc "Sắp hết hạn"
+                all.add(contract(u, ContractType.FIXED_TERM, next, today.plusDays(24), salary, allowance, ContractStatus.ACTIVE, today));
+            } else if (p.code().equals("NV027")) {
+                Contract last = contract(u, ContractType.INDEFINITE, next, null, salary, allowance, ContractStatus.TERMINATED, today);
+                last.setTerminatedDate(u.getResignDate());
+                last.setNote("Chấm dứt do nhân viên nghỉ việc");
+                all.add(last);
+            } else {
+                all.add(contract(u, ContractType.INDEFINITE, next, null, salary, allowance, ContractStatus.ACTIVE, today));
+            }
+        }
+        // Số hợp đồng theo năm của ngày hiệu lực, cấp theo thứ tự thời gian
+        all.sort(Comparator.comparing(Contract::getStartDate));
+        Map<Integer, Integer> seq = new HashMap<>();
+        for (Contract c : all) {
+            int year = c.getStartDate().getYear();
+            int n = seq.merge(year, 1, Integer::sum);
+            c.setContractNo("HD%d-%04d".formatted(year, n));
+        }
+        contracts.saveAll(all);
+        log.info("Đã thêm {} hợp đồng mẫu", all.size());
+    }
+
+    private static Contract contract(User u, ContractType type, LocalDate start, LocalDate end, long salary, long allowance,
+                                     ContractStatus status, LocalDate today) {
+        Contract c = new Contract();
+        c.setUser(u);
+        c.setType(type);
+        c.setPosition(u.getPosition());
+        c.setStartDate(start);
+        c.setEndDate(end);
+        c.setSalary(salary);
+        c.setAllowance(allowance);
+        c.setStatus(status);
+        if (status != ContractStatus.DRAFT) {
+            c.setSignedDate(start.minusDays(start.getDayOfWeek().getValue() >= 6 ? start.getDayOfWeek().getValue() - 4 : 2));
+            if (!start.isAfter(today)) {
+                c.setAppliedAt(start.atTime(8, 0).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant());
+            }
+        }
+        return c;
     }
 
     private static Company company(String name, String description, String address) {

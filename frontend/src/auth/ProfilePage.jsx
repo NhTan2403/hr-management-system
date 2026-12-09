@@ -7,6 +7,7 @@ import { errorMessage, fieldErrors, http } from '../config/api'
 import { GENDER_OPTIONS, MARITAL_OPTIONS } from '../config/format'
 import Modal from '../components/Modal'
 import { ErrorMessage, Loading } from '../components/States'
+import EmployeeContracts from '../contract/EmployeeContracts'
 import ProfileView from '../profile/ProfileView'
 import { useAuth } from './AuthContext'
 
@@ -176,7 +177,10 @@ export default function ProfilePage() {
         base="/api/me"
         canEditItems
         actions={<Button variant="secondary" size="sm" onClick={() => setEditing(true)}>Sửa thông tin cá nhân</Button>}
-        extraTabs={[{ key: 'password', label: 'Đổi mật khẩu', render: () => <div className="max-w-2xl"><PasswordForm /></div> }]}
+        extraTabs={[
+          { key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} mine /> },
+          { key: 'password', label: 'Đổi mật khẩu', render: () => <div className="max-w-2xl"><PasswordForm /></div> },
+        ]}
       />
       <Modal open={editing} title="Sửa thông tin cá nhân" onClose={() => setEditing(false)} size="max-w-3xl">
         {editing && <PersonalForm employee={employee} onSaved={() => { setEditing(false); load() }} onCancel={() => setEditing(false)} />}

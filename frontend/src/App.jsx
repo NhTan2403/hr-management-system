@@ -5,6 +5,8 @@ import FirstPasswordPage from './auth/FirstPasswordPage'
 import { FIRST_PASSWORD_PATH, GuestOnly, RequireAdmin, RequireAuth, RequirePermission, useHome } from './auth/Guards'
 import ProfilePage from './auth/ProfilePage'
 import CompanyPage from './company/CompanyPage'
+import ContractListPage from './contract/ContractListPage'
+import ContractPrintPage from './contract/ContractPrintPage'
 import AdminLayout from './components/AdminLayout'
 import ErrorBoundary from './components/ErrorBoundary'
 import { FullPageMessage } from './components/States'
@@ -49,6 +51,9 @@ export default function App() {
               </Route>
               <Route element={<RequireAuth />}>
                 <Route path={FIRST_PASSWORD_PATH} element={<FirstPasswordPage />} />
+                {/* Bản in hợp đồng: không có menu để in gọn trên khổ A4 */}
+                <Route path="/contracts/:id/print" element={<ContractPrintPage mine />} />
+                <Route path="/admin/contracts/:id/print" element={<RequirePermission path="/api/contracts"><ContractPrintPage /></RequirePermission>} />
                 <Route element={<UserLayout />}>
                   <Route index element={<UserHomePage />} />
                   <Route path="/leaves" element={<MyLeavesPage />} />
@@ -66,6 +71,7 @@ export default function App() {
                     <Route path="departments" element={<RequirePermission path="/api/departments"><DepartmentPage /></RequirePermission>} />
                     <Route path="positions" element={<RequirePermission path="/api/positions"><PositionPage /></RequirePermission>} />
                     <Route path="org" element={<RequirePermission path="/api/departments"><OrgChartPage /></RequirePermission>} />
+                    <Route path="contracts" element={<RequirePermission path="/api/contracts"><ContractListPage /></RequirePermission>} />
                     <Route path="leaves" element={<RequirePermission path="/api/leaves"><LeaveReviewPage /></RequirePermission>} />
                     <Route path="companies" element={<RequirePermission path="/api/companies"><CompanyPage /></RequirePermission>} />
                     <Route path="roles" element={<RequirePermission path="/api/roles"><RolePage /></RequirePermission>} />

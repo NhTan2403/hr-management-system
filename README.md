@@ -5,7 +5,7 @@
 ## Hai giao diện
 
 - **Giao diện nhân viên** (`/`): trang chủ, gửi / rút đơn nghỉ phép, danh bạ, sơ đồ tổ chức, hồ sơ của tôi.
-- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, duyệt nghỉ phép, phòng ban, vị trí công việc, công ty, vai trò, quyền.
+- **Giao diện quản trị** (`/admin`, cho SUPER_ADMIN, HR, MANAGER): tổng quan, hồ sơ nhân sự, hợp đồng, duyệt nghỉ phép, phòng ban, vị trí công việc, công ty, vai trò, quyền.
 
 Đăng nhập xong hệ thống tự đưa vào đúng giao diện theo quyền của tài khoản.
 
@@ -13,6 +13,7 @@
 
 - **Đăng nhập** bằng JWT; tự gia hạn phiên; đổi mật khẩu. Không có tự đăng ký: Phòng nhân sự tạo tài khoản khi thêm nhân viên, cấp lại mật khẩu tạm khi cần.
 - **Tổ chức**: phòng ban dạng cây có trưởng phòng, vị trí công việc có khung lương, sơ đồ tổ chức.
+- **Hợp đồng lao động**: thử việc / có thời hạn / không thời hạn, kích hoạt, chấm dứt, tự hết hạn, cảnh báo sắp hết hạn, bản in; lương và chức danh trong hồ sơ lấy theo hợp đồng.
 - **Hồ sơ nhân sự**: thông tin công việc, cá nhân, thuế – bảo hiểm, ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp; tình trạng làm việc (đang làm, tạm nghỉ, nghỉ việc). Trưởng phòng chỉ xem nhân viên phòng mình.
 - **Nghỉ phép**: nhân viên gửi đơn (phép năm, ốm, không lương), quản trị viên / HR duyệt hoặc từ chối kèm ghi chú.
 - **Công ty**: thêm, sửa, xóa, tìm kiếm; tải ảnh đại diện và logo.

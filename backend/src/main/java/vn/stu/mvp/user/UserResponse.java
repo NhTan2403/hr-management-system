@@ -17,13 +17,19 @@ public record UserResponse(Long id, String employeeCode, String name, String ema
                            EmploymentType employmentType, LocalDate startDate, LocalDate officialDate,
                            Long baseSalary, Long allowance, String taxCode, String socialInsuranceNo,
                            long dependentsCount, EmployeeStatus status, LocalDate resignDate, String resignReason,
-                           List<Ref> roles, boolean mustChangePassword, Instant createdAt, Instant updatedAt) {
+                           List<Ref> roles, boolean mustChangePassword, boolean contractManaged,
+                           Instant createdAt, Instant updatedAt) {
 
     public static UserResponse from(User u) {
-        return from(u, 0, true);
+        return from(u, 0, true, false);
     }
 
     public static UserResponse from(User u, long dependentsCount, boolean showSalary) {
+        return from(u, dependentsCount, showSalary, false);
+    }
+
+    /** contractManaged: lương, phụ cấp, vị trí đang lấy theo hợp đồng (không sửa tay trên hồ sơ). */
+    public static UserResponse from(User u, long dependentsCount, boolean showSalary, boolean contractManaged) {
         List<Ref> roles = u.getRoles().stream()
                 .map(r -> new Ref(r.getId(), r.getName()))
                 .sorted(Comparator.comparing(Ref::id))
@@ -39,7 +45,7 @@ public record UserResponse(Long id, String employeeCode, String name, String ema
                 showSalary ? u.getBaseSalary() : null, showSalary ? u.getAllowance() : null,
                 u.getTaxCode(), u.getSocialInsuranceNo(), dependentsCount,
                 u.getStatus(), u.getResignDate(), u.getResignReason(),
-                roles, u.isMustChangePassword(), u.getCreatedAt(), u.getUpdatedAt());
+                roles, u.isMustChangePassword(), contractManaged, u.getCreatedAt(), u.getUpdatedAt());
     }
 
     private static Ref ref(Long id, String name) {
