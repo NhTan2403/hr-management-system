@@ -61,6 +61,11 @@ final class PermissionCatalog {
         // Nội quy, chính sách, thông báo (bài đã công bố xem qua /api/me/announcements)
         crud(list, "ANNOUNCEMENT", "/api/announcements", "nội quy / thông báo", Set.of(HR), Set.of(HR));
         list.add(new Entry("Xem ai đã đọc nội quy / thông báo", "/api/announcements/{id}/reads", "GET", "ANNOUNCEMENT", Set.of(HR)));
+        // Tài sản cấp phát (GET /api/assets/{id} cũng khớp /summary, /assignments)
+        crud(list, "ASSET", "/api/assets", "tài sản", Set.of(HR), Set.of(HR));
+        list.add(new Entry("Xem lịch sử cấp phát tài sản", "/api/assets/{id}/history", "GET", "ASSET", Set.of(HR)));
+        list.add(new Entry("Cấp tài sản cho nhân viên", "/api/assets/{id}/assign", "POST", "ASSET", Set.of(HR)));
+        list.add(new Entry("Thu hồi tài sản", "/api/assets/{id}/return", "PUT", "ASSET", Set.of(HR)));
         // Báo cáo (chỉ xem, xuất Excel)
         list.add(new Entry("Xem và xuất báo cáo", "/api/reports/**", "GET", "REPORT", Set.of(HR)));
         // Hệ thống
