@@ -77,6 +77,7 @@ public class UserService {
     private final vn.stu.mvp.reward.RewardDisciplineRepository rewards;
     private final vn.stu.mvp.announcement.AnnouncementRepository announcements;
     private final vn.stu.mvp.announcement.AnnouncementReadRepository announcementReads;
+    private final vn.stu.mvp.asset.AssetAssignmentRepository assetAssignments;
 
     public UserService(UserRepository repository, CompanyRepository companyRepository,
                        DepartmentRepository departmentRepository, DepartmentService departmentService,
@@ -92,7 +93,9 @@ public class UserService {
                        vn.stu.mvp.payroll.PayslipRepository payslips, vn.stu.mvp.payroll.PayrollPeriodRepository payrollPeriods,
                        vn.stu.mvp.reward.RewardDisciplineRepository rewards,
                        vn.stu.mvp.announcement.AnnouncementRepository announcements,
-                       vn.stu.mvp.announcement.AnnouncementReadRepository announcementReads) {
+                       vn.stu.mvp.announcement.AnnouncementReadRepository announcementReads,
+                       vn.stu.mvp.asset.AssetAssignmentRepository assetAssignments) {
+        this.assetAssignments = assetAssignments;
         this.rewards = rewards;
         this.announcements = announcements;
         this.announcementReads = announcementReads;
@@ -215,6 +218,10 @@ public class UserService {
                 throw new BadRequestException("Nhân viên đang là trưởng phòng " + managed.getName()
                         + ", hãy chọn trưởng phòng khác trước khi cho nghỉ việc");
             }
+            int holding = assetAssignments.findByUserIdAndReturnedDateIsNull(id).size();
+            if (holding > 0) {
+                throw new BadRequestException("Nhân viên còn giữ " + holding + " tài sản của công ty, hãy thu hồi hết trước khi cho nghỉ việc");
+            }
             contractService.endForResignation(id, request.date());
             leaveService.rejectPendingOnResign(id);
             decisionService.cancelOnResign(id);
@@ -265,6 +272,11 @@ public class UserService {
         payrollPeriods.clearLockedBy(id);
         rewards.deleteByUserId(id);
         rewards.clearCreatedBy(id);
+        if (!assetAssignments.findByUserIdAndReturnedDateIsNull(id).isEmpty()) {
+            throw new BadRequestException("Tài khoản còn giữ tài sản của công ty, hãy thu hồi trước khi xóa");
+        }
+        assetAssignments.deleteByUserId(id);
+        assetAssignments.clearAssignedBy(id);
         announcementReads.deleteByUserId(id);
         announcements.clearCreatedBy(id);
         leaveRequestRepository.deleteByUserId(id);
