@@ -1,0 +1,123 @@
+%% ERD — Tổ chức, tài khoản, phân quyền, cấu hình. Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    companies |o--o{ departments : "company_id"
+    users |o--o{ departments : "manager_id"
+    departments |o--o{ departments : "parent_id"
+    departments |o--o{ positions : "department_id"
+    companies |o--o{ users : "company_id"
+    departments |o--o{ users : "department_id"
+    users |o--o{ users : "manager_id"
+    positions |o--o{ users : "position_id"
+    shifts |o--o{ users : "shift_id"
+    roles ||--o{ user_role : "role_id"
+    users ||--o{ user_role : "user_id"
+    permissions ||--o{ permission_role : "permission_id"
+    roles ||--o{ permission_role : "role_id"
+    users ||--o{ refresh_tokens : "user_id"
+
+    companies {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar address
+        text description
+        varchar logo
+        varchar name "NOT NULL"
+    }
+    departments {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar description
+        bigint parent_id FK "phòng cha, NULL = cấp cao nhất"
+        bigint manager_id FK "trưởng phòng, NULL được"
+        bigint company_id FK
+    }
+    positions {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        text description
+        bigint min_salary "khung lương"
+        bigint max_salary ">= min_salary"
+        bigint department_id FK "NULL = dùng chung"
+    }
+    users {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar address
+        varchar avatar
+        varchar email UK "NOT NULL, đăng nhập"
+        enum gender "FEMALE, MALE, OTHER"
+        varchar name "NOT NULL"
+        varchar password "NOT NULL; băm BCrypt"
+        bigint company_id FK "theo phòng ban"
+        boolean must_change_password "NOT NULL"
+        varchar employee_code UK "mã nhân viên"
+        bigint department_id FK
+        bigint position_id FK "bản sao hiện hành"
+        bigint manager_id FK "quản lý trực tiếp"
+        enum employment_type "FULL_TIME, INTERN, PART_TIME, PROBATION"
+        date start_date
+        date official_date
+        bigint base_salary "bản sao lương hiện hành"
+        bigint allowance "bản sao phụ cấp"
+        varchar phone
+        date date_of_birth
+        varchar id_number "CCCD"
+        date id_issue_date
+        varchar id_issue_place
+        enum marital_status "MARRIED, OTHER, SINGLE"
+        varchar tax_code "mã số thuế"
+        varchar social_insurance_no "số sổ BHXH"
+        enum status "NOT NULL; ACTIVE, ON_LEAVE, RESIGNED"
+        date resign_date
+        varchar resign_reason
+        bigint shift_id FK "ca mặc định"
+    }
+    shifts {
+        bigint id PK
+        varchar code UK
+    }
+    roles {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar description
+        varchar name UK "NOT NULL"
+    }
+    user_role {
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
+    }
+    permissions {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar api_path "NOT NULL; UK ghép (api_path, method)"
+        varchar method "NOT NULL; UK ghép (api_path, method)"
+        varchar module "NOT NULL"
+        varchar name "NOT NULL"
+    }
+    permission_role {
+        bigint role_id PK, FK "PK ghép (role_id, permission_id)"
+        bigint permission_id PK, FK "PK ghép (role_id, permission_id)"
+    }
+    refresh_tokens {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime expires_at "NOT NULL"
+        varchar token_hash UK "NOT NULL; SHA-256"
+        bigint user_id FK "NOT NULL"
+    }
+    system_settings {
+        varchar setting_key PK "khóa cấu hình"
+        varchar setting_value "NOT NULL; giá trị; vd. chuỗi băm mật khẩu đặt lại đã dùng (mỗi giá trị một lần)"
+        datetime updated_at "NOT NULL"
+    }

@@ -1,0 +1,88 @@
+%% Giai đoạn 2 — bản 2.1.0 (commit 24885e3, 26/11/2026): tài khoản, vai trò, quyền, nghỉ phép; employees đứng riêng.
+%% Vẽ lại từ tài liệu tại thời điểm đó (docs/DATABASE.md của commit 24885e3); lúc đó chưa có hình ERD.
+erDiagram
+    companies |o--o{ users : "company_id"
+    users ||--o{ user_role : "user_id"
+    roles ||--o{ user_role : "role_id"
+    roles ||--o{ permission_role : "role_id"
+    permissions ||--o{ permission_role : "permission_id"
+    users ||--o{ refresh_tokens : "user_id"
+    users ||--o{ leave_requests : "user_id (người gửi)"
+    users |o--o{ leave_requests : "reviewed_by (người duyệt)"
+
+    employees {
+        bigint id PK
+        varchar employee_code UK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar email "NOT NULL"
+        varchar department "NOT NULL; gõ tay"
+        varchar position
+        date hire_date
+    }
+    users {
+        bigint id PK
+        varchar name "NOT NULL"
+        varchar email UK "NOT NULL, đăng nhập"
+        varchar password "NOT NULL; băm BCrypt"
+        int age
+        varchar address
+        varchar gender "MALE, FEMALE, OTHER"
+        varchar avatar
+        bigint company_id FK "có thể trống"
+        datetime created_at
+        datetime updated_at
+    }
+    companies {
+        bigint id PK
+        varchar name "NOT NULL"
+        text description
+        varchar address
+        varchar logo
+        datetime created_at
+        datetime updated_at
+    }
+    roles {
+        bigint id PK
+        varchar name UK "NOT NULL"
+        varchar description
+        datetime created_at
+        datetime updated_at
+    }
+    permissions {
+        bigint id PK
+        varchar name "NOT NULL"
+        varchar api_path "NOT NULL; UK ghép (api_path, method)"
+        varchar method "NOT NULL; UK ghép (api_path, method)"
+        varchar module "NOT NULL"
+        datetime created_at
+        datetime updated_at
+    }
+    user_role {
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
+    }
+    permission_role {
+        bigint role_id PK, FK "PK ghép (role_id, permission_id)"
+        bigint permission_id PK, FK "PK ghép (role_id, permission_id)"
+    }
+    refresh_tokens {
+        bigint id PK
+        varchar token_hash UK "NOT NULL; SHA-256"
+        bigint user_id FK "NOT NULL"
+        datetime expires_at "NOT NULL"
+        datetime created_at "NOT NULL"
+    }
+    leave_requests {
+        bigint id PK
+        bigint user_id FK "NOT NULL; người gửi"
+        varchar type "NOT NULL; ANNUAL, SICK, UNPAID"
+        date start_date "NOT NULL"
+        date end_date "NOT NULL"
+        varchar reason "NOT NULL"
+        varchar status "NOT NULL; PENDING, APPROVED, REJECTED"
+        varchar review_note
+        bigint reviewed_by FK "người duyệt"
+        datetime reviewed_at
+        datetime created_at
+        datetime updated_at
+    }

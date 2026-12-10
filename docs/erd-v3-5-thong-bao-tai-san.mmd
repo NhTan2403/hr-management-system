@@ -1,0 +1,62 @@
+%% ERD — Nội quy – thông báo, tài sản cấp phát. Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    users |o--o{ announcements : "created_by"
+    announcements ||--o{ announcement_reads : "announcement_id"
+    users ||--o{ announcement_reads : "user_id"
+    assets ||--o{ asset_assignments : "asset_id"
+    users ||--o{ asset_assignments : "assigned_by, user_id"
+
+    users {
+        bigint id PK
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+    }
+    announcements {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar title "NOT NULL"
+        text content "NOT NULL"
+        enum category "NOT NULL; NOTICE, POLICY, REGULATION"
+        boolean pinned "NOT NULL"
+        datetime published_at
+        date effective_date
+        bigint created_by FK
+    }
+    announcement_reads {
+        bigint id PK
+        bigint announcement_id FK "NOT NULL; UK ghép (announcement_id, user_id)"
+        bigint user_id FK "NOT NULL; UK ghép (announcement_id, user_id)"
+        datetime read_at "NOT NULL"
+    }
+    assets {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        varchar category "NOT NULL"
+        varchar serial_no
+        date purchase_date
+        bigint purchase_value "NOT NULL"
+        enum status "NOT NULL; ASSIGNED, AVAILABLE, BROKEN, LOST"
+        varchar note
+    }
+    asset_assignments {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        bigint asset_id FK "NOT NULL"
+        bigint user_id FK "NOT NULL"
+        date assigned_date "NOT NULL"
+        date returned_date "NULL = đang giữ"
+        enum return_condition "BROKEN, GOOD, LOST"
+        varchar note
+        bigint assigned_by FK
+    }

@@ -1,0 +1,240 @@
+%% ERD bản 3.0 (thiết kế) — xem docs/DESIGN_V3.md.
+%% Xuất lại hình (bố cục ELK): tạo cfg.json chứa {"layout":"elk","er":{"useMaxWidth":false}} rồi chạy
+%% npx -p @mermaid-js/mermaid-cli mmdc -i docs/erd-v3.mmd -o docs/erd-v3.png -b white -s 2 -w 3000 -c cfg.json
+erDiagram
+    companies ||--o{ departments : "company_id"
+    departments |o--o{ departments : "parent_id"
+    users |o--o{ departments : "manager_id (trưởng phòng)"
+    departments |o--o{ positions : "department_id"
+    companies |o--o{ users : "company_id"
+    departments |o--o{ users : "department_id"
+    positions |o--o{ users : "position_id"
+    users |o--o{ users : "manager_id (quản lý trực tiếp)"
+    shifts |o--o{ users : "shift_id"
+    users ||--o{ user_role : ""
+    roles ||--o{ user_role : ""
+    roles ||--o{ permission_role : ""
+    permissions ||--o{ permission_role : ""
+    users ||--o{ refresh_tokens : ""
+    users ||--o{ bank_accounts : ""
+    users ||--o{ educations : ""
+    users ||--o{ work_histories : ""
+    users ||--o{ dependents : ""
+    users ||--o{ emergency_contacts : ""
+    users ||--o{ contracts : "user_id"
+    positions |o--o{ contracts : "position_id"
+    users ||--o{ career_decisions : "user_id / proposed_by / reviewed_by"
+    departments |o--o{ career_decisions : "old_/new_department_id"
+    positions |o--o{ career_decisions : "old_/new_position_id"
+    users ||--o{ attendances : ""
+    shifts |o--o{ attendances : ""
+    users ||--o{ leave_balances : ""
+    users ||--o{ leave_requests : "user_id / reviewed_by"
+    payroll_periods ||--o{ payslips : ""
+    users ||--o{ payslips : ""
+    users ||--o{ rewards_disciplines : ""
+    users ||--o{ announcements : "created_by"
+    assets ||--o{ asset_assignments : ""
+    users ||--o{ asset_assignments : ""
+
+    companies {
+        bigint id PK
+        varchar name
+        varchar address
+    }
+    departments {
+        bigint id PK
+        varchar code UK
+        varchar name
+        bigint parent_id FK
+        bigint manager_id FK
+        bigint company_id FK
+    }
+    positions {
+        bigint id PK
+        varchar code UK
+        varchar name
+        decimal min_salary
+        decimal max_salary
+        bigint department_id FK
+    }
+    users {
+        bigint id PK
+        varchar employee_code UK
+        varchar name
+        varchar email UK
+        varchar password
+        bigint company_id FK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+        enum employment_type
+        date start_date
+        date official_date
+        decimal base_salary
+        decimal allowance
+        date date_of_birth
+        varchar id_number
+        varchar tax_code
+        varchar social_insurance_no
+        enum status
+        date resign_date
+        boolean must_change_password
+    }
+    roles {
+        bigint id PK
+        varchar name UK
+    }
+    permissions {
+        bigint id PK
+        varchar api_path UK
+        varchar method UK
+    }
+    user_role {
+        bigint user_id PK, FK
+        bigint role_id PK, FK
+    }
+    permission_role {
+        bigint role_id PK, FK
+        bigint permission_id PK, FK
+    }
+    refresh_tokens {
+        bigint id PK
+        varchar token_hash UK
+        bigint user_id FK
+    }
+    bank_accounts {
+        bigint id PK
+        bigint user_id FK
+        varchar bank_name
+        varchar account_number
+    }
+    educations {
+        bigint id PK
+        bigint user_id FK
+        varchar school
+        varchar degree
+    }
+    work_histories {
+        bigint id PK
+        bigint user_id FK
+        varchar company_name
+        date from_date
+    }
+    dependents {
+        bigint id PK
+        bigint user_id FK
+        varchar full_name
+        boolean tax_deduction
+    }
+    emergency_contacts {
+        bigint id PK
+        bigint user_id FK
+        varchar full_name
+        varchar phone
+    }
+    contracts {
+        bigint id PK
+        varchar contract_no UK
+        bigint user_id FK
+        bigint position_id FK
+        enum type
+        date start_date
+        date end_date
+        decimal salary
+        enum status
+    }
+    career_decisions {
+        bigint id PK
+        varchar decision_no UK
+        bigint user_id FK
+        enum type
+        bigint new_department_id FK
+        bigint new_position_id FK
+        decimal new_salary
+        date effective_date
+        enum status
+        bigint proposed_by FK
+        bigint reviewed_by FK
+    }
+    shifts {
+        bigint id PK
+        varchar code UK
+        time start_time
+        time end_time
+    }
+    holidays {
+        bigint id PK
+        date holiday_date UK
+        varchar name
+    }
+    attendances {
+        bigint id PK
+        bigint user_id FK
+        date work_date
+        bigint shift_id FK
+        datetime check_in
+        datetime check_out
+        decimal work_value
+    }
+    leave_balances {
+        bigint id PK
+        bigint user_id FK
+        int year
+        decimal entitled_days
+        decimal used_days
+    }
+    leave_requests {
+        bigint id PK
+        bigint user_id FK
+        enum type
+        date start_date
+        date end_date
+        decimal working_days
+        enum status
+        bigint reviewed_by FK
+    }
+    payroll_periods {
+        bigint id PK
+        int year
+        int month
+        decimal standard_days
+        enum status
+    }
+    payslips {
+        bigint id PK
+        bigint period_id FK
+        bigint user_id FK
+        decimal actual_days
+        decimal gross_salary
+        decimal insurance
+        decimal personal_income_tax
+        decimal net_salary
+    }
+    rewards_disciplines {
+        bigint id PK
+        bigint user_id FK
+        enum kind
+        decimal amount
+        char payroll_month
+    }
+    announcements {
+        bigint id PK
+        varchar title
+        enum category
+        bigint created_by FK
+    }
+    assets {
+        bigint id PK
+        varchar code UK
+        varchar name
+        enum status
+    }
+    asset_assignments {
+        bigint id PK
+        bigint asset_id FK
+        bigint user_id FK
+        date assigned_date
+        date returned_date
+    }

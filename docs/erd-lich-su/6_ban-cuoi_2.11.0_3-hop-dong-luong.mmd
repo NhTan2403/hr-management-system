@@ -1,0 +1,129 @@
+%% ERD — Hợp đồng, quyết định, lương, khen thưởng. Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    positions |o--o{ contracts : "position_id"
+    users ||--o{ contracts : "user_id"
+    departments |o--o{ career_decisions : "new_department_id, old_department_id"
+    positions |o--o{ career_decisions : "new_position_id, old_position_id"
+    users ||--o{ career_decisions : "proposed_by, reviewed_by, user_id"
+    users |o--o{ payroll_periods : "locked_by"
+    payroll_periods ||--o{ payslips : "period_id"
+    users ||--o{ payslips : "user_id"
+    users ||--o{ rewards_disciplines : "created_by, user_id"
+
+    users {
+        bigint id PK
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+    }
+    departments {
+        bigint id PK
+        varchar code UK
+        bigint parent_id FK
+        bigint manager_id FK
+        bigint company_id FK
+    }
+    positions {
+        bigint id PK
+        varchar code UK
+        bigint department_id FK
+    }
+    contracts {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar contract_no UK "NOT NULL"
+        bigint user_id FK "NOT NULL"
+        enum type "NOT NULL; FIXED_TERM, INDEFINITE, PROBATION"
+        bigint position_id FK
+        date start_date "NOT NULL"
+        date end_date "NULL nếu không thời hạn"
+        bigint salary "NOT NULL"
+        bigint allowance
+        enum status "NOT NULL; ACTIVE, DRAFT, EXPIRED, TERMINATED"
+        date signed_date
+        date terminated_date
+        varchar note
+        datetime applied_at
+    }
+    career_decisions {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar decision_no UK "cấp khi duyệt"
+        bigint user_id FK "NOT NULL; người được quyết định"
+        enum type "NOT NULL; APPOINTMENT, DEMOTION, SALARY_INCREASE, TRANSFER"
+        bigint old_department_id FK "chụp lúc tạo"
+        bigint new_department_id FK
+        bigint old_position_id FK "chụp lúc tạo"
+        bigint new_position_id FK
+        bigint old_salary "chụp lúc tạo"
+        bigint new_salary
+        date effective_date "NOT NULL"
+        varchar reason "NOT NULL"
+        enum status "NOT NULL; APPLIED, APPROVED, PENDING, REJECTED"
+        bigint proposed_by FK "NOT NULL"
+        bigint reviewed_by FK
+        datetime reviewed_at
+        varchar review_note
+        datetime applied_at
+    }
+    payroll_periods {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        int year "NOT NULL; UK ghép (year, month)"
+        int month "NOT NULL; UK ghép (year, month)"
+        decimal standard_days "NOT NULL; công chuẩn"
+        enum status "NOT NULL; DRAFT, LOCKED"
+        bigint locked_by FK
+        datetime locked_at
+        datetime calculated_at
+        bigint personal_deduction "NOT NULL"
+        bigint dependent_deduction "NOT NULL"
+        decimal insurance_rate "NOT NULL"
+        decimal employer_insurance_rate "NOT NULL"
+        bigint insurance_salary_cap "NOT NULL"
+        varchar tax_brackets "NOT NULL"
+        decimal flat_tax_rate "NOT NULL"
+        bigint flat_tax_threshold "NOT NULL"
+    }
+    payslips {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        bigint period_id FK "NOT NULL; UK ghép (period_id, user_id)"
+        bigint user_id FK "NOT NULL; UK ghép (period_id, user_id)"
+        bigint base_salary "NOT NULL; chụp lúc tính"
+        bigint allowance "NOT NULL; chụp lúc tính"
+        decimal standard_days "NOT NULL"
+        decimal actual_days "NOT NULL; công thực"
+        bigint insurance_allowance "NOT NULL"
+        bigint gross_salary "NOT NULL"
+        bigint bonus "NOT NULL; từ khen thưởng"
+        bigint penalty "NOT NULL; từ vi phạm"
+        bigint insurance "NOT NULL; 10,5% lương"
+        int dependents_count "NOT NULL"
+        enum tax_method "NOT NULL; FLAT, PROGRESSIVE"
+        bigint taxable_income "NOT NULL"
+        bigint personal_income_tax "NOT NULL"
+        bigint net_salary "NOT NULL; thực lĩnh"
+    }
+    rewards_disciplines {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        bigint user_id FK "NOT NULL"
+        enum kind "NOT NULL; DISCIPLINE, REWARD"
+        varchar title "NOT NULL"
+        date decision_date "NOT NULL"
+        bigint amount "NOT NULL; >= 0"
+        char payroll_month "YYYY-MM"
+        varchar description
+        bigint created_by FK
+    }

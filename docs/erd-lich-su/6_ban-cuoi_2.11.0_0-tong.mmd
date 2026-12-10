@@ -1,0 +1,187 @@
+%% ERD — tổng quan 29 bảng (chỉ khóa). Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    companies |o--o{ departments : "company_id"
+    users |o--o{ departments : "manager_id"
+    departments |o--o{ departments : "parent_id"
+    departments |o--o{ positions : "department_id"
+    companies |o--o{ users : "company_id"
+    departments |o--o{ users : "department_id"
+    users |o--o{ users : "manager_id"
+    positions |o--o{ users : "position_id"
+    shifts |o--o{ users : "shift_id"
+    roles ||--o{ user_role : "role_id"
+    users ||--o{ user_role : "user_id"
+    permissions ||--o{ permission_role : "permission_id"
+    roles ||--o{ permission_role : "role_id"
+    users ||--o{ refresh_tokens : "user_id"
+    users ||--o{ bank_accounts : "user_id"
+    users ||--o{ educations : "user_id"
+    users ||--o{ work_histories : "user_id"
+    users ||--o{ dependents : "user_id"
+    users ||--o{ emergency_contacts : "user_id"
+    positions |o--o{ contracts : "position_id"
+    users ||--o{ contracts : "user_id"
+    departments |o--o{ career_decisions : "new_department_id, old_department_id"
+    positions |o--o{ career_decisions : "new_position_id, old_position_id"
+    users ||--o{ career_decisions : "proposed_by, reviewed_by, user_id"
+    users |o--o{ payroll_periods : "locked_by"
+    payroll_periods ||--o{ payslips : "period_id"
+    users ||--o{ payslips : "user_id"
+    users ||--o{ rewards_disciplines : "created_by, user_id"
+    shifts |o--o{ attendances : "shift_id"
+    users ||--o{ attendances : "user_id"
+    users ||--o{ leave_balances : "user_id"
+    users ||--o{ leave_requests : "reviewed_by, user_id"
+    users |o--o{ announcements : "created_by"
+    announcements ||--o{ announcement_reads : "announcement_id"
+    users ||--o{ announcement_reads : "user_id"
+    assets ||--o{ asset_assignments : "asset_id"
+    users ||--o{ asset_assignments : "assigned_by, user_id"
+
+    companies {
+        bigint id PK
+    }
+    departments {
+        bigint id PK
+        varchar code UK
+        bigint parent_id FK
+        bigint manager_id FK
+        bigint company_id FK
+    }
+    positions {
+        bigint id PK
+        varchar code UK
+        bigint department_id FK
+    }
+    users {
+        bigint id PK
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+    }
+    roles {
+        bigint id PK
+        varchar name UK
+    }
+    user_role {
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
+    }
+    permissions {
+        bigint id PK
+        varchar api_path "UK ghép (api_path, method)"
+        varchar method "UK ghép (api_path, method)"
+    }
+    permission_role {
+        bigint role_id PK, FK "PK ghép (role_id, permission_id)"
+        bigint permission_id PK, FK "PK ghép (role_id, permission_id)"
+    }
+    refresh_tokens {
+        bigint id PK
+        varchar token_hash UK
+        bigint user_id FK
+    }
+    system_settings {
+        varchar setting_key PK
+    }
+    bank_accounts {
+        bigint id PK
+        bigint user_id FK
+    }
+    educations {
+        bigint id PK
+        bigint user_id FK
+    }
+    work_histories {
+        bigint id PK
+        bigint user_id FK
+    }
+    dependents {
+        bigint id PK
+        bigint user_id FK
+    }
+    emergency_contacts {
+        bigint id PK
+        bigint user_id FK
+    }
+    contracts {
+        bigint id PK
+        varchar contract_no UK
+        bigint user_id FK
+        bigint position_id FK
+    }
+    career_decisions {
+        bigint id PK
+        varchar decision_no UK
+        bigint user_id FK
+        bigint old_department_id FK
+        bigint new_department_id FK
+        bigint old_position_id FK
+        bigint new_position_id FK
+        bigint proposed_by FK
+        bigint reviewed_by FK
+    }
+    payroll_periods {
+        bigint id PK
+        int year "UK ghép (year, month)"
+        int month "UK ghép (year, month)"
+        bigint locked_by FK
+    }
+    payslips {
+        bigint id PK
+        bigint period_id FK "UK ghép (period_id, user_id)"
+        bigint user_id FK "UK ghép (period_id, user_id)"
+    }
+    rewards_disciplines {
+        bigint id PK
+        bigint user_id FK
+        bigint created_by FK
+    }
+    shifts {
+        bigint id PK
+        varchar code UK
+    }
+    holidays {
+        bigint id PK
+        date holiday_date UK
+    }
+    attendances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, work_date)"
+        date work_date "UK ghép (user_id, work_date)"
+        bigint shift_id FK
+    }
+    leave_balances {
+        bigint id PK
+        bigint user_id FK "UK ghép (user_id, year)"
+        int year "UK ghép (user_id, year)"
+    }
+    leave_requests {
+        bigint id PK
+        bigint reviewed_by FK
+        bigint user_id FK
+    }
+    announcements {
+        bigint id PK
+        bigint created_by FK
+    }
+    announcement_reads {
+        bigint id PK
+        bigint announcement_id FK "UK ghép (announcement_id, user_id)"
+        bigint user_id FK "UK ghép (announcement_id, user_id)"
+    }
+    assets {
+        bigint id PK
+        varchar code UK
+    }
+    asset_assignments {
+        bigint id PK
+        bigint asset_id FK
+        bigint user_id FK
+        bigint assigned_by FK
+    }

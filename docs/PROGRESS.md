@@ -39,7 +39,7 @@ Mục tiêu: thiết kế cơ sở dữ liệu, 2 giao diện cho nhân viên v�
 - [x] Hibernate chuyển từ `ddl-auto: update` sang `validate`: không còn tự sửa bảng, entity lệch bảng thì backend báo lỗi ngay khi khởi động
 - [x] Cơ sở dữ liệu cũ được baseline ở version 1 (không chạy lại V1, không mất dữ liệu)
 - [x] Test chạy Flyway trên H2 rồi kiểm tra entity khớp bảng; đã thử trên MySQL với cơ sở dữ liệu trống và cơ sở dữ liệu có sẵn dữ liệu
-- [x] Hình ERD 9 bảng (khóa chính, khóa ngoại, bản số) trong `docs/erd.png`, nguồn `docs/erd.mmd`, nhúng vào `docs/DATABASE.md`
+- [x] Hình ERD 9 bảng (khóa chính, khóa ngoại, bản số), nhúng vào `docs/DATABASE.md` — nay đã thay bằng ERD V3 (`docs/erd-v3.png` và 5 hình chi tiết, bản 2.11.0); hình cũ lưu ở `docs/erd-lich-su/3_ban-2.2.0_9-bang.png`
 
 ### Bản 2.2.0 — chỉ quản trị viên cấp tài khoản
 - [x] Bỏ tự đăng ký (`POST /api/auth/register`, trang `/register`): người ngoài không tự tạo tài khoản để xem danh bạ được nữa. Quản trị viên tạo tài khoản ở `/admin/users` (email, họ tên, mật khẩu, vai trò, công ty); không chọn vai trò thì tài khoản nhận vai trò `USER`

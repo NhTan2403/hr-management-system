@@ -1,0 +1,12 @@
+%% Giai đoạn 1 — bản MVP (commit fc09a99, 10/11/2026): một bảng employees.
+%% Vẽ lại từ tài liệu tại thời điểm đó (docs/DATABASE.md và entity Employee của commit fc09a99); lúc đó chưa có hình ERD.
+erDiagram
+    employees {
+        bigint id PK "AUTO_INCREMENT"
+        varchar employee_code UK "NOT NULL, 20 ký tự"
+        varchar full_name "NOT NULL"
+        varchar email "NOT NULL"
+        varchar department "NOT NULL; tên phòng ban gõ tay"
+        varchar position "chức danh gõ tay"
+        date hire_date "ngày vào làm"
+    }

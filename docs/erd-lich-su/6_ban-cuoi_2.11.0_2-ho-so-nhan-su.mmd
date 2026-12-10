@@ -1,0 +1,63 @@
+%% ERD — Hồ sơ nhân sự (bảng con của users). Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    users ||--o{ bank_accounts : "user_id"
+    users ||--o{ educations : "user_id"
+    users ||--o{ work_histories : "user_id"
+    users ||--o{ dependents : "user_id"
+    users ||--o{ emergency_contacts : "user_id"
+
+    users {
+        bigint id PK
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+    }
+    bank_accounts {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar bank_name "NOT NULL"
+        varchar account_number "NOT NULL"
+        varchar account_holder
+        varchar branch
+        boolean is_primary "NOT NULL; tài khoản nhận lương"
+    }
+    educations {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar school "NOT NULL"
+        varchar major
+        varchar degree
+        int from_year
+        int to_year
+    }
+    work_histories {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar company_name "NOT NULL"
+        varchar position
+        date from_date
+        date to_date
+        varchar description
+    }
+    dependents {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar relationship "NOT NULL"
+        date date_of_birth
+        varchar id_number
+        boolean tax_deduction "NOT NULL; giảm trừ gia cảnh"
+    }
+    emergency_contacts {
+        bigint id PK
+        bigint user_id FK "NOT NULL"
+        varchar full_name "NOT NULL"
+        varchar relationship
+        varchar phone "NOT NULL"
+        varchar address
+    }

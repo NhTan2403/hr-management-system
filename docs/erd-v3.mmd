@@ -1,79 +1,81 @@
-%% ERD bản 3.0 — tổng quan (chỉ khóa). Xem docs/DESIGN_V3.md. Bảng đánh dấu (xem hình khác) chỉ ghi khóa.
-%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -w 3000 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false}})
+%% ERD — tổng quan 29 bảng (chỉ khóa). Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
 erDiagram
     companies |o--o{ departments : "company_id"
-    departments |o--o{ departments : "parent_id"
     users |o--o{ departments : "manager_id"
+    departments |o--o{ departments : "parent_id"
     departments |o--o{ positions : "department_id"
     companies |o--o{ users : "company_id"
     departments |o--o{ users : "department_id"
-    positions |o--o{ users : "position_id"
     users |o--o{ users : "manager_id"
+    positions |o--o{ users : "position_id"
     shifts |o--o{ users : "shift_id"
-    users ||--o{ user_role : "user_id"
     roles ||--o{ user_role : "role_id"
-    roles ||--o{ permission_role : "role_id"
+    users ||--o{ user_role : "user_id"
     permissions ||--o{ permission_role : "permission_id"
+    roles ||--o{ permission_role : "role_id"
     users ||--o{ refresh_tokens : "user_id"
     users ||--o{ bank_accounts : "user_id"
     users ||--o{ educations : "user_id"
     users ||--o{ work_histories : "user_id"
     users ||--o{ dependents : "user_id"
     users ||--o{ emergency_contacts : "user_id"
-    users ||--o{ contracts : "user_id"
     positions |o--o{ contracts : "position_id"
-    users ||--o{ career_decisions : "user_id, proposed_by, reviewed_by"
-    departments |o--o{ career_decisions : "old_/new_department_id"
-    positions |o--o{ career_decisions : "old_/new_position_id"
+    users ||--o{ contracts : "user_id"
+    departments |o--o{ career_decisions : "new_department_id, old_department_id"
+    positions |o--o{ career_decisions : "new_position_id, old_position_id"
+    users ||--o{ career_decisions : "proposed_by, reviewed_by, user_id"
     users |o--o{ payroll_periods : "locked_by"
     payroll_periods ||--o{ payslips : "period_id"
     users ||--o{ payslips : "user_id"
-    users ||--o{ rewards_disciplines : "user_id, created_by"
-    users ||--o{ attendances : "user_id"
+    users ||--o{ rewards_disciplines : "created_by, user_id"
     shifts |o--o{ attendances : "shift_id"
+    users ||--o{ attendances : "user_id"
     users ||--o{ leave_balances : "user_id"
-    users ||--o{ leave_requests : "user_id, reviewed_by"
-    users ||--o{ announcements : "created_by"
+    users ||--o{ leave_requests : "reviewed_by, user_id"
+    users |o--o{ announcements : "created_by"
+    announcements ||--o{ announcement_reads : "announcement_id"
+    users ||--o{ announcement_reads : "user_id"
     assets ||--o{ asset_assignments : "asset_id"
-    users ||--o{ asset_assignments : "user_id"
+    users ||--o{ asset_assignments : "assigned_by, user_id"
 
     companies {
         bigint id PK
     }
     departments {
         bigint id PK
-        varchar code UK "NOT NULL"
-        bigint parent_id FK "phòng cha, NULL = cấp cao nhất"
-        bigint manager_id FK "trưởng phòng, NULL được"
+        varchar code UK
+        bigint parent_id FK
+        bigint manager_id FK
         bigint company_id FK
     }
     positions {
         bigint id PK
-        varchar code UK "NOT NULL"
-        bigint department_id FK "NULL = dùng chung"
+        varchar code UK
+        bigint department_id FK
     }
     users {
         bigint id PK
-        varchar employee_code UK "mã nhân viên"
-        varchar email UK "NOT NULL, đăng nhập"
-        bigint company_id FK "theo phòng ban"
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
         bigint department_id FK
-        bigint position_id FK "bản sao hiện hành"
-        bigint manager_id FK "quản lý trực tiếp"
-        bigint shift_id FK "ca mặc định"
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
     }
     roles {
         bigint id PK
-        varchar name UK "NOT NULL"
+        varchar name UK
+    }
+    user_role {
+        bigint user_id PK, FK "PK ghép (user_id, role_id)"
+        bigint role_id PK, FK "PK ghép (user_id, role_id)"
     }
     permissions {
         bigint id PK
         varchar api_path "UK ghép (api_path, method)"
         varchar method "UK ghép (api_path, method)"
-    }
-    user_role {
-        bigint user_id PK, FK "PK ghép (user_id, role_id)"
-        bigint role_id PK, FK "PK ghép (user_id, role_id)"
     }
     permission_role {
         bigint role_id PK, FK "PK ghép (role_id, permission_id)"
@@ -81,44 +83,47 @@ erDiagram
     }
     refresh_tokens {
         bigint id PK
-        varchar token_hash UK "SHA-256"
-        bigint user_id FK "NOT NULL"
+        varchar token_hash UK
+        bigint user_id FK
+    }
+    system_settings {
+        varchar setting_key PK
     }
     bank_accounts {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
     }
     educations {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
     }
     work_histories {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
     }
     dependents {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
     }
     emergency_contacts {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
     }
     contracts {
         bigint id PK
-        varchar contract_no UK "NOT NULL"
-        bigint user_id FK "NOT NULL"
+        varchar contract_no UK
+        bigint user_id FK
         bigint position_id FK
     }
     career_decisions {
         bigint id PK
-        varchar decision_no UK "cấp khi duyệt"
-        bigint user_id FK "người được quyết định"
-        bigint old_department_id FK "chụp lúc tạo"
+        varchar decision_no UK
+        bigint user_id FK
+        bigint old_department_id FK
         bigint new_department_id FK
-        bigint old_position_id FK "chụp lúc tạo"
+        bigint old_position_id FK
         bigint new_position_id FK
-        bigint proposed_by FK "NOT NULL"
+        bigint proposed_by FK
         bigint reviewed_by FK
     }
     payroll_periods {
@@ -134,12 +139,12 @@ erDiagram
     }
     rewards_disciplines {
         bigint id PK
-        bigint user_id FK "NOT NULL"
+        bigint user_id FK
         bigint created_by FK
     }
     shifts {
         bigint id PK
-        varchar code UK "NOT NULL"
+        varchar code UK
     }
     holidays {
         bigint id PK
@@ -158,19 +163,25 @@ erDiagram
     }
     leave_requests {
         bigint id PK
-        bigint user_id FK "người gửi"
         bigint reviewed_by FK
+        bigint user_id FK
     }
     announcements {
         bigint id PK
         bigint created_by FK
     }
+    announcement_reads {
+        bigint id PK
+        bigint announcement_id FK "UK ghép (announcement_id, user_id)"
+        bigint user_id FK "UK ghép (announcement_id, user_id)"
+    }
     assets {
         bigint id PK
-        varchar code UK "NOT NULL"
+        varchar code UK
     }
     asset_assignments {
         bigint id PK
-        bigint asset_id FK "NOT NULL"
-        bigint user_id FK "NOT NULL"
+        bigint asset_id FK
+        bigint user_id FK
+        bigint assigned_by FK
     }

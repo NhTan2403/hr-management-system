@@ -1,0 +1,73 @@
+%% ERD — Chấm công, nghỉ phép. Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
+erDiagram
+    shifts |o--o{ users : "shift_id"
+    shifts |o--o{ attendances : "shift_id"
+    users ||--o{ attendances : "user_id"
+    users ||--o{ leave_balances : "user_id"
+    users ||--o{ leave_requests : "reviewed_by, user_id"
+
+    users {
+        bigint id PK
+        varchar email UK
+        bigint company_id FK
+        varchar employee_code UK
+        bigint department_id FK
+        bigint position_id FK
+        bigint manager_id FK
+        bigint shift_id FK
+    }
+    shifts {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        varchar code UK "NOT NULL"
+        varchar name "NOT NULL"
+        time start_time "NOT NULL"
+        time end_time "NOT NULL"
+        int break_minutes "NOT NULL"
+        int late_grace_minutes "NOT NULL; cho phép trễ"
+    }
+    holidays {
+        bigint id PK
+        date holiday_date UK "NOT NULL"
+        varchar name "NOT NULL"
+    }
+    attendances {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        bigint user_id FK "NOT NULL; UK ghép (user_id, work_date)"
+        date work_date "NOT NULL; UK ghép (user_id, work_date)"
+        bigint shift_id FK
+        datetime check_in
+        datetime check_out
+        int late_minutes "NOT NULL"
+        int early_minutes "NOT NULL"
+        decimal work_value "NOT NULL; 1 / 0,5 / 0"
+        varchar note
+    }
+    leave_balances {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        bigint user_id FK "NOT NULL; UK ghép (user_id, year)"
+        int year "NOT NULL; UK ghép (user_id, year)"
+        decimal entitled_days "NOT NULL; chỉ phép năm"
+        decimal used_days "NOT NULL"
+    }
+    leave_requests {
+        bigint id PK
+        datetime created_at "NOT NULL"
+        datetime updated_at "NOT NULL"
+        date end_date "NOT NULL"
+        varchar reason "NOT NULL"
+        varchar review_note
+        datetime reviewed_at
+        date start_date "NOT NULL"
+        enum status "NOT NULL; APPROVED, PENDING, REJECTED"
+        enum type "NOT NULL; ANNUAL, SICK, UNPAID"
+        bigint reviewed_by FK
+        bigint user_id FK "NOT NULL; người gửi"
+        decimal working_days "không tính T7, CN, lễ"
+    }

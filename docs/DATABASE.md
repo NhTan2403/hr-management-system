@@ -20,11 +20,13 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 
 ## Sơ đồ quan hệ
 
-Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm ở `docs/DESIGN_V3.md` mục 3:
+Hình sinh từ schema thật sau migration V1–V12 (29 bảng, chỉ khóa); giải thích ký hiệu ở `docs/DESIGN_V3.md` mục 3:
 
 ![ERD tổng quan](erd-v3.png)
 
-Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
+Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-phan-quyen.png` (tổ chức, tài khoản, phân quyền, cấu hình), `erd-v3-2-ho-so-nhan-su.png`, `erd-v3-3-hop-dong-luong.png`, `erd-v3-4-cham-cong-phep.png`, `erd-v3-5-thong-bao-tai-san.png`. Nguồn: các file `.mmd` cùng tên.
+
+ERD các giai đoạn trước (từ bản 1 bảng tới bản cuối, kèm lý do thay đổi): [`docs/erd-lich-su/`](erd-lich-su/README.md).
 
 **Đang có trong cơ sở dữ liệu (sau V12): 29 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `assets`, `asset_assignments`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 

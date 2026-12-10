@@ -8,7 +8,7 @@ Thiết kế cơ sở dữ liệu và chức năng cho bản 3.0. Đây là thi�
 - **Tổ chức:** phòng ban dạng cây có trưởng phòng (`departments`), vị trí công việc có khung lương (`positions`).
 - **Thêm vai trò `MANAGER`** (Trưởng phòng). Vẫn giữ phân quyền động (vai trò ↔ quyền theo phương thức + đường dẫn) và bảng nối `user_role`.
 - **Phạm vi dữ liệu:** người có quyền nhưng không phải Phòng nhân sự / Quản trị viên chỉ thấy và xử lý nhân viên thuộc phòng mình quản lý (kể cả phòng con) — dùng cho Trưởng phòng.
-- Từ 9 bảng lên **27 bảng**.
+- Từ 9 bảng lên **29 bảng** (bản 2.11.0: 27 bảng theo thiết kế, thêm `system_settings` (V7) và `announcement_reads` (V11)).
 
 ## 2. Tác nhân
 
@@ -23,23 +23,27 @@ Thiết kế cơ sở dữ liệu và chức năng cho bản 3.0. Đây là thi�
 
 Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều. `PK` khóa chính, `FK` khóa ngoại, `UK` duy nhất một cột. **Khóa duy nhất ghép nhiều cột** ghi ở cột ghi chú dạng `UK ghép (a, b)` — hai cột chỉ duy nhất khi đi cùng nhau, từng cột riêng thì được trùng.
 
-**Hình tổng** — 27 bảng, chỉ khóa (PK, FK, UK):
+**Hình tổng** — 29 bảng, chỉ khóa (PK, FK, UK):
 
 ![ERD tổng bản 3.0](erd-v3.png)
 
-**Hình chi tiết** — đủ mọi cột:
+**Hình chi tiết** — đủ mọi cột (bảng của nhóm khác chỉ ghi khóa):
 
-1. Tổ chức và nhân sự — công ty, phòng ban, vị trí, nhân viên, vai trò, quyền, phiên đăng nhập, 5 bảng con của hồ sơ.
-2. Hợp đồng, sự nghiệp, lương — hợp đồng, quyết định, kỳ lương, phiếu lương, khen thưởng / vi phạm.
-3. Chấm công, nghỉ phép, khác — ca, ngày lễ, chấm công, quỹ phép, đơn nghỉ, thông báo, tài sản.
+1. Tổ chức, tài khoản, phân quyền, cấu hình — công ty, phòng ban, vị trí, nhân viên, vai trò, quyền, phiên đăng nhập, cài đặt hệ thống.
+2. Hồ sơ nhân sự — 5 bảng con của hồ sơ (ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp).
+3. Hợp đồng, quyết định, lương, khen thưởng — hợp đồng, quyết định, kỳ lương, phiếu lương, khen thưởng / vi phạm.
+4. Chấm công, nghỉ phép — ca, ngày lễ, chấm công, quỹ phép, đơn nghỉ.
+5. Nội quy – thông báo, tài sản — bài đăng, xác nhận đã đọc, tài sản, cấp phát.
 
-![ERD chi tiết 1: Tổ chức và nhân sự](erd-v3-1-to-chuc-nhan-su.png)
-![ERD chi tiết 2: Hợp đồng, sự nghiệp, lương](erd-v3-2-hop-dong-luong.png)
-![ERD chi tiết 3: Chấm công, nghỉ phép, khác](erd-v3-3-cham-cong-phep.png)
+![ERD chi tiết 1: Tổ chức, tài khoản, phân quyền](erd-v3-1-to-chuc-phan-quyen.png)
+![ERD chi tiết 2: Hồ sơ nhân sự](erd-v3-2-ho-so-nhan-su.png)
+![ERD chi tiết 3: Hợp đồng, quyết định, lương](erd-v3-3-hop-dong-luong.png)
+![ERD chi tiết 4: Chấm công, nghỉ phép](erd-v3-4-cham-cong-phep.png)
+![ERD chi tiết 5: Nội quy – thông báo, tài sản](erd-v3-5-thong-bao-tai-san.png)
 
-Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`.
+Các hình sinh từ schema thật của cơ sở dữ liệu sau migration V1–V12 (bản 2.11.0): cột, kiểu, khóa, NOT NULL lấy từ `information_schema`, không chép từ thiết kế. Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`. ERD các giai đoạn trước, gồm bản đầu và bản sửa của thiết kế 3.0: [`erd-lich-su/`](erd-lich-su/README.md).
 
-**Khóa duy nhất ghép:** `permissions (api_path, method)` · `attendances (user_id, work_date)` · `leave_balances (user_id, year)` · `payroll_periods (year, month)` · `payslips (period_id, user_id)`. Khóa chính ghép: `user_role (user_id, role_id)`, `permission_role (role_id, permission_id)`.
+**Khóa duy nhất ghép:** `permissions (api_path, method)` · `attendances (user_id, work_date)` · `leave_balances (user_id, year)` · `payroll_periods (year, month)` · `payslips (period_id, user_id)` · `announcement_reads (announcement_id, user_id)`. Khóa chính ghép: `user_role (user_id, role_id)`, `permission_role (role_id, permission_id)`.
 
 ### Quan hệ và bản số
 
@@ -69,12 +73,15 @@ Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`.
 | users – leave_requests (người gửi / người duyệt) | 1 / 0..1 – 0..N | `user_id`, `reviewed_by` |
 | payroll_periods – payslips | 1 – 0..N | `payslips.period_id` |
 | users – payslips | 1 – 0..N (mỗi người mỗi kỳ 1 phiếu) | `payslips.user_id` |
-| users – rewards_disciplines | 1 – 0..N | `rewards_disciplines.user_id` |
-| users – announcements (người đăng) | 1 – 0..N | `announcements.created_by` |
+| users – payroll_periods (người chốt) | 0..1 – 0..N | `payroll_periods.locked_by` |
+| users – rewards_disciplines (người được ghi / người ghi) | 1 / 0..1 – 0..N | `user_id`, `created_by` |
+| users – announcements (người đăng) | 0..1 – 0..N | `announcements.created_by` |
+| announcements – announcement_reads | 1 – 0..N | `announcement_reads.announcement_id` |
+| users – announcement_reads | 1 – 0..N (mỗi người một lượt mỗi bài) | `announcement_reads.user_id` |
 | assets – asset_assignments | 1 – 0..N | `asset_assignments.asset_id` |
-| users – asset_assignments | 1 – 0..N | `asset_assignments.user_id` |
+| users – asset_assignments (người giữ / người cấp) | 1 / 0..1 – 0..N | `user_id`, `assigned_by` |
 
-`holidays` đứng riêng (danh mục ngày lễ).
+`holidays` (danh mục ngày lễ) và `system_settings` (cấu hình hệ thống dạng khóa – giá trị) đứng riêng, không có khóa ngoại.
 
 ## 4. Bảng và cột
 
@@ -106,8 +113,10 @@ Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at
 | payslips | PHIEULUONG | M7 |
 | rewards_disciplines | KHENTHUONG_KYLUAT | M8 |
 | announcements | THONGBAO | M9 |
+| announcement_reads | XACNHAN_DADOC | M9 |
 | assets | TAISAN | M11 |
 | asset_assignments | CAPPHAT_TAISAN | M11 |
+| system_settings | CAIDAT_HETHONG | — |
 
 ### M1 — Tổ chức
 
@@ -267,17 +276,21 @@ Mức giảm trừ gia cảnh và biểu thuế đặt trong cấu hình (`appli
 
 ### M9 — Nội quy, chính sách, thông báo
 
-**announcements** — `title` NOT NULL, `content TEXT`, `category ENUM(REGULATION, POLICY, NOTICE)`, `pinned BOOLEAN`, `published_at DATETIME`, `created_by` FK → users, (+ thời điểm).
+**announcements** — `title` NOT NULL, `content TEXT`, `category ENUM(REGULATION, POLICY, NOTICE)`, `pinned BOOLEAN`, `published_at DATETIME` (trống = nháp, tương lai = hẹn giờ), `effective_date DATE` (nội quy, chính sách), `created_by` FK → users, (+ thời điểm).
+
+**announcement_reads** (thêm khi làm, V11) — `announcement_id` FK, `user_id` FK, `read_at DATETIME`; duy nhất (`announcement_id`, `user_id`). Ghi nhận nhân viên đã đọc nội quy / thông báo.
 
 ### M11 — Tài sản cấp phát
 
-**assets** — `code` UNIQUE, `name`, `category` (Laptop, Điện thoại, Thẻ…), `serial_no`, `purchase_date`, `value BIGINT`, `status ENUM(AVAILABLE, ASSIGNED, BROKEN, LOST)`, (+ thời điểm).
+**assets** — `code` UNIQUE, `name`, `category` (Laptop, Điện thoại, Thẻ…), `serial_no`, `purchase_date`, `purchase_value BIGINT` (nguyên giá; thiết kế ban đầu đặt tên `value`, đổi vì trùng từ khóa), `status ENUM(AVAILABLE, ASSIGNED, BROKEN, LOST)`, `note`, (+ thời điểm).
 
-**asset_assignments** — `asset_id` FK, `user_id` FK, `assigned_date DATE NOT NULL`, `returned_date DATE`, `note`. Mỗi tài sản tại một thời điểm có tối đa một dòng chưa thu hồi.
+**asset_assignments** — `asset_id` FK, `user_id` FK, `assigned_date DATE NOT NULL`, `returned_date DATE`, `return_condition ENUM(GOOD, BROKEN, LOST)`, `note`, `assigned_by` FK → users, (+ thời điểm). Mỗi tài sản tại một thời điểm có tối đa một dòng chưa thu hồi.
 
 ### Giữ nguyên
 
 `roles`, `permissions`, `user_role`, `permission_role`, `refresh_tokens` như bản 2.2.0.
+
+**system_settings** (thêm khi làm, V7) — `setting_key VARCHAR(100)` PK, `setting_value VARCHAR(255)` NOT NULL, `updated_at`. Cấu hình hệ thống dạng khóa – giá trị; hiện dùng để mỗi giá trị đặt lại mật khẩu quản trị chỉ áp dụng một lần (lưu chuỗi băm).
 
 ## 5a. Quy tắc toàn vẹn dữ liệu
 
