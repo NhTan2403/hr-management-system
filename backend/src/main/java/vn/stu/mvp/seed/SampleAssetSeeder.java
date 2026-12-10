@@ -2,6 +2,7 @@ package vn.stu.mvp.seed;
 
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,11 +40,16 @@ public class SampleAssetSeeder {
 
     @Transactional
     public void seed() {
-        if (assets.count() > 0) return;
         Map<String, User> p = new HashMap<>();
         users.findAll().stream().filter(u -> u.getEmail().endsWith("@saomai.vn") && u.getEmployeeCode() != null)
                 .forEach(u -> p.put(u.getEmployeeCode(), u));
         if (p.isEmpty()) return;
+        // Mã tài sản mẫu đã có: đã chạy rồi, hoặc trùng tài sản thật → bỏ qua cả gói
+        List<String> taken = CODES.stream().filter(assets::existsByCodeIgnoreCase).toList();
+        if (!taken.isEmpty()) {
+            if (taken.size() < CODES.size()) log.warn("Bỏ qua gói tài sản mẫu vì trùng mã tài sản đang có: {}", String.join(", ", taken));
+            return;
+        }
         User hr = p.get("NV002");
         LocalDate today = ContractService.today();
         LocalDate bought = today.minusMonths(18).withDayOfMonth(10);
@@ -77,8 +83,11 @@ public class SampleAssetSeeder {
         give(th1, p.get("NV019"), bought.plusDays(5), null, null, null, hr);
         give(th2, p.get("NV026"), bought.plusDays(20), today.minusMonths(2), ReturnCondition.LOST, "Báo mất thẻ", hr);
         // MH-002, DT-002, TH-003 trong kho
-        log.info("Đã thêm {} tài sản mẫu, {} lần cấp phát", assets.count(), assignments.count());
+        log.info("Đã thêm {} tài sản mẫu", CODES.size());
     }
+
+    static final List<String> CODES = List.of("LT-001", "LT-002", "LT-003", "LT-004", "LT-005", "LT-006", "MH-001", "MH-002",
+            "DT-001", "DT-002", "TH-001", "TH-002", "TH-003");
 
     private Asset asset(String code, String name, String category, String serial, LocalDate purchase, long value) {
         Asset a = new Asset();

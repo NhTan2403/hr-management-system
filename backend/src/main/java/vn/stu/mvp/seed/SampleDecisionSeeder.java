@@ -41,7 +41,8 @@ public class SampleDecisionSeeder {
     private final ContractRepository contracts;
     private final DepartmentRepository departments;
     private final PositionRepository positions;
-    private int number;
+    /** Số quyết định cuối đã cấp theo tiền tố năm (QD2026-): nối tiếp số đang có, không trùng số thật. */
+    private final Map<String, Integer> numbers = new HashMap<>();
 
     public SampleDecisionSeeder(CareerDecisionRepository decisions, UserRepository users, ContractRepository contracts,
                                 DepartmentRepository departments, PositionRepository positions) {
@@ -54,17 +55,18 @@ public class SampleDecisionSeeder {
 
     @Transactional
     public void seed() {
-        if (decisions.count() > 0) return;
         Map<String, User> p = new HashMap<>();
         users.findAll().stream().filter(u -> u.getEmail().endsWith(EMAIL_DOMAIN) && u.getEmployeeCode() != null)
                 .forEach(u -> p.put(u.getEmployeeCode(), u));
         if (p.isEmpty()) return;
+        // Chỉ xét quyết định của nhân sự mẫu
+        if (p.values().stream().anyMatch(u -> !decisions.findByUserIdOrderByEffectiveDateDescIdDesc(u.getId()).isEmpty())) return;
         LocalDate today = ContractService.today();
         Map<String, Department> dept = new HashMap<>();
         departments.findAll().forEach(d -> dept.put(d.getCode(), d));
         Map<String, Position> pos = new HashMap<>();
         positions.findAll().forEach(x -> pos.put(x.getCode(), x));
-        number = 0;
+        numbers.clear();
         int n = 0;
 
         // Đã áp dụng: tăng lương giữa kỳ hợp đồng (hồ sơ đổi lương theo quyết định)
@@ -149,7 +151,15 @@ public class SampleDecisionSeeder {
     }
 
     private void review(CareerDecision c, User reviewer, LocalDate day) {
-        c.setDecisionNo("QD" + day.getYear() + "-" + String.format("%04d", ++number));
+        String prefix = "QD" + day.getYear() + "-";
+        int n = numbers.computeIfAbsent(prefix, x -> decisions.maxNumber(prefix + "%")
+                .map(s -> Integer.parseInt(s.substring(prefix.length()))).orElse(0));
+        String no;
+        do {
+            no = prefix + String.format("%04d", ++n);
+        } while (decisions.existsByDecisionNo(no));
+        numbers.put(prefix, n);
+        c.setDecisionNo(no);
         c.setReviewedBy(reviewer);
         c.setReviewedAt(at(day));
         c.setReviewNote("Đồng ý");

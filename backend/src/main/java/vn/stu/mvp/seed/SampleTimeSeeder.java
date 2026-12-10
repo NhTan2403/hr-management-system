@@ -70,9 +70,11 @@ public class SampleTimeSeeder {
     private final LeaveRequestRepository leaves;
     private final UserRepository users;
     private final WorkCalendar calendar;
+    private final DemoScope demo;
 
     public SampleTimeSeeder(ShiftRepository shifts, HolidayRepository holidays, AttendanceRepository attendances,
-                            LeaveRequestRepository leaves, UserRepository users, WorkCalendar calendar) {
+                            LeaveRequestRepository leaves, UserRepository users, WorkCalendar calendar, DemoScope demo) {
+        this.demo = demo;
         this.shifts = shifts;
         this.holidays = holidays;
         this.attendances = attendances;
@@ -83,19 +85,18 @@ public class SampleTimeSeeder {
 
     @Transactional
     public void seed() {
-        if (attendances.count() > 0) return;
-        Map<String, User> people = new HashMap<>();
-        users.findAll().stream().filter(u -> u.getEmail().endsWith(EMAIL_DOMAIN) && u.getEmployeeCode() != null)
-                .forEach(u -> people.put(u.getEmployeeCode(), u));
+        Map<String, User> people = demo.people();
         if (people.isEmpty()) return;
+        // Chỉ xét chấm công / đơn nghỉ của nhân sự mẫu: có dữ liệu thật vẫn thêm được, chạy lại không thêm trùng
+        if (demo.anyOf("Attendance", "user", people.values()) || demo.anyOf("LeaveRequest", "user", people.values())) return;
 
-        if (holidays.count() == 0) {
-            for (String[] h : HOLIDAYS) {
-                Holiday holiday = new Holiday();
-                holiday.setHolidayDate(LocalDate.parse(h[0]));
-                holiday.setName(h[1]);
-                holidays.save(holiday);
-            }
+        // Ngày lễ: chỉ thêm ngày chưa có (không sửa ngày lễ đang có)
+        for (String[] h : HOLIDAYS) {
+            if (holidays.existsByHolidayDate(LocalDate.parse(h[0]))) continue;
+            Holiday holiday = new Holiday();
+            holiday.setHolidayDate(LocalDate.parse(h[0]));
+            holiday.setName(h[1]);
+            holidays.save(holiday);
         }
         Shift office = shifts.findFirstByOrderByIdAsc().orElseThrow();
         Shift early = shift("SOM", "Ca sớm (kinh doanh)", LocalTime.of(7, 0), LocalTime.of(16, 0), 60, 10);
@@ -111,7 +112,10 @@ public class SampleTimeSeeder {
         log.info("Đã thêm dữ liệu mẫu chấm công ({} ngày công) và {} đơn nghỉ", days, leaveCount);
     }
 
+    /** Ca mẫu; mã đã có thì dùng ca đang có, không sửa. */
     private Shift shift(String code, String name, LocalTime start, LocalTime end, int breakMin, int grace) {
+        var existing = shifts.findAll().stream().filter(x -> x.getCode().equalsIgnoreCase(code)).findFirst();
+        if (existing.isPresent()) return existing.get();
         Shift s = new Shift();
         s.setCode(code);
         s.setName(name);

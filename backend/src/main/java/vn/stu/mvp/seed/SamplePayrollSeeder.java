@@ -34,10 +34,14 @@ public class SamplePayrollSeeder {
 
     @Transactional
     public void seed() {
-        if (periods.count() > 0) return;
         Long hrHead = users.findByEmail("maianh.tran@saomai.vn").map(u -> u.getId()).orElse(null);
         if (hrHead == null) return;
         YearMonth last = YearMonth.from(ContractService.today()).minusMonths(1);
+        // Đã có kỳ lương tháng trước (thật hoặc mẫu) thì không tạo, không sửa
+        if (periods.existsByYearAndMonth(last.getYear(), last.getMonthValue())) {
+            log.info("Đã có kỳ lương tháng {}/{}: bỏ qua kỳ lương mẫu", last.getMonthValue(), last.getYear());
+            return;
+        }
         PeriodResponse p = payroll.create(new CreateRequest(last.getYear(), last.getMonthValue()));
         payroll.lock(p.id(), hrHead);
         log.info("Đã thêm kỳ lương mẫu tháng {}/{} ({} phiếu lương, đã chốt)", last.getMonthValue(), last.getYear(), p.headcount());

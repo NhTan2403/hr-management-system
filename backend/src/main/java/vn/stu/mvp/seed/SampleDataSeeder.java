@@ -172,6 +172,12 @@ public class SampleDataSeeder {
     @Transactional
     public void seed() {
         if (users.findAll().stream().anyMatch(u -> u.getEmail().endsWith(EMAIL_DOMAIN))) return;
+        List<String> conflicts = conflicts();
+        if (!conflicts.isEmpty()) {
+            log.warn("Bỏ qua gói dữ liệu mẫu tổ chức – nhân sự (và các gói phụ thuộc) vì trùng với dữ liệu đang có: {}",
+                    String.join(", ", conflicts));
+            return;
+        }
         Company main = companies.save(company(COMPANY_NAME, "Phát triển phần mềm quản trị doanh nghiệp",
                 "Số 180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh"));
         companies.save(company("Công ty TNHH Sao Mai Hà Nội", "Chi nhánh kinh doanh khu vực phía Bắc",
@@ -315,6 +321,21 @@ public class SampleDataSeeder {
         log.info("Đã thêm dữ liệu mẫu: {} nhân sự, {} phòng ban, {} vị trí", PEOPLE.length, DEPARTMENTS.length, POSITIONS.length);
     }
 
+    /** Mã phòng ban, mã vị trí, mã nhân viên, email, tên công ty của dữ liệu mẫu đã có trong cơ sở dữ liệu. */
+    List<String> conflicts() {
+        List<String> found = new java.util.ArrayList<>();
+        for (String[] d : DEPARTMENTS) if (departments.existsByCodeIgnoreCase(d[0])) found.add("phòng ban " + d[0]);
+        for (Object[] p : POSITIONS) if (positions.existsByCodeIgnoreCase((String) p[0])) found.add("vị trí " + p[0]);
+        for (Person p : PEOPLE) {
+            if (users.existsByEmployeeCodeIgnoreCase(p.code())) found.add("mã nhân viên " + p.code());
+            if (users.existsByEmail(p.email() + EMAIL_DOMAIN)) found.add("email " + p.email() + EMAIL_DOMAIN);
+        }
+        for (String name : List.of(COMPANY_NAME, "Công ty TNHH Sao Mai Hà Nội")) {
+            if (companies.findAll().stream().anyMatch(c -> c.getName().equalsIgnoreCase(name))) found.add("công ty " + name);
+        }
+        return found;
+    }
+
     /**
      * Hợp đồng mẫu (chỉ thêm khi bảng hợp đồng còn trống, kể cả trên cơ sở dữ liệu đã có nhân sự mẫu từ trước).
      * Mỗi nhân viên chính thức: thử việc 2 tháng (hết hạn) → xác định thời hạn 24 tháng → không xác định thời hạn.
@@ -323,11 +344,12 @@ public class SampleDataSeeder {
      */
     @Transactional
     public void seedContracts() {
-        if (contracts.count() > 0) return;
         Map<String, User> people = new HashMap<>();
         users.findAll().stream().filter(u -> u.getEmail().endsWith(EMAIL_DOMAIN) && u.getEmployeeCode() != null)
                 .forEach(u -> people.put(u.getEmployeeCode(), u));
         if (people.isEmpty()) return;
+        // Chỉ xét hợp đồng của nhân sự mẫu: cơ sở dữ liệu có hợp đồng thật vẫn thêm được hợp đồng mẫu
+        if (people.values().stream().anyMatch(u -> !contracts.findByUserIdOrderByStartDateDesc(u.getId()).isEmpty())) return;
         LocalDate today = ContractService.today();
         List<Contract> all = new ArrayList<>();
         for (Person p : PEOPLE) {
@@ -381,11 +403,20 @@ public class SampleDataSeeder {
         }
         // Số hợp đồng theo năm của ngày hiệu lực, cấp theo thứ tự thời gian
         all.sort(Comparator.comparing(Contract::getStartDate));
+        // Số tiếp theo sau số lớn nhất đang có của năm đó, bỏ qua số đã dùng: không trùng số hợp đồng thật
         Map<Integer, Integer> seq = new HashMap<>();
         for (Contract c : all) {
             int year = c.getStartDate().getYear();
-            int n = seq.merge(year, 1, Integer::sum);
-            c.setContractNo("HD%d-%04d".formatted(year, n));
+            String prefix = "HD" + year + "-";
+            int n = seq.computeIfAbsent(year, y -> contracts.findTopByContractNoStartingWithOrderByContractNoDesc(prefix)
+                    .map(x -> x.getContractNo().substring(prefix.length())).filter(s -> s.matches("\\d+"))
+                    .map(Integer::parseInt).orElse(0));
+            String no;
+            do {
+                no = prefix + String.format("%04d", ++n);
+            } while (contracts.existsByContractNoIgnoreCase(no));
+            seq.put(year, n);
+            c.setContractNo(no);
         }
         contracts.saveAll(all);
         log.info("Đã thêm {} hợp đồng mẫu", all.size());

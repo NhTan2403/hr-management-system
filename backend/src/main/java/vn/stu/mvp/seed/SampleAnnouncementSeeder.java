@@ -39,11 +39,14 @@ public class SampleAnnouncementSeeder {
 
     @Transactional
     public void seed() {
-        if (announcements.count() > 0) return;
         Map<String, User> p = new HashMap<>();
         users.findAll().stream().filter(u -> u.getEmail().endsWith("@saomai.vn") && u.getEmployeeCode() != null)
                 .forEach(u -> p.put(u.getEmployeeCode(), u));
         if (p.isEmpty()) return;
+        // Chỉ xét bài do nhân sự mẫu đăng: có bài thật vẫn thêm được, chạy lại không thêm trùng
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        p.values().forEach(u -> ids.add(u.getId()));
+        if (announcements.findAll().stream().anyMatch(a -> a.getCreatedBy() != null && ids.contains(a.getCreatedBy().getId()))) return;
         User hr = p.get("NV002");
         LocalDateTime now = LocalDateTime.now(ContractService.ZONE).withSecond(0).withNano(0);
         LocalDate today = now.toLocalDate();
@@ -87,7 +90,7 @@ public class SampleAnnouncementSeeder {
         List<String> readRule = List.of("NV001", "NV002", "NV003", "NV005", "NV006", "NV008", "NV010", "NV012", "NV014", "NV019");
         readRule.forEach(code -> read(rule, p.get(code), now.minusDays(18)));
         List.of("NV002", "NV004", "NV007").forEach(code -> read(tet, p.get(code), now.minusDays(1)));
-        log.info("Đã thêm {} bài nội quy / thông báo mẫu", announcements.count());
+        log.info("Đã thêm 5 bài nội quy / thông báo mẫu");
     }
 
     private Announcement add(User by, AnnouncementCategory category, boolean pinned, LocalDateTime publishedAt,

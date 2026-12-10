@@ -14,7 +14,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import vn.stu.mvp.permission.Permission;
 import vn.stu.mvp.permission.PermissionRepository;
 import vn.stu.mvp.role.Role;
@@ -58,6 +57,7 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final String adminEmail;
     private final String adminPassword;
     private final boolean sampleDataEnabled;
+    private final org.springframework.transaction.support.TransactionTemplate tx;
 
     public DatabaseSeeder(PermissionRepository permissions, RoleRepository roles, UserRepository users,
                           PasswordEncoder passwordEncoder, SampleDataSeeder sampleData,
@@ -69,7 +69,9 @@ public class DatabaseSeeder implements ApplicationRunner {
                           @Value("${app.seed.admin-reset-password:}") String adminResetPassword,
                           @Value("${app.seed.admin-email}") String adminEmail,
                           @Value("${app.seed.admin-password:}") String adminPassword,
-                          @Value("${app.seed.sample-data:false}") boolean sampleDataEnabled) {
+                          @Value("${app.seed.sample-data:false}") boolean sampleDataEnabled,
+                          org.springframework.transaction.PlatformTransactionManager txManager) {
+        this.tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
         this.permissions = permissions;
         this.roles = roles;
         this.users = users;
@@ -89,9 +91,26 @@ public class DatabaseSeeder implements ApplicationRunner {
         this.sampleDataEnabled = sampleDataEnabled;
     }
 
+    /**
+     * Phần bắt buộc (quyền, vai trò, quản trị viên, ca mặc định) chạy trong một transaction. Dữ liệu mẫu chạy sau, khi
+     * phần đó đã ghi xong: mỗi gói một transaction riêng, gói lỗi không ảnh hưởng phần bắt buộc và các gói khác.
+     */
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
+        tx.executeWithoutResult(status -> seedRequired());
+        if (sampleDataEnabled) {
+            samplePackage("tổ chức – nhân sự", sampleData::seed);
+            samplePackage("hợp đồng", sampleData::seedContracts);
+            samplePackage("chấm công – nghỉ phép", sampleTime::seed);
+            samplePackage("quyết định nhân sự", sampleDecisions::seed);
+            samplePackage("khen thưởng – vi phạm", sampleRewards::seed);
+            samplePackage("kỳ lương", samplePayroll::seed);
+            samplePackage("nội quy – thông báo", sampleAnnouncements::seed);
+            samplePackage("tài sản", sampleAssets::seed);
+        }
+    }
+
+    private void seedRequired() {
         List<PermissionCatalog.Entry> catalog = PermissionCatalog.all();
         Set<String> created = seedPermissions(catalog);
         List<Permission> all = permissions.findAll();
@@ -101,15 +120,13 @@ public class DatabaseSeeder implements ApplicationRunner {
         seedAdmin();
         adminReset.apply(adminEmail, adminResetPassword);
         seedDefaultShift();
-        if (sampleDataEnabled) {
-            sampleData.seed();
-            sampleData.seedContracts();
-            sampleTime.seed();
-            sampleDecisions.seed();
-            sampleRewards.seed();
-            samplePayroll.seed();
-            sampleAnnouncements.seed();
-            sampleAssets.seed();
+    }
+
+    private static void samplePackage(String name, Runnable seed) {
+        try {
+            seed.run();
+        } catch (RuntimeException e) {
+            log.warn("Gói dữ liệu mẫu \"{}\" lỗi, đã hoàn tác gói này và bỏ qua: {}", name, e.getMessage());
         }
     }
 

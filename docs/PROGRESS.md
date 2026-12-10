@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.11.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.11.1
 
 ## Đã xong
 
@@ -84,6 +84,12 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.11.1 — Dữ liệu demo an toàn cho host
+- [x] Gói dữ liệu mẫu chỉ xét dữ liệu của nhân sự mẫu (không cần bảng trống): thêm được vào cơ sở dữ liệu đã có dữ liệu thật, không sửa / xóa dữ liệu thật, chạy lại không thêm trùng
+- [x] Kiểm tra trùng mã trước (phòng ban, vị trí, nhân viên, email, công ty, tài sản): trùng thì bỏ qua cả gói, ghi log; số hợp đồng / quyết định nối tiếp số đang có; ca, ngày lễ đã có thì dùng lại
+- [x] Phần bắt buộc (quyền, vai trò, quản trị viên) một transaction; mỗi gói mẫu một transaction riêng, gói lỗi không làm hỏng khởi động
+- [x] Chạy thử 2 lần trên cơ sở dữ liệu giả lập host (có dữ liệu thật, mã trùng có chủ ý) và 2 lần với mã phòng ban trùng; 109 test
+
 ### Bản 2.11.0 — Tài sản cấp phát (M11)
 - [x] Migration `V12`: `assets`, `asset_assignments`
 - [x] Danh mục tài sản, cấp cho nhân viên, thu hồi ghi tình trạng (tốt về kho, hỏng, mất), lịch sử cấp phát; tổng nguyên giá theo tình trạng
@@ -164,6 +170,18 @@ Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động t�
 
 ## Việc phải làm khi deploy
 
+### Bật dữ liệu demo trên host (2.11.0 trở lên)
+
+Seeder demo an toàn với dữ liệu thật: chỉ thêm, không sửa / xóa; trùng mã thì bỏ qua cả gói và ghi log; mỗi gói một transaction, gói lỗi không làm hỏng khởi động; chạy lại không thêm trùng (chi tiết: `docs/DATABASE.md`, mục dữ liệu khởi tạo, bước 4–12).
+
+1. Trước khi bật: mở trang quản trị trên host, xem mã phòng ban, vị trí, nhân viên đang có có trùng danh sách mã mẫu (`DATABASE.md` bước 4) không. Trùng thì gói tổ chức – nhân sự bị bỏ qua (cả bộ demo không vào) — đổi mã dữ liệu thật, hoặc báo để đổi mã mẫu.
+2. Render → service backend → Environment, thêm:
+   - `SEED_SAMPLE_DATA` = `true`
+   - `SAMPLE_PASSWORD` = mật khẩu chung cho các tài khoản mẫu `@saomai.vn` (tự chọn, nên dài ít nhất 8 ký tự). Không đặt thì tài khoản mẫu chưa đăng nhập được.
+3. Lưu → Render deploy lại. Xem log: các dòng "Đã thêm …" của từng gói; "Bỏ qua …" kèm lý do nếu có.
+4. Đăng nhập thử bằng tài khoản mẫu (ví dụ `maianh.tran@saomai.vn` — Phòng nhân sự, `thanh.nguyen@saomai.vn` — Giám đốc) với mật khẩu ở bước 2.
+5. Sau khi đã có dữ liệu: **nên xóa** `SEED_SAMPLE_DATA` (hoặc đặt `false`). Để `true` cũng không thêm trùng, nhưng mỗi lần khởi động lại sẽ thêm kỳ lương tháng trước khi sang tháng mới và chạy lại các bước kiểm tra. Giữ `SAMPLE_PASSWORD` nếu còn dùng tài khoản mẫu (đổi biến này **không** đổi mật khẩu tài khoản đã tạo).
+
 Từ 2.7.0 lên 2.8.0: Flyway chạy `V10` (thêm `rewards_disciplines`); tự thêm 5 quyền `REWARD` cho HR. Cách tính khấu trừ trên phiếu lương đổi (trừ sau thuế, tối đa 30%); kỳ đã chốt giữ nguyên, kỳ nháp bấm Tính lại.
 
 Từ 2.6.0 lên 2.7.0: Flyway chạy `V9` (thêm `payroll_periods`, `payslips`); tự thêm 7 quyền `PAYROLL` cho HR. Thông số lương mặc định theo quy định 2026; muốn đổi đặt biến `PAYROLL_*` (xem `application.yml`). Có `SEED_SAMPLE_DATA=true` thì thêm kỳ lương mẫu tháng trước (đã chốt) khi chưa có kỳ nào.
@@ -231,6 +249,7 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
 | 2026-12-09 | Vi phạm có tiền = bồi thường thiệt hại khấu trừ vào lương: trừ sau thuế, tối đa 30% lương thực trả; không giảm thu nhập tính thuế | Bộ luật Lao động 2019 cấm phạt tiền thay kỷ luật (Điều 127), cho khấu trừ bồi thường tối đa 30% (Điều 102, 129); thiết kế V3 để "phạt" trừ trước thuế — đã sửa theo luật |
+| 2026-12-10 | Dữ liệu mẫu xét theo nhân sự mẫu thay vì "bảng còn trống"; trùng mã thì bỏ qua cả gói | Host đã có dữ liệu thật (admin, vài nhân sự): điều kiện bảng trống làm mất gần hết bộ demo, còn chèn mã cố định thì có thể trùng và làm hỏng khởi động |
 | 2026-12-10 | Cột nguyên giá tên `purchase_value` (thiết kế V3 ghi `value`) | `value` là từ khóa của H2 dùng khi chạy test |
 | 2026-12-10 | Thu hồi ghi tình trạng tốt / hỏng / mất; bồi thường ghi riêng ở Khen thưởng & vi phạm | Không trừ tiền tự động khi hỏng / mất: phải xác định lỗi và lập biên bản theo Bộ luật Lao động |
 | 2026-12-10 | Nội quy / chính sách có xác nhận đã đọc; sửa nội dung thì xác nhận lại | Bộ luật Lao động buộc thông báo nội quy tới người lao động; lượt đọc của bản cũ không chứng minh đã biết bản mới |

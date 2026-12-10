@@ -37,11 +37,12 @@ public class SampleRewardSeeder {
 
     @Transactional
     public void seed() {
-        if (rewards.count() > 0) return;
         Map<String, User> p = new HashMap<>();
         users.findAll().stream().filter(u -> u.getEmail().endsWith("@saomai.vn") && u.getEmployeeCode() != null)
                 .forEach(u -> p.put(u.getEmployeeCode(), u));
         if (p.isEmpty()) return;
+        // Chỉ xét khen thưởng / vi phạm của nhân sự mẫu
+        if (p.values().stream().anyMatch(u -> !rewards.findByUserIdOrderByDecisionDateDescIdDesc(u.getId()).isEmpty())) return;
         User hr = p.get("NV002");
         LocalDate today = ContractService.today();
         YearMonth last = YearMonth.from(today).minusMonths(1);
