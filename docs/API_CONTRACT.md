@@ -347,7 +347,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 ```json
 {
   "totalEmployees": 27, "totalUsers": 28, "totalCompanies": 2, "totalDepartments": 10, "totalPositions": 11,
-  "totalRoles": 4, "totalPermissions": 86, "pendingLeaves": 0,
+  "totalRoles": 4, "totalPermissions": 94, "pendingLeaves": 0,
   "employeesByDepartment": [ { "id": 8, "name": "Phòng Phát triển phần mềm", "total": 5 } ]
 }
 ```
@@ -356,7 +356,7 @@ Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, s
 
 ## 9. Phiên bản — `/api/version` 🔓
 
-`GET /api/version` → `{ "version": "2.10.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
+`GET /api/version` → `{ "version": "2.11.0" }`. Dùng để kiểm tra bản backend đang chạy sau khi deploy.
 
 ## 10. Nghỉ phép
 
@@ -601,6 +601,26 @@ Lỗi (400): `groupBy` không hợp lệ, `days` ngoài 1–365, tên báo cáo 
 
 Lỗi (400): thiếu tiêu đề / nội dung / loại, tiêu đề quá 200 hoặc nội dung quá 20.000 ký tự, nội quy / chính sách không có ngày hiệu lực.
 
+## 18. Tài sản cấp phát
+
+`Asset`: `{ id, code, name, category, serialNo, purchaseDate, value, status: "AVAILABLE" | "ASSIGNED" | "BROKEN" | "LOST", note, holder: { id, employeeCode, name, avatar, department } | null, assignedDate, createdAt }`. `value`: nguyên giá (đồng). `Assignment`: `{ id, asset: { id, code, name, category, serialNo, value }, employee, assignedDate, returnedDate, returnCondition: "GOOD" | "BROKEN" | "LOST" | null, note, assignedBy }`.
+
+| Phương thức | Đường dẫn | Mô tả |
+|:---|:---|:---|
+| GET | `/api/assets?status=&category=&keyword=&userId=&page=&size=&sort=` 🛡 | Danh sách (HR). `keyword` tìm cả tên / mã người đang giữ; `userId`: tài sản người đó đang giữ. Sắp xếp: `id`, `code`, `name`, `category`, `purchaseDate`, `value`, `status`, `createdAt` |
+| GET | `/api/assets/summary` 🛡 | `{ total, byStatus, totalValue, assignedValue, categories }` (quyền như xem chi tiết) |
+| GET | `/api/assets/assignments?userId=` 🛡 | Các lần một nhân viên được cấp, đang giữ lên trước (tab hồ sơ; quyền như xem chi tiết) |
+| GET | `/api/assets/{id}` 🛡 | Chi tiết, kèm người đang giữ |
+| GET | `/api/assets/{id}/history` 🛡 | Lịch sử cấp phát, mới nhất trước |
+| POST | `/api/assets` 🛡 | `{ code, name, category, serialNo, purchaseDate, value, status, note }` → 201; mã viết hoa, không trùng |
+| PUT | `/api/assets/{id}` 🛡 | Sửa (như POST). `status` chỉ đổi giữa `AVAILABLE`, `BROKEN`, `LOST` khi không đang cấp |
+| DELETE | `/api/assets/{id}` 🛡 | 204; tài sản đang cấp hoặc đã có lịch sử cấp phát → 400 |
+| POST | `/api/assets/{id}/assign` 🛡 | `{ userId, assignedDate, note }` → 201 Assignment; tài sản chuyển `ASSIGNED` |
+| PUT | `/api/assets/{id}/return` 🛡 | `{ returnedDate, condition, note }` → Assignment; tài sản về `AVAILABLE` / `BROKEN` / `LOST` theo `condition` |
+| GET | `/api/me/assets` 🔑 | Tài sản tôi đã / đang giữ |
+
+Lỗi (400): trùng mã; nguyên giá âm; ngày mua sau hôm nay; đặt `ASSIGNED` bằng tay hoặc đổi tình trạng khi đang cấp; cấp tài sản không ở trong kho, cho người đã nghỉ việc, ngày cấp sau hôm nay / trước ngày mua / trước ngày vào làm / trước lần thu hồi gần nhất; thu hồi tài sản không đang cấp, ngày thu hồi trước ngày cấp hoặc sau hôm nay. Cho nghỉ việc hoặc xóa tài khoản người còn giữ tài sản → 400.
+
 ## Phân quyền
 
 Mô hình: **Người dùng ↔ Vai trò ↔ Quyền**, trong đó mỗi quyền là một cặp (`method`, `apiPath`).
@@ -612,10 +632,10 @@ Dữ liệu khởi tạo (tạo tự động lần chạy đầu, sau đó quả
 | Vai trò | Quyền |
 |:---|:---|
 | `SUPER_ADMIN` | Toàn quyền (kể cả API mới chưa khai báo quyền) |
-| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm; nội quy, chính sách, thông báo; xem và xuất báo cáo. Gán được vai trò `USER`, `MANAGER` |
+| `HR` | Phòng nhân sự: thêm / sửa hồ sơ, đổi tình trạng, cấp lại mật khẩu tạm, mục hồ sơ; hợp đồng lao động; quản lý phòng ban, vị trí; xem công ty, vai trò, tổng quan; xem và duyệt mọi đơn nghỉ, quỹ phép năm; ca làm việc, ngày lễ, bảng công (sửa công, xuất Excel); đề xuất, duyệt quyết định nhân sự; kỳ lương (tạo, tính lại, chốt, xuất Excel); khen thưởng / vi phạm; nội quy, chính sách, thông báo; tài sản (cấp, thu hồi); xem và xuất báo cáo. Gán được vai trò `USER`, `MANAGER` |
 | `MANAGER` | Trưởng phòng: xem danh sách và hồ sơ nhân sự **trong phạm vi phòng mình** (không thấy lương), xem và duyệt đơn nghỉ, xem bảng công, xem và đề xuất quyết định nhân sự cho phòng mình; xem phòng ban, vị trí, danh bạ |
 | `USER` | Nhân viên: danh bạ (`GET /api/directory`), xem phòng ban và vị trí (sơ đồ tổ chức). Hồ sơ, mục hồ sơ, đơn nghỉ, quỹ phép, chấm công của mình dùng `/api/me/**`, `/api/auth/**` nên không cần quyền. Tài khoản tạo mà không chọn vai trò nhận vai trò này |
 
-Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD`, 6 quyền `ANNOUNCEMENT` (5 quyền xem / thêm / sửa / xóa và xem ai đã đọc), 1 quyền `REPORT` (`GET /api/reports/**`) — tổng 86. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
+Danh mục quyền nằm ở `seed/PermissionCatalog.java`: 12 quyền nhân sự và danh bạ, 5 quyền cho mỗi nhóm `DEPARTMENT`, `POSITION`, `COMPANY`, `ROLE`, `PERMISSION`, 6 quyền `CONTRACT` (5 quyền xem / thêm / sửa / xóa và `PUT /api/contracts/{id}/*` kích hoạt, chấm dứt), 1 quyền `DASHBOARD`, 5 quyền `LEAVE` (xem danh sách, xem chi tiết / lịch nghỉ, duyệt / từ chối, xem và sửa quỹ phép), 4 quyền `ATTENDANCE` (xem bảng công, xuất Excel, thêm công, sửa công), 5 quyền cho mỗi nhóm `SHIFT`, `HOLIDAY`, 4 quyền `DECISION` (xem danh sách, xem chi tiết / số liệu, đề xuất, duyệt / từ chối), 7 quyền `PAYROLL` (xem danh sách, chi tiết, tạo, xóa, tính lại / chốt, xem phiếu, xuất Excel), 5 quyền `REWARD`, 6 quyền `ANNOUNCEMENT` (5 quyền xem / thêm / sửa / xóa và xem ai đã đọc), 8 quyền `ASSET` (5 quyền xem / thêm / sửa / xóa, lịch sử, cấp, thu hồi), 1 quyền `REPORT` (`GET /api/reports/**`) — tổng 94. Quyền mới thêm vào danh mục được tạo khi khởi động và cấp cho vai trò mặc định đã có, không đụng tới quyền quản trị viên đã chỉnh tay.
 
 Giao diện: người có ít nhất một quyền quản lý (thêm phòng ban / công ty, xem nhân sự, đơn nghỉ, vai trò, quyền) được vào giao diện quản trị `/admin`; còn lại chỉ dùng giao diện nhân viên `/`.

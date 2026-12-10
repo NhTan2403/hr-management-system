@@ -35,6 +35,7 @@ vn/stu/mvp/
 ├── reward/      khen thưởng & vi phạm, nối vào kỳ lương
 ├── report/      báo cáo chỉ đọc, xuất Excel
 ├── announcement/ nội quy, chính sách, thông báo, xác nhận đã đọc
+├── asset/       tài sản cấp phát: danh mục, cấp, thu hồi
 ├── profile/     mục hồ sơ: ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp
 ├── department/  phòng ban dạng cây, trưởng phòng, sơ đồ tổ chức
 ├── position/    vị trí công việc, khung lương
@@ -73,6 +74,7 @@ src/
 ├── reward/      khen thưởng & vi phạm, tab trong hồ sơ
 ├── report/      trang Báo cáo, biểu đồ SVG
 ├── announcement/ quản lý bài đăng, bảng tin nhân viên
+├── asset/       trang Tài sản cấp phát, tab tài sản trong hồ sơ
 ├── leave/       nghỉ phép: "Nghỉ phép của tôi", trang duyệt đơn, quỹ phép năm
 ├── attendance/  chấm công của tôi, bảng công, ca làm việc, ngày lễ
 ├── dashboard/   trang tổng quan của quản trị

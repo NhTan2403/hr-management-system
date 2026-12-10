@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.10.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.11.0
 
 ## Đã xong
 
@@ -83,6 +83,15 @@ Frontend
 - [x] Dữ liệu mẫu: 72 hợp đồng cho 25 nhân viên (lịch sử thử việc → có thời hạn → không thời hạn, có ca sắp hết hạn, nháp gia hạn, chấm dứt sớm)
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
+
+### Bản 2.11.0 — Tài sản cấp phát (M11)
+- [x] Migration `V12`: `assets`, `asset_assignments`
+- [x] Danh mục tài sản, cấp cho nhân viên, thu hồi ghi tình trạng (tốt về kho, hỏng, mất), lịch sử cấp phát; tổng nguyên giá theo tình trạng
+- [x] Còn giữ tài sản thì không cho nghỉ việc / xóa tài khoản; tài sản có lịch sử không xóa
+- [x] Giao diện: trang Tài sản cấp phát, tab Tài sản trong hồ sơ và "Của tôi"; dữ liệu mẫu 13 tài sản
+- [x] 8 quyền `ASSET` cho HR (tổng 94); 108 test; Postman 192 request / 360 kiểm tra; đẩy theo 4 đợt
+
+Từ 2.10.0 lên 2.11.0: Flyway chạy `V12` (thêm 2 bảng); tự thêm 8 quyền `ASSET` cho HR.
 
 ### Bản 2.10.0 — Nội quy, chính sách, thông báo (M9)
 - [x] Migration `V11`: `announcements`, `announcement_reads`
@@ -222,6 +231,8 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
 | 2026-12-09 | Vi phạm có tiền = bồi thường thiệt hại khấu trừ vào lương: trừ sau thuế, tối đa 30% lương thực trả; không giảm thu nhập tính thuế | Bộ luật Lao động 2019 cấm phạt tiền thay kỷ luật (Điều 127), cho khấu trừ bồi thường tối đa 30% (Điều 102, 129); thiết kế V3 để "phạt" trừ trước thuế — đã sửa theo luật |
+| 2026-12-10 | Cột nguyên giá tên `purchase_value` (thiết kế V3 ghi `value`) | `value` là từ khóa của H2 dùng khi chạy test |
+| 2026-12-10 | Thu hồi ghi tình trạng tốt / hỏng / mất; bồi thường ghi riêng ở Khen thưởng & vi phạm | Không trừ tiền tự động khi hỏng / mất: phải xác định lỗi và lập biên bản theo Bộ luật Lao động |
 | 2026-12-10 | Nội quy / chính sách có xác nhận đã đọc; sửa nội dung thì xác nhận lại | Bộ luật Lao động buộc thông báo nội quy tới người lao động; lượt đọc của bản cũ không chứng minh đã biết bản mới |
 | 2026-12-10 | Không chặn ngày hiệu lực trước ngày đăng | Nội quy đang áp dụng từ trước vẫn cần đưa lên hệ thống với ngày hiệu lực gốc |
 | 2026-12-09 | Biểu đồ báo cáo tự vẽ bằng SVG, không thêm thư viện biểu đồ | Chỉ cần cột và thanh ngang; giữ gói giao diện nhỏ, dùng chung kiểu với biểu đồ lương đã có |

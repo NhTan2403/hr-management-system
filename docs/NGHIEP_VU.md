@@ -375,6 +375,13 @@ sequenceDiagram
 - Cơ sở: Bộ luật Lao động 2019 — người sử dụng lao động phải thông báo nội quy lao động đến người lao động (Điều 118); nơi sử dụng từ 10 người lao động trở lên phải có nội quy bằng văn bản và đăng ký với cơ quan quản lý lao động (Điều 119), hiệu lực theo Điều 121 (cần đối chiếu văn bản gốc). Hệ thống chỉ hỗ trợ phần thông báo và ghi nhận đã đọc, không thay thủ tục đăng ký.
 - Code chính: [`announcement/AnnouncementService.java`](../backend/src/main/java/vn/stu/mvp/announcement/AnnouncementService.java), giao diện [`announcement/`](../frontend/src/announcement).
 
+### L14. Tài sản cấp phát
+
+- Phòng nhân sự lập danh mục tài sản (mã, tên, loại, serial, ngày mua, nguyên giá), cấp cho nhân viên đang làm việc, thu hồi và xem lịch sử từng tài sản. Nhân viên xem tài sản mình đang giữ ở trang "Của tôi".
+- Chỉ cấp tài sản đang trong kho; cấp thì chuyển "Đang cấp". Khi thu hồi ghi tình trạng: tốt thì về kho, hỏng, hoặc mất. Tài sản hỏng sửa xong thì chuyển lại "Trong kho".
+- Nhân viên còn giữ tài sản thì chưa cho nghỉ việc được (phải bàn giao trước). Hỏng / mất do lỗi người lao động thì Phòng nhân sự ghi khoản bồi thường ở Khen thưởng & vi phạm (khấu trừ vào lương, tối đa 30% mỗi tháng — Điều 129 Bộ luật Lao động 2019).
+- Code chính: [`asset/AssetService.java`](../backend/src/main/java/vn/stu/mvp/asset/AssetService.java), giao diện [`asset/`](../frontend/src/asset).
+
 ## 3. Quy tắc nghiệp vụ đang được kiểm tra
 
 | Mã | Quy tắc | Nơi kiểm tra |
@@ -424,9 +431,13 @@ sequenceDiagram
 | QT-K1 | Số tiền ≥ 0; có tiền phải chọn tháng lương, không trước tháng quyết định; ngày quyết định không sau hôm nay; không ghi mới cho người đã nghỉ việc | `RewardService.apply` |
 | QT-K2 | Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt | `RewardService.checkNotLocked` |
 | QT-K3 | Khấu trừ bồi thường trừ sau thuế, tối đa 30% lương thực trả sau bảo hiểm và thuế | `PayrollCalculator.compute` |
-| QT-N1 | Nội quy, chính sách phải có ngày hiệu lực | `AnnouncementService.apply` |
-| QT-N2 | Nhân viên chỉ xem, xác nhận bài đã công bố (nháp, hẹn giờ → 404); mỗi người một lượt đọc | `AnnouncementService.publishedOne`, `markRead` |
-| QT-N3 | Sửa tiêu đề / nội dung nội quy, chính sách đã công bố thì xóa xác nhận cũ | `AnnouncementService.update` |
+| QT-TB1 | Nội quy, chính sách phải có ngày hiệu lực | `AnnouncementService.apply` |
+| QT-TB2 | Nhân viên chỉ xem, xác nhận bài đã công bố (nháp, hẹn giờ → 404); mỗi người một lượt đọc | `AnnouncementService.publishedOne`, `markRead` |
+| QT-TB3 | Sửa tiêu đề / nội dung nội quy, chính sách đã công bố thì xóa xác nhận cũ | `AnnouncementService.update` |
+| QT-TS1 | Mã tài sản không trùng; tình trạng "Đang cấp" chỉ do cấp phát đặt, không đổi tình trạng khi đang cấp | `AssetService.apply` |
+| QT-TS2 | Chỉ cấp tài sản trong kho cho người đang làm việc; ngày cấp không sau hôm nay, không trước ngày mua, ngày vào làm, lần thu hồi gần nhất | `AssetService.assign` |
+| QT-TS3 | Thu hồi: ngày không trước ngày cấp, không sau hôm nay; tình trạng tốt / hỏng / mất quyết định tình trạng tài sản | `AssetService.giveBack` |
+| QT-TS4 | Còn giữ tài sản thì không cho nghỉ việc, không xóa tài khoản; tài sản đã có lịch sử không xóa | `UserService.changeStatus`, `UserService.delete`, `AssetService.delete` |
 | QT-O1 | Mã phòng ban, mã vị trí không trùng | `DepartmentService`, `PositionService` |
 | QT-O2 | Cây phòng ban không có vòng (phòng cha không là chính nó hoặc phòng con) | `DepartmentService.apply` |
 | QT-O3 | Trưởng phòng phải là nhân viên đang làm việc thuộc chính phòng đó | `DepartmentService.apply` |
@@ -500,7 +511,7 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
-Các module tiếp theo theo `DESIGN_V3.md`: tài sản cấp phát (dùng công tính lương của bảng công), bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
+Các module tiếp theo theo `DESIGN_V3.md`: bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
 2. Giới hạn số lần đăng nhập sai.

@@ -13,6 +13,7 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V9__luong.sql` (bản 2.7.0): bảng `payroll_periods`, `payslips`.
 - `V10__khen_thuong_vi_pham.sql` (bản 2.8.0): bảng `rewards_disciplines`.
 - `V11__noi_quy_thong_bao.sql` (bản 2.10.0): bảng `announcements`, `announcement_reads`.
+- `V12__tai_san.sql` (bản 2.11.0): bảng `assets`, `asset_assignments`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
@@ -25,7 +26,7 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 Ảnh chi tiết từng nhóm (đủ cột): `erd-v3-1-to-chuc-nhan-su.png` (tổ chức, nhân sự, phân quyền), `erd-v3-2-hop-dong-luong.png`, `erd-v3-3-cham-cong-phep.png`. Nguồn: các file `.mmd` cùng tên.
 
-**Đang có trong cơ sở dữ liệu (sau V11): 27 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
+**Đang có trong cơ sở dữ liệu (sau V12): 29 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `assets`, `asset_assignments`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -52,6 +53,8 @@ Thiết kế đầy đủ (27 bảng, gồm cả các module sắp làm) nằm �
 
 | payroll_periods – payslips | 1 – 0..N (mỗi người mỗi kỳ một phiếu) | `payslips.period_id`, UNIQUE (`period_id`, `user_id`) |
 | users – payslips | 1 – 0..N | `payslips.user_id` |
+| assets – asset_assignments – users | 1 – 0..N – 1 (mỗi tài sản tối đa một dòng chưa thu hồi) | `asset_assignments.asset_id`, `user_id` |
+| users – asset_assignments (người cấp) | 0..1 – 0..N | `asset_assignments.assigned_by` |
 | users – announcements (người đăng) | 0..1 – 0..N | `announcements.created_by` |
 | announcements – announcement_reads – users | 1 – 0..N – 1 (mỗi người một lượt đọc mỗi bài) | `announcement_reads.announcement_id`, `user_id` |
 | users – rewards_disciplines | 1 – 0..N (người được ghi), 0..1 – 0..N (người ghi) | `rewards_disciplines.user_id`, `created_by` |
@@ -383,6 +386,41 @@ Khen thưởng & vi phạm (bản 2.8.0, `V10`).
 
 - Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt. Xóa người dùng xóa luôn các mục của họ; xóa người ghi thì bỏ trống `created_by`.
 
+## assets
+
+Tài sản cấp phát (bản 2.11.0, `V12`). Dùng chung toàn tập đoàn.
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| code | VARCHAR(30) NOT NULL UNIQUE | Viết hoa |
+| name | VARCHAR(150) NOT NULL | |
+| category | VARCHAR(50) NOT NULL | Laptop, Màn hình, Điện thoại, Thẻ… (gõ tự do) |
+| serial_no | VARCHAR(100) | |
+| purchase_date | DATE | Không sau hôm nay |
+| purchase_value | BIGINT NOT NULL | Nguyên giá, ≥ 0 (tên cột tránh từ khóa `value`) |
+| status | ENUM('ASSIGNED','AVAILABLE','BROKEN','LOST') NOT NULL | `ASSIGNED` chỉ do cấp phát đặt; chỉ mục |
+| note | VARCHAR(500) | |
+| created_at, updated_at | DATETIME(6) | |
+
+## asset_assignments
+
+Mỗi lần cấp một dòng (bản 2.11.0, `V12`).
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| asset_id | BIGINT NOT NULL, FK → assets | Chỉ mục |
+| user_id | BIGINT NOT NULL, FK → users | Chỉ mục |
+| assigned_date | DATE NOT NULL | |
+| returned_date | DATE | Trống = đang giữ |
+| return_condition | ENUM('BROKEN','GOOD','LOST') | Tình trạng khi thu hồi |
+| note | VARCHAR(500) | Ghi chú bàn giao, thu hồi |
+| assigned_by | BIGINT, FK → users | Người cấp |
+| created_at, updated_at | DATETIME(6) | |
+
+- Mỗi tài sản tại một thời điểm tối đa một dòng chưa thu hồi (kiểm tra ở ứng dụng, khóa dòng tài sản khi cấp / thu hồi). Tài sản đã có lịch sử không xóa được. Người còn giữ tài sản không cho nghỉ việc, không xóa tài khoản; xóa tài khoản đã trả hết thì xóa lịch sử cấp phát của người đó.
+
 ## announcements
 
 Nội quy, chính sách, thông báo (bản 2.10.0, `V11`). Dùng chung toàn tập đoàn, không gắn công ty.
@@ -426,7 +464,7 @@ Nhân viên xác nhận đã đọc (bản 2.10.0, `V11`).
 
 `DatabaseSeeder` chạy mỗi lần khởi động và chỉ thêm thứ còn thiếu:
 
-1. 86 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
+1. 94 quyền trong `seed/PermissionCatalog.java`; quyền mới tạo được cấp cho các vai trò mặc định theo danh mục.
 2. 4 vai trò `SUPER_ADMIN`, `HR`, `MANAGER`, `USER` (đã có thì giữ nguyên, không ghi đè quyền quản trị viên đã chỉnh).
 3. Tài khoản quản trị đầu tiên — chỉ khi bảng `users` còn trống.
 4. Nếu `SEED_SAMPLE_DATA=true`: `SampleDataSeeder` tạo 2 công ty mẫu; Công ty CP Công nghệ Sao Mai có 10 phòng ban (cây 3 cấp), 11 vị trí có khung lương, 27 nhân viên đủ hồ sơ và mục con. Mật khẩu các tài khoản mẫu lấy từ biến môi trường `SAMPLE_PASSWORD` (không đặt thì tài khoản mẫu chưa đăng nhập được, quản trị viên cấp mật khẩu tạm khi cần). Chỉ chạy khi chưa có nhân viên mẫu.
@@ -436,4 +474,5 @@ Nhân viên xác nhận đã đọc (bản 2.10.0, `V11`).
 8. Nếu `SEED_SAMPLE_DATA=true` và bảng `rewards_disciplines` còn trống (`SampleRewardSeeder`, chạy trước kỳ lương mẫu): 7 khen thưởng / vi phạm — thưởng và một khoản bồi thường vào lương tháng trước, thưởng tháng này, giấy khen và nhắc nhở không có tiền.
 9. Nếu `SEED_SAMPLE_DATA=true` và chưa có kỳ lương nào (`SamplePayrollSeeder`): kỳ lương tháng trước tính bằng chính nghiệp vụ tính lương từ bảng công và hồ sơ mẫu, rồi chốt.
 10. Nếu `SEED_SAMPLE_DATA=true` và bảng `announcements` còn trống (`SampleAnnouncementSeeder`): nội quy lao động (ghim, 10 người đã xác nhận đọc), chính sách công tác phí, thông báo nghỉ Tết Dương lịch, thông báo khám sức khỏe hẹn giờ, một bản nháp.
-11. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).
+11. Nếu `SEED_SAMPLE_DATA=true` và bảng `assets` còn trống (`SampleAssetSeeder`): 13 tài sản (laptop, màn hình, điện thoại, thẻ ra vào), 8 đang cấp, có lịch sử thu hồi, một máy hỏng, một thẻ mất, 3 trong kho.
+12. Nếu `SEED_SAMPLE_DATA=true` và bảng `contracts` còn trống: hợp đồng mẫu cho nhân viên mẫu (thử việc → có thời hạn → không thời hạn theo ngày vào làm; có hợp đồng sắp hết hạn, bản nháp gia hạn, hợp đồng chấm dứt sớm; thực tập sinh không có hợp đồng lao động).

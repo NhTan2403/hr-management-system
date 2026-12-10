@@ -52,6 +52,7 @@ public class DatabaseSeeder implements ApplicationRunner {
     private final SamplePayrollSeeder samplePayroll;
     private final SampleRewardSeeder sampleRewards;
     private final SampleAnnouncementSeeder sampleAnnouncements;
+    private final SampleAssetSeeder sampleAssets;
     private final AdminPasswordReset adminReset;
     private final String adminResetPassword;
     private final String adminEmail;
@@ -63,6 +64,7 @@ public class DatabaseSeeder implements ApplicationRunner {
                           vn.stu.mvp.attendance.ShiftRepository shifts, SampleTimeSeeder sampleTime,
                           SampleDecisionSeeder sampleDecisions, SamplePayrollSeeder samplePayroll,
                           SampleRewardSeeder sampleRewards, SampleAnnouncementSeeder sampleAnnouncements,
+                          SampleAssetSeeder sampleAssets,
                           AdminPasswordReset adminReset,
                           @Value("${app.seed.admin-reset-password:}") String adminResetPassword,
                           @Value("${app.seed.admin-email}") String adminEmail,
@@ -79,6 +81,7 @@ public class DatabaseSeeder implements ApplicationRunner {
         this.samplePayroll = samplePayroll;
         this.sampleRewards = sampleRewards;
         this.sampleAnnouncements = sampleAnnouncements;
+        this.sampleAssets = sampleAssets;
         this.adminReset = adminReset;
         this.adminResetPassword = adminResetPassword;
         this.adminEmail = adminEmail;
@@ -106,6 +109,7 @@ public class DatabaseSeeder implements ApplicationRunner {
             sampleRewards.seed();
             samplePayroll.seed();
             sampleAnnouncements.seed();
+            sampleAssets.seed();
         }
     }
 
