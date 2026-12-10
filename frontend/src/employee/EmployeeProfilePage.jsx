@@ -11,6 +11,7 @@ import { EMPLOYEE_STATUS_OPTIONS, todayIso } from '../config/format'
 import EmployeeContracts from '../contract/EmployeeContracts'
 import EmployeeDecisions from '../decision/EmployeeDecisions'
 import EmployeeRewards from '../reward/EmployeeRewards'
+import EmployeeAssets from '../asset/EmployeeAssets'
 import ProfileView from '../profile/ProfileView'
 import EmployeeForm, { employeeToPayload, employeeToValues } from './EmployeeForm'
 
@@ -169,6 +170,7 @@ export default function EmployeeProfilePage() {
           ...(can('GET', '/api/contracts') ? [{ key: 'contracts', label: 'Hợp đồng', render: () => <EmployeeContracts employee={employee} onChanged={load} /> }] : []),
           ...(can('GET', '/api/decisions') ? [{ key: 'decisions', label: 'Quá trình công tác', render: () => <EmployeeDecisions employee={employee} onChanged={load} /> }] : []),
           ...(can('GET', '/api/rewards') ? [{ key: 'rewards', label: 'Khen thưởng', render: () => <EmployeeRewards employee={employee} /> }] : []),
+          ...(can('GET', '/api/assets/0') ? [{ key: 'assets', label: 'Tài sản', render: () => <EmployeeAssets employee={employee} /> }] : []),
         ]}
       />
 

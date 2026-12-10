@@ -23,6 +23,7 @@ const PAGE_SIZE = 10
  * - readOnly: chỉ xem (dùng ở giao diện nhân viên), ẩn mọi nút thêm/sửa/xóa
  * - onChanged(): gọi sau khi thêm / sửa / xóa thành công; summary: nội dung giữa tiêu đề và bảng (thẻ số liệu…)
  * - searchable: false để ẩn ô tìm kiếm (API không lọc theo từ khóa)
+ * - refreshKey: đổi giá trị để tải lại danh sách (sau thao tác ngoài form, ví dụ cấp / thu hồi tài sản)
  * - params: tham số lọc thêm gửi kèm khi tải danh sách (ví dụ { year: 2026 }); toolbar: ô lọc thêm cạnh ô tìm kiếm
  */
 export default function CrudPage({
@@ -46,6 +47,7 @@ export default function CrudPage({
   searchable = true,
   onChanged,
   summary,
+  refreshKey,
 }) {
   const { can } = useAuth()
   const toast = useToast()
@@ -80,7 +82,7 @@ export default function CrudPage({
     } finally {
       if (id === requestId.current) setLoading(false)
     }
-  }, [resource, query, extraParams])
+  }, [resource, query, extraParams, refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     load()

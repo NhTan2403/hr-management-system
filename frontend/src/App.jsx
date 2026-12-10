@@ -23,6 +23,7 @@ import PayrollListPage from './payroll/PayrollListPage'
 import RewardPage from './reward/RewardPage'
 import ReportsPage from './report/ReportsPage'
 import AnnouncementPage from './announcement/AnnouncementPage'
+import AssetPage from './asset/AssetPage'
 import MyAnnouncementsPage from './announcement/MyAnnouncementsPage'
 import AnnouncementDetailPage from './announcement/AnnouncementDetailPage'
 import MyPayslipsPage from './payroll/MyPayslipsPage'
@@ -94,6 +95,7 @@ export default function App() {
                     <Route path="payroll" element={<RequirePermission path="/api/payroll-periods"><PayrollListPage /></RequirePermission>} />
                     <Route path="payroll/:id" element={<RequirePermission path="/api/payroll-periods"><PayrollDetailPage /></RequirePermission>} />
                     <Route path="rewards" element={<RequirePermission path="/api/rewards"><RewardPage /></RequirePermission>} />
+                    <Route path="assets" element={<RequirePermission path="/api/assets"><AssetPage /></RequirePermission>} />
                     <Route path="announcements" element={<RequirePermission path="/api/announcements"><AnnouncementPage /></RequirePermission>} />
                     <Route path="reports" element={<RequirePermission path="/api/reports/headcount"><ReportsPage /></RequirePermission>} />
                     <Route path="attendance" element={<RequirePermission path="/api/attendances"><TimesheetPage /></RequirePermission>} />
