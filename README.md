@@ -54,7 +54,24 @@ Tài liệu: [Nghiệp vụ, phạm vi, giới hạn](docs/NGHIEP_VU.md) · [Thi
 
 ## Chạy trên máy
 
-Cần Java 17, Node, Docker.
+Cần Java 17, Node (≥ 20), Docker đang chạy.
+
+### Cách nhanh: một lệnh
+
+```bash
+cp .env.local.example .env.local   # rồi điền ADMIN_PASSWORD, SAMPLE_PASSWORD (mật khẩu tự chọn, 8–72 ký tự)
+./start.sh                         # MySQL → backend kèm dữ liệu mẫu → giao diện
+```
+
+Script bật MySQL bằng Docker, tạo cơ sở dữ liệu `hr_local`, chạy backend (cổng 8080) với dữ liệu mẫu và giao diện (cổng 5173), rồi in địa chỉ và tài khoản đăng nhập. Lần đầu mất vài phút (tải thư viện Maven, `npm install`, thêm dữ liệu mẫu). Cổng đang bận thì script dừng và báo; chạy với cổng khác:
+
+```bash
+BACKEND_PORT=8088 FRONTEND_PORT=5177 ./start.sh
+```
+
+Dừng bằng Ctrl+C (MySQL vẫn chạy; tắt bằng `docker compose down`). Log ở `logs/backend.log`, `logs/frontend.log`. Chạy lại lần sau không thêm trùng dữ liệu mẫu.
+
+### Từng bước
 
 ```bash
 docker compose up -d                  # MySQL ở cổng 3307
@@ -109,7 +126,7 @@ cd backend && SEED_SAMPLE_DATA=true SAMPLE_PASSWORD='<mật khẩu tự chọn>'
 | Backend | `SAMPLE_PASSWORD` | Mật khẩu chung của tài khoản mẫu; không đặt thì tài khoản mẫu chưa đăng nhập được |
 | Frontend | `VITE_API_URL` | Địa chỉ backend |
 
-Lưu ý: gói miễn phí của Render không giữ ổ đĩa giữa các lần deploy, nên ảnh đã tải lên sẽ mất sau mỗi lần deploy hoặc khi dịch vụ khởi động lại.
+Ảnh tải lên (ảnh đại diện, logo) lưu trong cơ sở dữ liệu từ bản 2.12.0, nên không mất khi Render deploy lại.
 
 ## Secrets trên GitHub (Settings → Secrets and variables → Actions)
 
