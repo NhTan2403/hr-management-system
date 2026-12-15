@@ -97,6 +97,7 @@ và trả về:
 
 Ghi chú:
 - Sai email hay sai mật khẩu đều trả cùng một thông báo 401.
+- **Giới hạn đăng nhập sai:** sai 5 lần trong 15 phút với cùng một email thì khóa đăng nhập email đó 15 phút, trả **429** `{ "message": "Bạn đã nhập sai email hoặc mật khẩu 5 lần. Vui lòng thử lại sau N phút.", "retryAfterSeconds": … }` và header `Retry-After`. Áp dụng cả email không có tài khoản (không lộ email nào tồn tại); trong lúc khóa nhập đúng cũng bị từ chối; đăng nhập đúng thì xóa bộ đếm. Đổi số lần / thời gian bằng `AUTH_MAX_LOGIN_FAILURES`, `AUTH_LOCK_MINUTES`.
 - Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận Tokens mới, và `user.mustChangePassword` về `false`.
 - `user.mustChangePassword: true` nghĩa là tài khoản đang dùng mật khẩu tạm do quản trị viên đặt: frontend chuyển thẳng tới trang đổi mật khẩu. **Máy chủ cũng chặn**: khi còn mật khẩu tạm chỉ gọi được `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/auth/logout`, `POST /api/auth/refresh`; API khác trả **403** `{ "message": "Bạn đang dùng mật khẩu tạm. Hãy đổi mật khẩu trước khi dùng các chức năng khác.", "code": "MUST_CHANGE_PASSWORD" }`. Đổi xong dùng được ngay, kể cả access token đang có.
 - `superAdmin: true` nghĩa là có toàn quyền, không cần xét `permissions`.

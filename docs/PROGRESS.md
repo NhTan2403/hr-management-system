@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.11.2
+> Cập nhật lần cuối: 2026-12-09 — bản 2.11.3
 
 ## Đã xong
 
@@ -84,6 +84,10 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.11.3 — Giới hạn đăng nhập sai
+- [x] Sai 5 lần trong 15 phút với cùng email thì khóa đăng nhập 15 phút: 429 kèm thông báo tiếng Việt còn bao nhiêu phút, `retryAfterSeconds`, header `Retry-After`; email không tồn tại cũng vậy (không lộ email); đúng mật khẩu thì xóa bộ đếm
+- [x] Đổi được bằng `AUTH_MAX_LOGIN_FAILURES`, `AUTH_LOCK_MINUTES`; 113 test (thêm 3 test khóa / mở khóa / email lạ); Postman 199 request
+
 ### Bản 2.11.2 — Chặn mật khẩu tạm ở máy chủ
 - [x] Tài khoản còn mật khẩu tạm chỉ gọi được xem thông tin của mình, đổi mật khẩu, đăng xuất, đổi token; API khác trả 403 mã `MUST_CHANGE_PASSWORD` kèm thông báo tiếng Việt (trước đây chỉ chặn ở giao diện)
 - [x] 110 test (thêm test chặn mật khẩu tạm); Postman thêm 2 kiểm tra 403 trước bước đổi mật khẩu tạm
@@ -164,7 +168,7 @@ Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động t�
 ## Chưa làm / hạn chế đã biết
 
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
-- **Chưa giới hạn số lần đăng nhập sai** (chống dò mật khẩu).
+- **Khóa đăng nhập sai lưu trong bộ nhớ máy chủ:** khởi động lại (Render ngủ / deploy) thì bộ đếm về 0; ai biết email có thể cố tình nhập sai để khóa tài khoản đó 15 phút.
 - **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - **Đơn phép năm cũ của thực tập sinh còn chờ duyệt** không duyệt được nữa (thực tập sinh không có phép năm): Phòng nhân sự từ chối và hướng dẫn gửi lại đơn nghỉ không lương.

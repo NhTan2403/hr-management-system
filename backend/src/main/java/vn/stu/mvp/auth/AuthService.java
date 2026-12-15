@@ -47,9 +47,13 @@ public class AuthService {
     private final Duration refreshTokenTtl;
     private final SecureRandom random = new SecureRandom();
 
+    private final LoginAttempts attempts;
+
     public AuthService(UserRepository userRepository, RoleRepository roleRepository,
                        RefreshTokenRepository refreshTokenRepository, PasswordEncoder passwordEncoder,
-                       JwtService jwtService, @Value("${app.jwt.refresh-token-days}") long refreshTokenDays) {
+                       JwtService jwtService, @Value("${app.jwt.refresh-token-days}") long refreshTokenDays,
+                       LoginAttempts attempts) {
+        this.attempts = attempts;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -60,11 +64,15 @@ public class AuthService {
 
     @Transactional
     public TokenResponse login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email().trim().toLowerCase()).orElse(null);
+        String email = request.email().trim().toLowerCase();
+        attempts.checkAllowed(email);
+        User user = userRepository.findByEmail(email).orElse(null);
         // Sai email hay sai mật khẩu đều báo giống nhau để không lộ email nào có tài khoản.
         if (user == null || !passwordEncoder.matches(request.password(), user.getPassword())) {
+            attempts.failed(email);
             throw new UnauthorizedException("Email hoặc mật khẩu không đúng");
         }
+        attempts.succeeded(email);
         if (user.getStatus() == EmployeeStatus.RESIGNED) {
             throw new UnauthorizedException("Tài khoản đã ngừng hoạt động do nhân viên đã nghỉ việc");
         }
