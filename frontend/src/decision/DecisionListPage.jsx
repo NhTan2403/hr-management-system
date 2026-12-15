@@ -5,7 +5,7 @@ import Avatar from '../components/Avatar'
 import Button from '../components/Button'
 import DataTable, { Pagination } from '../components/DataTable'
 import { EmptyState, ErrorMessage } from '../components/States'
-import useOptions from '../components/useOptions'
+import useScopedDepartments from '../components/useScopedDepartments'
 import { errorMessage, http } from '../config/api'
 import { DECISION_TYPE_LABELS, DECISION_TYPE_OPTIONS, formatDate } from '../config/format'
 import { ChangeSummary, DecisionFormModal, DecisionStatusBadge, ReviewModal } from './DecisionParts'
@@ -23,7 +23,7 @@ export default function DecisionListPage() {
   const { can, user } = useAuth()
   const canReview = can('PUT', '/api/decisions/0/approve')
   const canPropose = can('POST', '/api/decisions')
-  const departments = useOptions('/api/departments')
+  const departments = useScopedDepartments()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') || 'PENDING'
   const type = params.get('type') || ''

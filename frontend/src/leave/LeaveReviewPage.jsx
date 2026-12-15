@@ -7,7 +7,7 @@ import Modal from '../components/Modal'
 import MonthPicker from '../components/MonthPicker'
 import { EmptyState, ErrorMessage, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
-import useOptions from '../components/useOptions'
+import useScopedDepartments from '../components/useScopedDepartments'
 import { errorMessage, http } from '../config/api'
 import { daysOfMonth, formatDate, formatDateTime, LEAVE_STATUS_OPTIONS, LEAVE_TYPE_LABELS, LEAVE_TYPE_OPTIONS, monthIso } from '../config/format'
 import { daysText, LeaveCalendar } from './LeaveParts'
@@ -58,7 +58,7 @@ export default function LeaveReviewPage() {
   const toast = useToast()
   const canReview = can('PUT', '/api/leaves/0/approve')
   const allScope = can('GET', '/api/leave-balances')
-  const departments = useOptions('/api/departments')
+  const departments = useScopedDepartments()
   const [tab, setTab] = useState('list')
 
   const [query, setQuery] = useState({ page: 1, status: 'PENDING', keyword: '', type: '', departmentId: '' })

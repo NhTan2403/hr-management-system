@@ -7,7 +7,7 @@ import DataTable, { Pagination } from '../components/DataTable'
 import Modal from '../components/Modal'
 import { EmptyState } from '../components/States'
 import { useToast } from '../components/Toast'
-import useOptions from '../components/useOptions'
+import useScopedDepartments from '../components/useScopedDepartments'
 import { errorMessage, fieldErrors, http } from '../config/api'
 import {
   EMPLOYEE_STATUS_DOT, EMPLOYEE_STATUS_LABELS, EMPLOYEE_STATUS_OPTIONS, EMPLOYMENT_TYPE_LABELS, EMPLOYMENT_TYPE_OPTIONS,
@@ -116,7 +116,7 @@ export default function EmployeeListPage() {
   const toast = useToast()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const departments = useOptions('/api/departments')
+  const departments = useScopedDepartments()
 
   const filters = {
     status: params.get('status') ?? 'ACTIVE',

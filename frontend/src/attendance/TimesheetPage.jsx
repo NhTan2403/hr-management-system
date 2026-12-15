@@ -9,7 +9,7 @@ import Modal from '../components/Modal'
 import MonthPicker from '../components/MonthPicker'
 import { EmptyState, ErrorMessage, Loading } from '../components/States'
 import { useToast } from '../components/Toast'
-import useOptions from '../components/useOptions'
+import useScopedDepartments from '../components/useScopedDepartments'
 import { errorMessage, fieldErrors, http } from '../config/api'
 import { daysOfMonth, formatDate, formatDays, formatTime, monthIso, monthLabel, WEEKDAY_SHORT, weekday } from '../config/format'
 import { DAY_STYLE, dayInfo, Legend } from './attendanceParts'
@@ -93,7 +93,7 @@ export default function TimesheetPage() {
   const toast = useToast()
   const canEdit = can('PUT', '/api/attendances/0')
   const canExport = can('GET', '/api/attendances/export')
-  const departments = useOptions('/api/departments')
+  const departments = useScopedDepartments()
 
   const [params, setParams] = useSearchParams()
   const month = params.get('month') || monthIso()

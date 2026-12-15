@@ -7,7 +7,7 @@ import { TextField } from '../components/Fields'
 import Modal from '../components/Modal'
 import { EmptyState } from '../components/States'
 import { useToast } from '../components/Toast'
-import useOptions from '../components/useOptions'
+import useScopedDepartments from '../components/useScopedDepartments'
 import { errorMessage, fieldErrors, http } from '../config/api'
 import { formatDays } from '../config/format'
 
@@ -16,7 +16,7 @@ export default function LeaveBalancePage() {
   const { can, user } = useAuth()
   const toast = useToast()
   const canEdit = can('PUT', '/api/leave-balances/0')
-  const departments = useOptions('/api/departments')
+  const departments = useScopedDepartments()
   const thisYear = new Date().getFullYear()
 
   const [query, setQuery] = useState({ page: 1, year: thisYear, keyword: '', departmentId: '' })

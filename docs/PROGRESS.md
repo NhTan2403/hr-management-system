@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.12.1
+> Cập nhật lần cuối: 2026-12-09 — bản 2.12.2
 
 ## Đã xong
 
@@ -83,6 +83,9 @@ Frontend
 - [x] Dữ liệu mẫu: 72 hợp đồng cho 25 nhân viên (lịch sử thử việc → có thời hạn → không thời hạn, có ca sắp hết hạn, nháp gia hạn, chấm dứt sớm)
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
+
+### Bản 2.12.2 — Bộ lọc phòng ban theo phạm vi
+- [x] Trưởng phòng chỉ thấy trong bộ lọc phòng ban (Hồ sơ nhân sự, Duyệt nghỉ phép, Bảng công, Quyết định, Quỹ phép) phòng mình quản lý và các phòng con; Phòng nhân sự / quản trị viên thấy mọi phòng (`components/useScopedDepartments.js`). Trước đây hiện mọi phòng, chọn phòng khác thì danh sách trống — máy chủ vẫn lọc đúng phạm vi, không lộ dữ liệu
 
 ### Bản 2.12.1 — Rà soát toàn bộ trước khi báo cáo
 - [x] Rà 11 module với 3 vai trò (Phòng nhân sự / quản trị, Trưởng phòng, Nhân viên) trên cơ sở dữ liệu mới có dữ liệu mẫu, màn hình 375 px: trạng thái tải / lỗi / trống, chữ tiếng Việt, không tràn ngang, phân quyền (Trưởng phòng không thấy lương, không vào kỳ lương / khen thưởng / tài sản / báo cáo / hợp đồng; nhân viên không vào `/admin`)
@@ -187,8 +190,7 @@ Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động t�
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
 - **(Thấp) Bảng nhiều cột trên điện thoại:** nút thao tác (Duyệt, Sửa, Xóa…) ở cột cuối, phải vuốt ngang bảng mới thấy.
 - **(Thấp) Thanh menu giao diện nhân viên trên điện thoại** phải vuốt ngang mới thấy hết mục.
-- **(Thấp) Bộ lọc phòng ban của Trưởng phòng** liệt kê cả phòng không quản lý; chọn phòng đó thì danh sách trống (dữ liệu vẫn đúng phạm vi).
-- **(Thấp) Vào ca buổi chiều (làm nửa ngày) bị tính là đi trễ** số phút tính từ giờ vào ca sáng (ví dụ 286 phút), làm báo cáo đi trễ cao hơn thực tế.
+- **(Thấp) Nghỉ buổi sáng rồi vào làm buổi chiều vẫn tính là đi trễ:** người được gán ca Hành chính (hoặc ca sớm) mà vào lúc khoảng 13:00 được ghi trễ khoảng 290 phút so với giờ vào ca của mình và công 0,5. Đã kiểm tra: không phải lỗi gán sai ca (người ca sớm được tính theo giờ vào ca sớm, đúng ca được gán); đây là quy tắc hiện tại — hệ thống chưa có "nghỉ nửa ngày có phép", nên các lần này làm báo cáo đi trễ cao hơn thực tế. Hướng sửa: thêm đơn nghỉ nửa ngày, hoặc Phòng nhân sự sửa công kèm lý do.
 - **(Thấp) Quyết định tăng lương do Trưởng phòng lập** hiện "Lương: ẩn → thành …" xuống dòng lủng củng trên điện thoại.
 - **Đơn phép năm cũ của thực tập sinh còn chờ duyệt** không duyệt được nữa (thực tập sinh không có phép năm): Phòng nhân sự từ chối và hướng dẫn gửi lại đơn nghỉ không lương.
 - **Ngày lễ năm sau phải nhập tay;** thêm / xóa ngày lễ không tính lại đơn đã gửi.
