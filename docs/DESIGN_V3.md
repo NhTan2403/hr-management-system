@@ -8,7 +8,7 @@ Thiết kế cơ sở dữ liệu và chức năng cho bản 3.0. Đây là thi�
 - **Tổ chức:** phòng ban dạng cây có trưởng phòng (`departments`), vị trí công việc có khung lương (`positions`).
 - **Thêm vai trò `MANAGER`** (Trưởng phòng). Vẫn giữ phân quyền động (vai trò ↔ quyền theo phương thức + đường dẫn) và bảng nối `user_role`.
 - **Phạm vi dữ liệu:** người có quyền nhưng không phải Phòng nhân sự / Quản trị viên chỉ thấy và xử lý nhân viên thuộc phòng mình quản lý (kể cả phòng con) — dùng cho Trưởng phòng.
-- Từ 9 bảng lên **29 bảng** (bản 2.11.0: 27 bảng theo thiết kế, thêm `system_settings` (V7) và `announcement_reads` (V11)).
+- Từ 9 bảng lên **30 bảng** (bản 2.12.0: 27 bảng theo thiết kế, thêm `system_settings` (V7), `announcement_reads` (V11) và `stored_files` (V13, ảnh tải lên)).
 
 ## 2. Tác nhân
 
@@ -23,13 +23,13 @@ Thiết kế cơ sở dữ liệu và chức năng cho bản 3.0. Đây là thi�
 
 Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhiều. `PK` khóa chính, `FK` khóa ngoại, `UK` duy nhất một cột. **Khóa duy nhất ghép nhiều cột** ghi ở cột ghi chú dạng `UK ghép (a, b)` — hai cột chỉ duy nhất khi đi cùng nhau, từng cột riêng thì được trùng.
 
-**Hình tổng** — 29 bảng, chỉ khóa (PK, FK, UK):
+**Hình tổng** — 30 bảng, chỉ khóa (PK, FK, UK):
 
 ![ERD tổng bản 3.0](erd-v3.png)
 
 **Hình chi tiết** — đủ mọi cột (bảng của nhóm khác chỉ ghi khóa):
 
-1. Tổ chức, tài khoản, phân quyền, cấu hình — công ty, phòng ban, vị trí, nhân viên, vai trò, quyền, phiên đăng nhập, cài đặt hệ thống.
+1. Tổ chức, tài khoản, phân quyền, cấu hình, ảnh — công ty, phòng ban, vị trí, nhân viên, vai trò, quyền, phiên đăng nhập, cài đặt hệ thống, ảnh tải lên.
 2. Hồ sơ nhân sự — 5 bảng con của hồ sơ (ngân hàng, học vấn, kinh nghiệm, người phụ thuộc, liên hệ khẩn cấp).
 3. Hợp đồng, quyết định, lương, khen thưởng — hợp đồng, quyết định, kỳ lương, phiếu lương, khen thưởng / vi phạm.
 4. Chấm công, nghỉ phép — ca, ngày lễ, chấm công, quỹ phép, đơn nghỉ.
@@ -41,7 +41,7 @@ Ký hiệu: `||` đúng một, `|o` không hoặc một, `o{` không hoặc nhi�
 ![ERD chi tiết 4: Chấm công, nghỉ phép](erd-v3-4-cham-cong-phep.png)
 ![ERD chi tiết 5: Nội quy – thông báo, tài sản](erd-v3-5-thong-bao-tai-san.png)
 
-Các hình sinh từ schema thật của cơ sở dữ liệu sau migration V1–V12 (bản 2.11.0): cột, kiểu, khóa, NOT NULL lấy từ `information_schema`, không chép từ thiết kế. Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`. ERD các giai đoạn trước, gồm bản đầu và bản sửa của thiết kế 3.0: [`erd-lich-su/`](erd-lich-su/README.md).
+Các hình sinh từ schema thật của cơ sở dữ liệu sau migration V1–V13 (bản 2.12.0): cột, kiểu, khóa, NOT NULL lấy từ `information_schema`, không chép từ thiết kế. Nguồn hình (Mermaid) nằm cạnh file PNG cùng tên, đuôi `.mmd`. ERD các giai đoạn trước, gồm bản đầu và bản sửa của thiết kế 3.0: [`erd-lich-su/`](erd-lich-su/README.md).
 
 **Khóa duy nhất ghép:** `permissions (api_path, method)` · `attendances (user_id, work_date)` · `leave_balances (user_id, year)` · `payroll_periods (year, month)` · `payslips (period_id, user_id)` · `announcement_reads (announcement_id, user_id)`. Khóa chính ghép: `user_role (user_id, role_id)`, `permission_role (role_id, permission_id)`.
 
@@ -81,7 +81,7 @@ Các hình sinh từ schema thật của cơ sở dữ liệu sau migration V1�
 | assets – asset_assignments | 1 – 0..N | `asset_assignments.asset_id` |
 | users – asset_assignments (người giữ / người cấp) | 1 / 0..1 – 0..N | `user_id`, `assigned_by` |
 
-`holidays` (danh mục ngày lễ) và `system_settings` (cấu hình hệ thống dạng khóa – giá trị) đứng riêng, không có khóa ngoại.
+`holidays` (danh mục ngày lễ), `system_settings` (cấu hình hệ thống dạng khóa – giá trị) và `stored_files` (ảnh tải lên; `users.avatar`, `companies.logo` lưu đường dẫn tới ảnh) đứng riêng, không có khóa ngoại.
 
 ## 4. Bảng và cột
 
@@ -117,6 +117,7 @@ Quy ước chung: `id BIGINT` khóa chính tự tăng; `created_at`, `updated_at
 | assets | TAISAN | M11 |
 | asset_assignments | CAPPHAT_TAISAN | M11 |
 | system_settings | CAIDAT_HETHONG | — |
+| stored_files | TEP_ANH | — |
 
 ### M1 — Tổ chức
 

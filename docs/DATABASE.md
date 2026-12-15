@@ -14,13 +14,14 @@ MySQL (trên host dùng TiDB Cloud, tương thích MySQL). Cấu trúc bảng do
 - `V10__khen_thuong_vi_pham.sql` (bản 2.8.0): bảng `rewards_disciplines`.
 - `V11__noi_quy_thong_bao.sql` (bản 2.10.0): bảng `announcements`, `announcement_reads`.
 - `V12__tai_san.sql` (bản 2.11.0): bảng `assets`, `asset_assignments`.
+- `V13__anh_luu_trong_csdl.sql` (bản 2.12.0): bảng `stored_files`.
 - Cơ sở dữ liệu tạo trước bản 2.1.1 (bằng `ddl-auto: update`) được đánh dấu baseline ở version 1, không chạy lại V1 và giữ nguyên dữ liệu.
 - Đổi bảng: thêm file `V<số tiếp theo>__...sql` (không sửa file đã chạy), sửa entity, rồi sửa file này.
 - Tiền (lương, phụ cấp, khung lương) lưu `BIGINT` theo đơn vị đồng.
 
 ## Sơ đồ quan hệ
 
-Hình sinh từ schema thật sau migration V1–V12 (29 bảng, chỉ khóa); giải thích ký hiệu ở `docs/DESIGN_V3.md` mục 3:
+Hình sinh từ schema thật sau migration V1–V13 (30 bảng, chỉ khóa); giải thích ký hiệu ở `docs/DESIGN_V3.md` mục 3:
 
 ![ERD tổng quan](erd-v3.png)
 
@@ -28,7 +29,7 @@ Hình sinh từ schema thật sau migration V1–V12 (29 bảng, chỉ khóa); g
 
 ERD các giai đoạn trước (từ bản 1 bảng tới bản cuối, kèm lý do thay đổi): [`docs/erd-lich-su/`](erd-lich-su/README.md).
 
-**Đang có trong cơ sở dữ liệu (sau V12): 29 bảng** — nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `assets`, `asset_assignments`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
+**Đang có trong cơ sở dữ liệu (sau V13): 30 bảng** — `stored_files` (ảnh tải lên), nhóm tổ chức và nhân sự của hình trên, `contracts`, `career_decisions`, `payroll_periods`, `payslips`, `rewards_disciplines`, `announcements`, `announcement_reads`, `assets`, `asset_assignments`, `system_settings`, nhóm chấm công – nghỉ phép (`shifts`, `holidays`, `attendances`, `leave_balances`, `leave_requests`):
 
 | Quan hệ | Bản số | Khóa ngoại |
 |:---|:---|:---|
@@ -116,7 +117,7 @@ Cơ sở dữ liệu chỉ giữ khóa ngoại; các quy tắc sau nằm ở `Us
 | date_of_birth | DATE | | |
 | phone | VARCHAR(20) | | |
 | address | VARCHAR(255) | | |
-| avatar | VARCHAR(255) | | Đường dẫn ảnh `/uploads/avatars/...` |
+| avatar | VARCHAR(255) | | Đường dẫn ảnh `/api/files/{id}` (ảnh cũ trước 2.12.0: `/uploads/avatars/...`) |
 | marital_status | ENUM('MARRIED','OTHER','SINGLE') | | |
 | id_number, id_issue_date, id_issue_place | VARCHAR(20), DATE, VARCHAR(100) | | CCCD |
 | tax_code, social_insurance_no | VARCHAR(20) | | Mã số thuế, số sổ BHXH |
@@ -387,6 +388,22 @@ Khen thưởng & vi phạm (bản 2.8.0, `V10`).
 | created_at, updated_at | DATETIME(6) | |
 
 - Không thêm / sửa / xóa khoản thuộc tháng lương đã chốt. Xóa người dùng xóa luôn các mục của họ; xóa người ghi thì bỏ trống `created_by`.
+
+## stored_files
+
+Ảnh tải lên (ảnh đại diện, logo công ty), bản 2.12.0 (`V13`). Không khóa ngoại: `users.avatar`, `companies.logo` lưu đường dẫn `/api/files/{id}`.
+
+| Cột | Kiểu | Ghi chú |
+|:---|:---|:---|
+| id | BIGINT PK | |
+| created_at | DATETIME(6) NOT NULL | |
+| folder | VARCHAR(20) NOT NULL | `avatars` hoặc `logos` |
+| file_name | VARCHAR(150) NOT NULL | Tên tệp gốc đã làm sạch |
+| content_type | VARCHAR(50) NOT NULL | Xác định theo chữ ký đầu tệp (png, jpeg, gif, webp) |
+| size_bytes | INT NOT NULL | ≤ 1 MB |
+| file_data | MEDIUMBLOB NOT NULL | Nội dung ảnh (đã thu nhỏ ở trình duyệt, thường dưới 300 KB) |
+
+- Đổi ảnh không xóa ảnh cũ (ít dữ liệu, chấp nhận được với quy mô hiện tại).
 
 ## assets
 

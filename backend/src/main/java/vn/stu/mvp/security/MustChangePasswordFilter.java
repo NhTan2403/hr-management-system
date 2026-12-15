@@ -55,7 +55,7 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if ("OPTIONS".equals(method)) return true;
-        if ("GET".equals(method) && path.startsWith("/uploads/")) return true;
+        if ("GET".equals(method) && (path.startsWith("/uploads/") || path.startsWith("/api/files/"))) return true;
         return ALLOWED.contains(method + " " + path);
     }
 }

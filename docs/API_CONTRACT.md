@@ -329,17 +329,20 @@ Endpoints giống nhóm Nhân viên. Cặp (`apiPath`, `method`) không được
 
 | Trường | Ghi chú |
 |:---|:---|
-| file | Ảnh `jpg`, `jpeg`, `png`, `gif`, `webp`; tối đa 5 MB |
+| file | Ảnh `jpg`, `jpeg`, `png`, `gif`, `webp` (kiểm tra theo nội dung tệp, không chỉ đuôi); tối đa 1 MB. Giao diện tự thu nhỏ ảnh (cạnh dài ≤ 512 px) trước khi gửi |
 | folder | `avatars` hoặc `logos` |
 
 Thành công 201:
 
 ```json
-{ "fileName": "1709123456789_anh.png", "folder": "avatars", "fileUrl": "/uploads/avatars/1709123456789_anh.png", "size": 204800 }
+{ "fileName": "anh.png", "folder": "avatars", "fileUrl": "/api/files/42", "size": 84213 }
 ```
 
-Lưu `fileUrl` vào `avatar` (người dùng) hoặc `logo` (công ty). Ảnh xem lại ở `GET {base URL}{fileUrl}` 🔓.
-Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, quá 5 MB, sai thư mục) trả 400.
+Lưu `fileUrl` vào `avatar` (người dùng) hoặc `logo` (công ty). Ảnh lưu trong cơ sở dữ liệu (bảng `stored_files`, từ bản 2.12.0) nên không mất khi deploy lại.
+
+`GET /api/files/{id}` 🔑: **cần đăng nhập** (ảnh hồ sơ không công khai; chưa đăng nhập → 401). Trả nội dung ảnh, `Content-Type` theo ảnh, `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff`; không có → 404. Ảnh cũ dạng `/uploads/...` (trước 2.12.0) cũng cần đăng nhập, phục vụ nếu máy chủ còn giữ tệp. Giao diện không gắn đường dẫn ảnh thẳng vào thẻ `img`: `components/Avatar.jsx` tải ảnh bằng `http` (kèm token) rồi hiển thị qua blob URL; ảnh không tải được (ảnh cũ đã mất) thì hiện chữ cái đầu của tên.
+
+Mọi trường hợp không hợp lệ (thiếu tệp, sai đuôi, nội dung không phải ảnh, quá 1 MB, sai thư mục) trả 400.
 
 ## 8. Tổng quan — `/api/dashboard` 🛡
 

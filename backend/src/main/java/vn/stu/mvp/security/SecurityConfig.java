@@ -40,12 +40,13 @@ public class SecurityConfig {
     /** Ai cũng gọi được, không cần đăng nhập. */
     private static final String[] PUBLIC = {
             "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
-            "/api/version", "/uploads/**", "/error",
+            "/api/version", "/error",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
     /** Chỉ cần đăng nhập, không xét quyền theo vai trò. */
-    private static final String[] AUTHENTICATED = {"/api/auth/**", "/api/files", "/api/me/**"};
+    /** Ảnh đã lưu (/api/files/{id}, ảnh cũ /uploads/**) là ảnh hồ sơ: chỉ người đã đăng nhập mới xem được. */
+    private static final String[] AUTHENTICATED = {"/api/auth/**", "/api/files", "/api/files/*", "/uploads/**", "/api/me/**"};
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, PermissionAuthorizationManager permissions,

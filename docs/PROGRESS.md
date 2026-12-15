@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.11.3
+> Cập nhật lần cuối: 2026-12-09 — bản 2.12.0
 
 ## Đã xong
 
@@ -84,9 +84,17 @@ Frontend
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
 
+### Bản 2.12.0 — Ảnh lưu trong cơ sở dữ liệu
+- [x] Migration `V13`: `stored_files`; ảnh tải lên (đại diện, logo) lưu trong cơ sở dữ liệu, xem ở `GET /api/files/{id}` (cần đăng nhập; giao diện tải kèm token) — không còn mất ảnh khi host deploy lại
+- [x] Kiểu ảnh xác định theo nội dung tệp; tối đa 1 MB; giao diện tự thu nhỏ ảnh (cạnh dài ≤ 512 px) trước khi tải lên
+- [x] Ảnh cũ `/uploads/...` đã mất trên host: giao diện hiện chữ cái đầu của tên thay vì ảnh vỡ
+- [x] Chạy thử trên TiDB: V13, lưu và đọc lại ảnh giống hệt; Postman 202 request; ERD hiện hành 30 bảng
+
+Từ 2.11.x lên 2.12.0: Flyway chạy `V13` (thêm `stored_files`). Ảnh cũ dạng `/uploads/...` trên host đã mất từ các lần deploy trước (giao diện hiện chữ cái đầu): tải lại ảnh đại diện / logo cần dùng.
+
 ### Bản 2.11.3 — Giới hạn đăng nhập sai
 - [x] Sai 5 lần trong 15 phút với cùng email thì khóa đăng nhập 15 phút: 429 kèm thông báo tiếng Việt còn bao nhiêu phút, `retryAfterSeconds`, header `Retry-After`; email không tồn tại cũng vậy (không lộ email); đúng mật khẩu thì xóa bộ đếm
-- [x] Đổi được bằng `AUTH_MAX_LOGIN_FAILURES`, `AUTH_LOCK_MINUTES`; 113 test (thêm 3 test khóa / mở khóa / email lạ); Postman 199 request
+- [x] Đổi được bằng `AUTH_MAX_LOGIN_FAILURES`, `AUTH_LOCK_MINUTES`; 110 test sau khi build sạch (có 3 test khóa / mở khóa / email lạ); Postman 199 request
 
 ### Bản 2.11.2 — Chặn mật khẩu tạm ở máy chủ
 - [x] Tài khoản còn mật khẩu tạm chỉ gọi được xem thông tin của mình, đổi mật khẩu, đăng xuất, đổi token; API khác trả 403 mã `MUST_CHANGE_PASSWORD` kèm thông báo tiếng Việt (trước đây chỉ chặn ở giao diện)
@@ -167,7 +175,7 @@ Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động t�
 
 ## Chưa làm / hạn chế đã biết
 
-- **Ảnh tải lên lưu trên ổ đĩa máy chủ.** Gói miễn phí của Render xóa ổ đĩa mỗi lần deploy hoặc khởi động lại, nên ảnh sẽ mất. Muốn giữ lâu dài cần gắn Render Disk hoặc chuyển sang lưu trữ ngoài (S3, Cloudinary).
+- **Ảnh cũ trước 2.12.0 đã mất trên host** (lưu trên ổ đĩa Render, bị xóa khi deploy): người dùng tải lại ảnh đại diện / logo; ảnh mới lưu trong cơ sở dữ liệu. Ảnh không có CDN, lần mở đầu tiên chờ backend thức dậy; đổi ảnh không xóa ảnh cũ.
 - **Khóa đăng nhập sai lưu trong bộ nhớ máy chủ:** khởi động lại (Render ngủ / deploy) thì bộ đếm về 0; ai biết email có thể cố tình nhập sai để khóa tài khoản đó 15 phút.
 - **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
@@ -256,6 +264,7 @@ Từ 2.0.0 lên 2.1.0: không cần làm gì thêm. Hibernate tự tạo bảng 
 | 2026-12-09 | Không cho vào ca ngày cuối tuần, ngày lễ, ngày có đơn nghỉ đã duyệt | Bảng công không bị cộng trùng; làm bù ngày nghỉ (nếu có) do Phòng nhân sự xử lý |
 | 2026-12-09 | Tự tạo tệp Excel (`common/XlsxWriter`) thay vì thêm Apache POI | Bảng công chỉ cần chữ, số, dòng đậm; tránh thêm thư viện lớn cho backend; dùng lại cho bảng lương, báo cáo |
 | 2026-12-09 | Vi phạm có tiền = bồi thường thiệt hại khấu trừ vào lương: trừ sau thuế, tối đa 30% lương thực trả; không giảm thu nhập tính thuế | Bộ luật Lao động 2019 cấm phạt tiền thay kỷ luật (Điều 127), cho khấu trừ bồi thường tối đa 30% (Điều 102, 129); thiết kế V3 để "phạt" trừ trước thuế — đã sửa theo luật |
+| 2026-12-15 | Ảnh lưu trong cơ sở dữ liệu (MEDIUMBLOB) thay vì Cloudinary | Không cần tài khoản dịch vụ ngoài, sao lưu cùng dữ liệu; ảnh đã thu nhỏ ở trình duyệt nên dung lượng nhỏ. Đổi lại: không có CDN, ảnh đi qua backend |
 | 2026-12-10 | Dữ liệu mẫu xét theo nhân sự mẫu thay vì "bảng còn trống"; trùng mã thì bỏ qua cả gói | Host đã có dữ liệu thật (admin, vài nhân sự): điều kiện bảng trống làm mất gần hết bộ demo, còn chèn mã cố định thì có thể trùng và làm hỏng khởi động |
 | 2026-12-10 | Cột nguyên giá tên `purchase_value` (thiết kế V3 ghi `value`) | `value` là từ khóa của H2 dùng khi chạy test |
 | 2026-12-10 | Thu hồi ghi tình trạng tốt / hỏng / mất; bồi thường ghi riêng ở Khen thưởng & vi phạm | Không trừ tiền tự động khi hỏng / mất: phải xác định lỗi và lập biên bản theo Bộ luật Lao động |

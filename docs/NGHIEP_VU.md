@@ -504,9 +504,9 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - **Ngày lễ năm sau phải nhập tay** theo thông báo của Nhà nước (Tết âm lịch đổi ngày mỗi năm).
 - **Khóa đăng nhập sai lưu trong bộ nhớ máy chủ:** khởi động lại thì bộ đếm về 0; người khác biết email có thể cố tình nhập sai để khóa tài khoản đó 15 phút.
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
-- **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
+- **Ảnh lưu trong cơ sở dữ liệu (từ 2.12.0):** không có CDN; ảnh tải lên trước 2.12.0 trên host đã mất, cần tải lại.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 113 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 110 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
@@ -514,5 +514,4 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 Các module tiếp theo theo `DESIGN_V3.md`: bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
 1. Vô hiệu access token ngay khi đổi mật khẩu / đăng xuất mọi nơi.
-2. Lưu ảnh bền vững (trong cơ sở dữ liệu hoặc dịch vụ lưu trữ ngoài).
-3. Test E2E cho các luồng chính.
+2. Test E2E cho các luồng chính.

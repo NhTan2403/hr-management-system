@@ -104,7 +104,7 @@ cd backend && SEED_SAMPLE_DATA=true SAMPLE_PASSWORD='<mật khẩu tự chọn>'
 | Backend | `ADMIN_RESET_PASSWORD` | Chỉ đặt khi cần lấy lại tài khoản quản trị `ADMIN_EMAIL` (xem "Không còn đăng nhập được tài khoản quản trị"); xóa sau khi đăng nhập |
 | Backend | `JWT_SECRET` | Khóa ký token, ít nhất 32 ký tự ngẫu nhiên. **Nên đặt:** không đặt thì mỗi lần khởi động sinh khóa mới, mọi người bị đăng xuất sau mỗi lần deploy hoặc máy chủ ngủ rồi thức |
 | Backend | `PAYROLL_PERSONAL_DEDUCTION`, `PAYROLL_DEPENDENT_DEDUCTION`, `PAYROLL_INSURANCE_RATE`, `PAYROLL_EMPLOYER_INSURANCE_RATE`, `PAYROLL_INSURANCE_SALARY_CAP`, `PAYROLL_TAX_BRACKETS`, `PAYROLL_FLAT_TAX_RATE`, `PAYROLL_FLAT_TAX_THRESHOLD` | Thông số tính lương; không đặt thì dùng mức năm 2026 (xem `application.yml`) |
-| Backend | `UPLOAD_DIR` | Thư mục lưu ảnh tải lên, mặc định `./uploads` |
+| Backend | `UPLOAD_DIR` | Thư mục ảnh cũ (trước 2.12.0, ảnh nay lưu trong cơ sở dữ liệu), mặc định `./uploads` |
 | Backend | `SEED_SAMPLE_DATA` | `true` để thêm dữ liệu mẫu (chỉ thêm một lần) |
 | Backend | `SAMPLE_PASSWORD` | Mật khẩu chung của tài khoản mẫu; không đặt thì tài khoản mẫu chưa đăng nhập được |
 | Frontend | `VITE_API_URL` | Địa chỉ backend |

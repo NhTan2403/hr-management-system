@@ -13,7 +13,7 @@ import vn.stu.mvp.ApiTestSupport;
 
 class FileApiTest extends ApiTestSupport {
 
-    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
 
     private static MockMultipartFile file(String name) {
         return new MockMultipartFile("file", name, "image/png", PNG);
@@ -28,10 +28,15 @@ class FileApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.size").value(PNG.length))
                 .andReturn();
         String url = read(uploaded, "$.fileUrl");
-        org.junit.jupiter.api.Assertions.assertTrue(url.matches("/uploads/avatars/\\d+_[A-Za-z0-9._-]+\\.png"), url);
+        org.junit.jupiter.api.Assertions.assertTrue(url.matches("/api/files/\\d+"), url);
 
         // Ảnh xem được mà không cần token (thẻ <img> không gửi header Authorization)
-        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(content().bytes(PNG));
+        // Ảnh hồ sơ không công khai: chưa đăng nhập thì 401; đã đăng nhập thì xem được, kiểu ảnh theo nội dung
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(as(get(url), newUserToken())).andExpect(status().isOk()).andExpect(content().bytes(PNG))
+                .andExpect(content().contentType("image/png"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(as(get("/api/files/999999999"), adminToken())).andExpect(status().isNotFound());
     }
 
     @Test
@@ -48,7 +53,12 @@ class FileApiTest extends ApiTestSupport {
         mvc.perform(as(multipart("/api/files").param("folder", "logos"), token))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(multipart("/api/files")
-                        .file(new MockMultipartFile("file", "to.png", "image/png", new byte[5 * 1024 * 1024 + 1]))
+                        .file(new MockMultipartFile("file", "to.png", "image/png", new byte[1024 * 1024 + 1]))
+                        .param("folder", "logos"), token))
+                .andExpect(status().isBadRequest());
+        // Tên .png nhưng nội dung không phải ảnh
+        mvc.perform(as(multipart("/api/files")
+                        .file(new MockMultipartFile("file", "gia.png", "image/png", "<script>alert(1)</script>".getBytes()))
                         .param("folder", "logos"), token))
                 .andExpect(status().isBadRequest());
     }

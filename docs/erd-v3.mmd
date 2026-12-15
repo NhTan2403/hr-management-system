@@ -1,4 +1,4 @@
-%% ERD — tổng quan 29 bảng (chỉ khóa). Sinh từ schema thật sau migration V1–V12 (bản 2.11.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
+%% ERD — tổng quan 30 bảng (chỉ khóa). Sinh từ schema thật sau migration V1–V13 (bản 2.12.0). Bảng ghi "xem hình khác" chỉ ghi khóa.
 %% Xuất PNG: mmdc -i <file>.mmd -o <file>.png -b white -s 2 -c cfg.json  (cfg.json: {"layout":"elk","er":{"useMaxWidth":false},"themeVariables":{"fontSize":"16px"}})
 erDiagram
     companies |o--o{ departments : "company_id"
@@ -184,4 +184,7 @@ erDiagram
         bigint asset_id FK
         bigint user_id FK
         bigint assigned_by FK
+    }
+    stored_files {
+        bigint id PK
     }

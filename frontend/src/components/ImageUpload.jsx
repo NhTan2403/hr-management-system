@@ -3,7 +3,37 @@ import { errorMessage, uploadImage } from '../config/api'
 import Avatar from './Avatar'
 import Button from './Button'
 
-const MAX_SIZE = 5 * 1024 * 1024
+/** Ảnh gốc tối đa 15 MB; trước khi tải lên được thu nhỏ còn cạnh dài tối đa 512 px (thường dưới 300 KB). */
+const MAX_INPUT = 15 * 1024 * 1024
+const MAX_SIDE = 512
+const MAX_OUTPUT = 1024 * 1024
+
+/**
+ * Thu nhỏ ảnh bằng canvas. PNG giữ PNG (logo có nền trong suốt), còn lại lưu JPEG chất lượng 0,85.
+ * Ảnh động GIF chỉ giữ khung đầu. Trả về File mới để tải lên.
+ */
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  const ctx = canvas.getContext('2d')
+  const png = file.type === 'image/png'
+  if (!png) {
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+  }
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close?.()
+  const toBlob = (type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality))
+  let blob = await toBlob(png ? 'image/png' : 'image/jpeg', 0.85)
+  if (png && blob && blob.size > MAX_OUTPUT) blob = await toBlob('image/jpeg', 0.85)
+  if (!blob) throw new Error('Không đọc được ảnh')
+  const ext = blob.type === 'image/png' ? 'png' : 'jpg'
+  const base = (file.name.replace(/\.[^.]+$/, '') || 'anh').slice(0, 60)
+  return new File([blob], `${base}.${ext}`, { type: blob.type })
+}
 
 /** Chọn ảnh -> tải lên ngay -> trả đường dẫn ảnh cho form qua onChange. folder: 'avatars' | 'logos' */
 export default function ImageUpload({ label, value, onChange, folder, name, square = false }) {
@@ -15,17 +45,23 @@ export default function ImageUpload({ label, value, onChange, folder, name, squa
     const file = event.target.files[0]
     event.target.value = ''
     if (!file) return
-    if (file.size > MAX_SIZE) {
-      setError('Ảnh vượt quá 5 MB. Hãy chọn ảnh nhỏ hơn.')
+    if (file.size > MAX_INPUT) {
+      setError('Ảnh vượt quá 15 MB. Hãy chọn ảnh nhỏ hơn.')
       return
     }
     setUploading(true)
     setError('')
     try {
-      const stored = await uploadImage(file, folder)
+      let small
+      try {
+        small = await shrink(file)
+      } catch {
+        throw new Error('Không đọc được ảnh này. Hãy chọn ảnh jpg, png, gif hoặc webp khác.')
+      }
+      const stored = await uploadImage(small, folder)
       onChange(stored.fileUrl)
     } catch (e) {
-      setError(errorMessage(e))
+      setError(e.response ? errorMessage(e) : e.message)
     } finally {
       setUploading(false)
     }
@@ -54,7 +90,7 @@ export default function ImageUpload({ label, value, onChange, folder, name, squa
           {error}
         </p>
       ) : (
-        <p className="mt-1 text-xs text-slate-500">Ảnh jpg, png, gif hoặc webp, tối đa 5 MB.</p>
+        <p className="mt-1 text-xs text-slate-500">Ảnh jpg, png, gif hoặc webp, tối đa 15 MB; tự thu nhỏ trước khi tải lên.</p>
       )}
     </div>
   )

@@ -30,7 +30,21 @@ public class FileController {
         return storage.store(file, folder);
     }
 
-    /** Cho phép tải lại ảnh đã lưu qua đường dẫn /uploads/{thư mục}/{tên tệp}. */
+    /**
+     * Xem ảnh: cần đăng nhập (ảnh hồ sơ không công khai); giao diện tải bằng token rồi hiển thị. id không đổi nên cho
+     * trình duyệt của người dùng lưu đệm 1 ngày (private: proxy / CDN không lưu).
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/{id:\\d+}")
+    public org.springframework.http.ResponseEntity<byte[]> image(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        StoredImage img = storage.get(id);
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(img.getContentType()))
+                .cacheControl(org.springframework.http.CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePrivate())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(img.getData());
+    }
+
+    /** Ảnh cũ lưu trên ổ đĩa (trước bản 2.12.0): vẫn phục vụ ở /uploads/{thư mục}/{tên tệp} nếu máy chủ còn giữ tệp. */
     @Configuration
     static class UploadsResourceConfig implements WebMvcConfigurer {
 
