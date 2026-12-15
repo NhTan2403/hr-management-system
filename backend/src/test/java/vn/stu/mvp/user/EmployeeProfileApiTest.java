@@ -106,7 +106,7 @@ class EmployeeProfileApiTest extends ApiTestSupport {
                 .andExpect(status().isNoContent());
         mvc.perform(json(post("/api/auth/login"), "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, USER_PASSWORD)))
                 .andExpect(status().isUnauthorized());
-        String token = read(login(email, "mat-khau-tam-moi"), "$.accessToken");
+        String token = read(loginTemp(email, "mat-khau-tam-moi"), "$.accessToken");
         mvc.perform(as(get("/api/auth/me"), token)).andExpect(jsonPath("$.user.mustChangePassword").value(true));
     }
 

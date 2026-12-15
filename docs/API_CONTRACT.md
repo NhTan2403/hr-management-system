@@ -98,7 +98,7 @@ và trả về:
 Ghi chú:
 - Sai email hay sai mật khẩu đều trả cùng một thông báo 401.
 - Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận Tokens mới, và `user.mustChangePassword` về `false`.
-- `user.mustChangePassword: true` nghĩa là tài khoản đang dùng mật khẩu tạm do quản trị viên đặt: frontend chuyển thẳng tới trang đổi mật khẩu, chưa đổi thì không vào trang khác.
+- `user.mustChangePassword: true` nghĩa là tài khoản đang dùng mật khẩu tạm do quản trị viên đặt: frontend chuyển thẳng tới trang đổi mật khẩu. **Máy chủ cũng chặn**: khi còn mật khẩu tạm chỉ gọi được `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/auth/logout`, `POST /api/auth/refresh`; API khác trả **403** `{ "message": "Bạn đang dùng mật khẩu tạm. Hãy đổi mật khẩu trước khi dùng các chức năng khác.", "code": "MUST_CHANGE_PASSWORD" }`. Đổi xong dùng được ngay, kể cả access token đang có.
 - `superAdmin: true` nghĩa là có toàn quyền, không cần xét `permissions`.
 - `PUT /api/auth/me`: nhân viên chỉ tự sửa thông tin cá nhân; phòng ban, vị trí, lương, vai trò do Phòng nhân sự sửa qua `/api/users/{id}`.
 

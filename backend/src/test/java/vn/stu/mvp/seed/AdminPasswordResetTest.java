@@ -51,7 +51,7 @@ class AdminPasswordResetTest extends ApiTestSupport {
                 .andExpect(status().isUnauthorized());
         mvc.perform(json(post("/api/auth/login"), "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, USER_PASSWORD)))
                 .andExpect(status().isUnauthorized());
-        String token = read(login(email, NEW_PASSWORD), "$.accessToken");
+        String token = read(loginTemp(email, NEW_PASSWORD), "$.accessToken");
         mvc.perform(as(get("/api/auth/me"), token))
                 .andExpect(jsonPath("$.superAdmin").value(true))
                 .andExpect(jsonPath("$.user.mustChangePassword").value(true))
@@ -71,7 +71,7 @@ class AdminPasswordResetTest extends ApiTestSupport {
     void missingAccountIsCreatedAsSuperAdmin() throws Exception {
         String email = uniqueEmail();
         assertThat(reset.apply(email, NEW_PASSWORD)).isEqualTo(Outcome.CREATED);
-        String token = read(login(email, NEW_PASSWORD), "$.accessToken");
+        String token = read(loginTemp(email, NEW_PASSWORD), "$.accessToken");
         mvc.perform(as(get("/api/auth/me"), token))
                 .andExpect(jsonPath("$.superAdmin").value(true))
                 .andExpect(jsonPath("$.user.mustChangePassword").value(true));

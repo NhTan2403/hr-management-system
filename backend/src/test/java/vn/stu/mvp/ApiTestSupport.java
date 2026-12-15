@@ -26,7 +26,23 @@ public abstract class ApiTestSupport {
     @Autowired
     protected MockMvc mvc;
 
+    @Autowired
+    protected vn.stu.mvp.user.UserRepository userRepository;
+
+    /**
+     * Đăng nhập như người đã đổi xong mật khẩu tạm (bỏ cờ must_change_password trước), để test nghiệp vụ khác không
+     * bị chặn bởi MustChangePasswordFilter. Test luồng mật khẩu tạm dùng loginTemp.
+     */
     protected MvcResult login(String email, String password) throws Exception {
+        userRepository.findByEmail(email.trim().toLowerCase()).filter(u -> u.isMustChangePassword()).ifPresent(u -> {
+            u.setMustChangePassword(false);
+            userRepository.saveAndFlush(u);
+        });
+        return loginTemp(email, password);
+    }
+
+    /** Đăng nhập giữ nguyên trạng thái mật khẩu tạm. */
+    protected MvcResult loginTemp(String email, String password) throws Exception {
         return mvc.perform(json(post("/api/auth/login"),
                         "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)))
                 .andExpect(status().isOk())

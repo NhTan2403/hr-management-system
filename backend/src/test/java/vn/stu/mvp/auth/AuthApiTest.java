@@ -77,7 +77,7 @@ class AuthApiTest extends ApiTestSupport {
 
         String email = uniqueEmail();
         createUser(email);
-        String token = read(login(email, USER_PASSWORD), "$.accessToken");
+        String token = read(loginTemp(email, USER_PASSWORD), "$.accessToken");
         mvc.perform(as(get("/api/auth/me"), token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.mustChangePassword").value(true));
@@ -171,5 +171,36 @@ class AuthApiTest extends ApiTestSupport {
         mvc.perform(json(post("/api/auth/login"), "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, USER_PASSWORD)))
                 .andExpect(status().isUnauthorized());
         login(email, "mat-khau-moi-456");
+    }
+
+    /** Còn mật khẩu tạm: chỉ xem thông tin của mình, đổi mật khẩu, đăng xuất; API khác 403 MUST_CHANGE_PASSWORD. */
+    @Test
+    void temporaryPasswordIsBlockedOnServer() throws Exception {
+        String email = uniqueEmail();
+        createUser(email);
+        MvcResult first = loginTemp(email, USER_PASSWORD);
+        String token = read(first, "$.accessToken");
+        mvc.perform(as(get("/api/me/profile"), token)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MUST_CHANGE_PASSWORD"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("mật khẩu tạm")));
+        mvc.perform(as(get("/api/directory"), token)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("MUST_CHANGE_PASSWORD"));
+        mvc.perform(as(json(post("/api/me/leaves"), "{}"), token)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/auth/me"), token)).andExpect(status().isOk());
+        // Không có token vẫn là 401 như cũ
+        mvc.perform(get("/api/me/profile")).andExpect(status().isUnauthorized());
+
+        mvc.perform(as(json(post("/api/auth/change-password"),
+                        "{\"currentPassword\":\"%s\",\"newPassword\":\"mat-khau-rieng-456\"}".formatted(USER_PASSWORD)), token))
+                .andExpect(status().isOk());
+        // Đổi xong dùng được ngay, kể cả access token cũ (cờ đọc từ cơ sở dữ liệu)
+        mvc.perform(as(get("/api/me/profile"), token)).andExpect(status().isOk());
+
+        // Đăng xuất vẫn được khi còn mật khẩu tạm
+        String email2 = uniqueEmail();
+        createUser(email2);
+        MvcResult second = loginTemp(email2, USER_PASSWORD);
+        mvc.perform(as(json(post("/api/auth/logout"), "{\"refreshToken\":\"%s\"}".formatted((String) read(second, "$.refreshToken"))),
+                (String) read(second, "$.accessToken"))).andExpect(status().is2xxSuccessful());
     }
 }

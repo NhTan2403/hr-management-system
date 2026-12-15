@@ -48,7 +48,8 @@ public class SecurityConfig {
     private static final String[] AUTHENTICATED = {"/api/auth/**", "/api/files", "/api/me/**"};
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, PermissionAuthorizationManager permissions) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, PermissionAuthorizationManager permissions,
+                                    vn.stu.mvp.user.UserRepository users) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable) // API không dùng cookie nên không cần CSRF
                 .cors(Customizer.withDefaults())
@@ -64,7 +65,10 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler()))
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(authenticationEntryPoint())
-                        .accessDeniedHandler(accessDeniedHandler()));
+                        .accessDeniedHandler(accessDeniedHandler()))
+                // Sau khi xác thực token: chặn tài khoản còn mật khẩu tạm (không đăng ký làm bean để khỏi chạy hai lần)
+                .addFilterAfter(new MustChangePasswordFilter(users),
+                        org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

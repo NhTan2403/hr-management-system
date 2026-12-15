@@ -388,7 +388,7 @@ sequenceDiagram
 |:--:|:---|:---|
 | QT-T1 | Email đăng nhập không trùng; lưu chữ thường; không đổi sau khi tạo | `UserService.create` |
 | QT-T2 | Tài khoản mới không chọn vai trò thì nhận vai trò `USER` | `UserService.create` |
-| QT-T3 | Tài khoản do quản trị viên tạo phải đổi mật khẩu tạm ở lần đăng nhập đầu | Cờ `must_change_password`: đặt ở `UserService.create`, tắt ở `AuthService.changePassword`; chặn ở `Guards.jsx` (`RequireAuth`) |
+| QT-T3 | Tài khoản do quản trị viên tạo phải đổi mật khẩu tạm ở lần đăng nhập đầu | Cờ `must_change_password`: đặt ở `UserService.create`, tắt ở `AuthService.changePassword`; chặn ở `Guards.jsx` (`RequireAuth`) và ở máy chủ (`security/MustChangePasswordFilter`: API khác trả 403 `MUST_CHANGE_PASSWORD`) |
 | QT-T4 | Mật khẩu 8–72 ký tự; lưu dạng băm BCrypt, không bao giờ trả ra API | `UserCreateRequest`, `AuthDtos.ChangePasswordRequest`, `UserResponse` |
 | QT-T5 | Đổi mật khẩu phải nhập đúng mật khẩu hiện tại | `AuthService.changePassword` |
 | QT-T6 | Không tự xóa tài khoản đang đăng nhập; không tự gỡ vai trò `SUPER_ADMIN` của mình; luôn còn ít nhất một tài khoản `SUPER_ADMIN` | `UserService.update`, `UserService.delete` |
@@ -501,20 +501,18 @@ Danh sách có phân trang chỉ cho sắp xếp theo các trường khai báo s
 - **Thêm / xóa ngày lễ không tính lại đơn nghỉ đã gửi;** đơn giữ số ngày làm việc tính lúc gửi.
 - **Người đang tạm nghỉ không bị tính vắng cả tháng** vì chưa lưu ngày bắt đầu tạm nghỉ.
 - **Ngày lễ năm sau phải nhập tay** theo thông báo của Nhà nước (Tết âm lịch đổi ngày mỗi năm).
-- **Bắt đổi mật khẩu lần đầu mới chặn ở giao diện.** Gọi thẳng API thì tài khoản còn mật khẩu tạm vẫn dùng được các chức năng khác.
 - **Chưa giới hạn số lần đăng nhập sai.**
 - **Đổi mật khẩu / đăng xuất chưa vô hiệu access token ngay:** token cũ còn dùng được tối đa 15 phút (refresh token cũ thì bị hủy ngay).
 - **Ảnh tải lên lưu trên ổ đĩa máy chủ:** gói miễn phí của Render xóa ổ đĩa khi deploy lại hoặc khởi động lại, ảnh bị mất.
 - **Backend trên host ngủ sau khoảng 15 phút không dùng;** lần mở đầu tiên phải chờ khoảng 50 giây.
-- **Chưa có test E2E cho giao diện;** có 99 test tự động cho backend và bộ Postman.
+- **Chưa có test E2E cho giao diện;** có 110 test tự động cho backend và bộ Postman.
 - **Cơ sở dữ liệu chỉ có bảng của bản 1.x** (có `employees`, chưa có `users`, chưa có bảng lịch sử Flyway): backend không tự nâng cấp được, Flyway dừng với lỗi "non-empty schema". Cách xử lý: dùng cơ sở dữ liệu trống (Flyway tự tạo bảng), hoặc xóa bảng `employees` cũ nếu không cần dữ liệu.
 
 ## 7. Hướng phát triển (theo thứ tự ưu tiên)
 
 Các module tiếp theo theo `DESIGN_V3.md`: bảo hiểm – thuế, tuyển dụng, đánh giá. Ngoài ra:
 
-1. Chặn ở máy chủ khi tài khoản còn mật khẩu tạm.
-2. Giới hạn số lần đăng nhập sai.
-3. Vô hiệu access token ngay khi đổi mật khẩu / đăng xuất mọi nơi.
-4. Lưu ảnh ra dịch vụ lưu trữ ngoài (S3, Cloudinary).
-5. Test E2E cho các luồng chính.
+1. Giới hạn số lần đăng nhập sai.
+2. Vô hiệu access token ngay khi đổi mật khẩu / đăng xuất mọi nơi.
+3. Lưu ảnh ra dịch vụ lưu trữ ngoài (S3, Cloudinary).
+4. Test E2E cho các luồng chính.
