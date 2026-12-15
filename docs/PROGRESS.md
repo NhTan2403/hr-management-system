@@ -1,6 +1,6 @@
 # Tiến độ
 
-> Cập nhật lần cuối: 2026-12-09 — bản 2.12.0
+> Cập nhật lần cuối: 2026-12-09 — bản 2.12.1
 
 ## Đã xong
 
@@ -83,6 +83,12 @@ Frontend
 - [x] Dữ liệu mẫu: 72 hợp đồng cho 25 nhân viên (lịch sử thử việc → có thời hạn → không thời hạn, có ca sắp hết hạn, nháp gia hạn, chấm dứt sớm)
 - [x] 58 test tự động (thêm 6 test hợp đồng); bộ Postman thêm nhóm hợp đồng
 - [x] Rà trên trình duyệt: Phòng nhân sự lập → kích hoạt hợp đồng (hồ sơ đổi lương, chức danh), lỗi lương ngoài khung, form hồ sơ khóa lương; nhân viên xem / in hợp đồng của mình, bị chặn hợp đồng người khác; giao diện điện thoại
+
+### Bản 2.12.1 — Rà soát toàn bộ trước khi báo cáo
+- [x] Rà 11 module với 3 vai trò (Phòng nhân sự / quản trị, Trưởng phòng, Nhân viên) trên cơ sở dữ liệu mới có dữ liệu mẫu, màn hình 375 px: trạng thái tải / lỗi / trống, chữ tiếng Việt, không tràn ngang, phân quyền (Trưởng phòng không thấy lương, không vào kỳ lương / khen thưởng / tài sản / báo cáo / hợp đồng; nhân viên không vào `/admin`)
+- [x] Đối chiếu số liệu: công trên bảng công = công trên phiếu lương (26/26 người); báo cáo chi phí = tổng kỳ lương (thu nhập, thực lĩnh, thuế, số người); quỹ phép = đơn nghỉ (đã dùng, đang chờ, còn lại; 24/24 người); còn giữ tài sản thì chặn nghỉ việc; luồng gửi đơn → Trưởng phòng duyệt chạy đúng trên điện thoại
+- [x] Sửa (mức vừa): bảng công trên điện thoại — cột tên chiếm gần hết màn hình, nay thu hẹp; trang Tài sản — mỗi dòng tự tải toàn bộ danh sách nhân viên (khoảng 20 lần mỗi lần mở trang), nay chỉ tải khi mở hộp thoại cấp
+- Không có lỗi mức cao. Lỗi mức thấp ghi ở mục "Chưa làm / hạn chế đã biết"
 
 ### Bản 2.12.0 — Ảnh lưu trong cơ sở dữ liệu
 - [x] Migration `V13`: `stored_files`; ảnh tải lên (đại diện, logo) lưu trong cơ sở dữ liệu, xem ở `GET /api/files/{id}` (cần đăng nhập; giao diện tải kèm token) — không còn mất ảnh khi host deploy lại
@@ -179,6 +185,11 @@ Từ 2.8.0 lên 2.9.0: không đổi cơ sở dữ liệu; khi khởi động t�
 - **Khóa đăng nhập sai lưu trong bộ nhớ máy chủ:** khởi động lại (Render ngủ / deploy) thì bộ đếm về 0; ai biết email có thể cố tình nhập sai để khóa tài khoản đó 15 phút.
 - **Chưa có "quên mật khẩu"** qua email; Phòng nhân sự cấp lại mật khẩu tạm thay thế.
 - **Chưa có test tự động cho frontend** (E2E); hiện kiểm tra thủ công trên trình duyệt.
+- **(Thấp) Bảng nhiều cột trên điện thoại:** nút thao tác (Duyệt, Sửa, Xóa…) ở cột cuối, phải vuốt ngang bảng mới thấy.
+- **(Thấp) Thanh menu giao diện nhân viên trên điện thoại** phải vuốt ngang mới thấy hết mục.
+- **(Thấp) Bộ lọc phòng ban của Trưởng phòng** liệt kê cả phòng không quản lý; chọn phòng đó thì danh sách trống (dữ liệu vẫn đúng phạm vi).
+- **(Thấp) Vào ca buổi chiều (làm nửa ngày) bị tính là đi trễ** số phút tính từ giờ vào ca sáng (ví dụ 286 phút), làm báo cáo đi trễ cao hơn thực tế.
+- **(Thấp) Quyết định tăng lương do Trưởng phòng lập** hiện "Lương: ẩn → thành …" xuống dòng lủng củng trên điện thoại.
 - **Đơn phép năm cũ của thực tập sinh còn chờ duyệt** không duyệt được nữa (thực tập sinh không có phép năm): Phòng nhân sự từ chối và hướng dẫn gửi lại đơn nghỉ không lương.
 - **Ngày lễ năm sau phải nhập tay;** thêm / xóa ngày lễ không tính lại đơn đã gửi.
 - **Chấm công chỉ trên web,** chưa có ca qua nửa đêm, làm thêm giờ, nghỉ nửa ngày.

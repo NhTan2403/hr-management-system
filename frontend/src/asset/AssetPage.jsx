@@ -48,8 +48,9 @@ function AssetForm({ values, set, errors, row, categories }) {
 function AssetActions({ a, onDone }) {
   const { can } = useAuth()
   const toast = useToast()
-  const people = useOptions('/api/users')
+  // Chỉ tải danh sách nhân viên khi mở hộp thoại cấp (trước đây mỗi dòng đều tải, gây hàng chục request)
   const [mode, setMode] = useState(null) // 'assign' | 'return' | 'history'
+  const people = useOptions(mode === 'assign' ? '/api/users' : null)
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')

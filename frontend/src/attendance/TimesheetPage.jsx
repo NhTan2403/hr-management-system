@@ -205,7 +205,7 @@ export default function TimesheetPage() {
               <caption className="sr-only">Bảng công {monthLabel(month)}</caption>
               <thead>
                 <tr className="text-slate-500">
-                  <th scope="col" className="sticky left-0 z-10 min-w-52 border-b border-slate-200 bg-white px-3 py-2 text-left text-sm font-semibold">Nhân viên</th>
+                  <th scope="col" className="sticky left-0 z-10 w-32 min-w-32 border-b border-slate-200 bg-white px-2 py-2 text-left text-sm font-semibold sm:w-auto sm:min-w-52 sm:px-3">Nhân viên</th>
                   {days.map((d) => {
                     const wd = weekday(d)
                     return (
@@ -225,9 +225,9 @@ export default function TimesheetPage() {
               <tbody>
                 {data.result.map((row) => (
                   <tr key={row.employee.id} className="group">
-                    <th scope="row" className="sticky left-0 z-10 border-b border-slate-100 bg-white px-3 py-1.5 text-left font-normal group-hover:bg-slate-50">
+                    <th scope="row" className="sticky left-0 z-10 w-32 max-w-32 border-b border-slate-100 bg-white px-2 py-1.5 text-left font-normal group-hover:bg-slate-50 sm:w-auto sm:max-w-none sm:px-3">
                       <span className="flex items-center gap-2">
-                        <Avatar src={row.employee.avatar} name={row.employee.name} size="size-7" />
+                        <span className="hidden sm:inline-flex"><Avatar src={row.employee.avatar} name={row.employee.name} size="size-7" /></span>
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-slate-800">{row.employee.name}</span>
                           <span className="block truncate text-slate-500">
